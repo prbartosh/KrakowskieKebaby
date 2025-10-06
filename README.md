@@ -11,6 +11,8 @@
 
 ---
 
+#### na starcie pobierz Android Studio i sklonuj tam repozytorium (zaloguj się w trakcie tej czynności do githuba)
+
 ## 1) Języki/technologie i ich odpowiedzialności
 
 ### Kotlin (Android)
