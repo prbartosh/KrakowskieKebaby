@@ -3,6 +3,8 @@
 
 > Witam w kompasie do nauki i implementacji aplikacji mobilnej "Krakowskie Kebaby" do wyszukiwania kebabów, przeglądania menu i wystawiania recenzji.
 
+> Najpierw zrób swój branch w repo!!!!
+
 > Cel tego pliku: pomoc w uporządkowaniu nauki i zrozumieniu struktury aplikacji. (co i dlaczego)
 
 > Jak czytać: polecam najpierw nauczyć się wzorców projektowych i przeczytać słownik z końca pliku żeby ogarniać o czym mowa
