@@ -1,15 +1,145 @@
-*.iml
-.gradle
-/local.properties
-/.idea/caches
-/.idea/libraries
-/.idea/modules.xml
-/.idea/workspace.xml
-/.idea/navEditor.xml
-/.idea/assetWizardSettings.xml
+# -----------------------------
+# 🐍 PYTHON / FASTAPI BACKEND
+# -----------------------------
+
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments
+.env/
+.venv/
+env/
+venv/
+ENV/
+env.bak/
+venv.bak/
+
+# Environment variables
+*.env
+.env.*
+
+# Distribution / packaging
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# Unit test / coverage reports
+htmlcov/
+.tox/
+.nox/
+.coverage
+.coverage.*
+.cache
+nosetests.xml
+coverage.xml
+*.cover
+.hypothesis/
+.pytest_cache/
+.pyre/
+.pytype/
+
+# SQLite or temporary DBs (if used locally)
+*.db
+*.sqlite3
+
+# Logs
+*.log
+logs/
+*.out
+*.err
+
+# VSCode / PyCharm
+.vscode/
+.idea/
+
+# Tortoise ORM migrations (if generated)
+migrations/
+*.sqlite3-journal
+
+# -----------------------------
+# ⚛️ REACT FRONTEND
+# -----------------------------
+
+# dependencies
+frontend/node_modules/
+frontend/.pnp/
+frontend/.pnp.js
+
+# testing
+frontend/coverage/
+
+# production build
+frontend/build/
+frontend/dist/
+
+# misc
+frontend/.DS_Store
+frontend/*.log
+frontend/.env
+frontend/.env.local
+frontend/.env.development.local
+frontend/.env.test.local
+frontend/.env.production.local
+
+# lock files (optional, if you regenerate dependencies often)
+# yarn.lock
+# package-lock.json
+
+# -----------------------------
+# 🐘 DATABASE / DOCKER
+# -----------------------------
+
+# PostgreSQL data volume (if mounted locally)
+pg_data/
+postgres_data/
+
+# Docker files
+*.pid
+*.tar
+*.log
+docker-compose.override.yml
+
+# -----------------------------
+# 🧰 SYSTEM / MISC
+# -----------------------------
+
+# macOS
 .DS_Store
-/build
-/captures
-.externalNativeBuild
-.cxx
-local.properties
+.AppleDouble
+.LSOverride
+
+# Windows
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# Backup files
+*.bak
+*.swp
+*.swo
+*.tmp
+~$*
+
+# -----------------------------
+# 📦 PROJECT-SPECIFIC
+# -----------------------------
+
+# compiled frontend assets copied to backend (if any)
+backend/app/static/js/
+backend/app/static/css/
