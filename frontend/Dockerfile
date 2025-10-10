@@ -1,14 +1,17 @@
-FROM node:20-alpine
+FROM node:24-alpine3.21
 
 WORKDIR /app
+
 COPY package*.json ./
+
+RUN chown -R node:node /app
+
+USER node
+
 RUN npm install
 
-RUN addgroup -S appgroup && adduser -S appuser -G appgroup
-RUN chown -R appuser:appgroup /app
+COPY --chown=node:node . .
 
-COPY . .
+EXPOSE 5173
 
-USER appuser
-
-CMD ["npm", "run", "dev"]
+CMD ["npm","run","dev"]

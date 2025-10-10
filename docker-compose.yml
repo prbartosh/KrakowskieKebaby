@@ -5,20 +5,30 @@ services:
     container_name: kebab_backend
     ports:
       - "8000:8000"
+    expose:
+      - "8000"
     env_file: .env
+    # tymczasowo depends_on DB - 
+    # należy zrobić skrypty, króre próbują połączyć się z DB
+    # a nie czekać aż serwis DB będzie gotowy i wystawiony
     depends_on:
       - db
     volumes:
       - ./backend:/app
+      - /app/.venv
+    restart: unless-stopped
 
   frontend:
     build: ./frontend
     container_name: kebab_frontend
     ports:
       - "5173:5173"
+    expose:
+      - "5137"
     volumes:
       - ./frontend:/app
-    command: ["npm", "run", "dev"]
+      - /app/node_modules
+    command: ["npm","run","dev"]
 
   db:
     image: postgres:15
