@@ -14,12 +14,3 @@ def root():
 @app.get("/health")
 async def health():
     return {"status": "ok"}
-
-# # Konfiguracja bazy
-# register_tortoise(
-#     app,
-#     db_url=os.getenv("DATABASE_URL"),
-#     modules={"models": ["app.models"]},
-#     generate_schemas=True,
-#     add_exception_handlers=True,
-# )
