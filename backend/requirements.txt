@@ -1,7 +1,8 @@
 fastapi
 uvicorn[standard]
-tortoise-orm
+tortoise-orm[asyncpg]
 asyncpg
 python-dotenv
 pydantic
 passlib[bcrypt]
+aerich[toml]
