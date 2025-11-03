@@ -1,7 +1,7 @@
 from dotenv import load_dotenv
+import os
 
 load_dotenv()
-import os
 
 TORTOISE_ORM = {
     "connections": {

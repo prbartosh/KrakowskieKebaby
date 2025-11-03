@@ -1,8 +1,6 @@
 from fastapi import FastAPI
 from tortoise.contrib.fastapi import register_tortoise
-import os
-from dotenv import load_dotenv
-from pydantic import BaseModel
+
 
 from core.config import TORTOISE_ORM
 
