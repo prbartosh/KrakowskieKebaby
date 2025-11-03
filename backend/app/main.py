@@ -4,20 +4,18 @@ import os
 from dotenv import load_dotenv
 from pydantic import BaseModel
 
-
-
-
-load_dotenv()
+from core.config import TORTOISE_ORM
 
 app = FastAPI(title="KebabFinder API")
 
 register_tortoise(
     app,
-    db_url=
+    config=TORTOISE_ORM,
+    generate_schemas=True,
+    add_exception_handlers=True,
 )
 
 @app.get("/")
 def root():
     return {"key": "value"}
-
 

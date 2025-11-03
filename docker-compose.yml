@@ -18,18 +18,6 @@ services:
       - /app/.venv
     restart: unless-stopped
 
-  frontend:
-    build: ./frontend
-    container_name: kebab_frontend
-    ports:
-      - "5173:5173"
-    expose:
-      - "5137"
-    volumes:
-      - ./frontend:/app
-      - /app/node_modules
-    command: ["npm","run","dev"]
-
   db:
     image: postgres:15
     container_name: kebab_db
