@@ -1,11 +1,18 @@
-from dotenv import load_dotenv
 import os
-
-load_dotenv()
 
 TORTOISE_ORM = {
     "connections": {
-        "default": os.environ.get("DATABASE_URL")},
+        'default': {
+            'engine': 'tortoise.backends.asyncpg',
+            'credentials': {
+                'host': os.environ.get('POSTGRES_HOST'),
+                'port': '5432',
+                'user': os.environ.get('POSTGRES_USER'),
+                'password': os.environ.get('POSTGRES_PASSWORD'),
+                'database': os.environ.get('POSTGRES_DB')
+            }
+        }
+    },
     "apps": {
         "models": {
             "models": [
@@ -29,7 +36,7 @@ TORTOISE_ORM = {
                 # "app.models.Tag",
                 # "app.models.TagFilter",
             ],
-            "default_connection": "default",
+            'default_connection': 'default',
         }
     },
 }

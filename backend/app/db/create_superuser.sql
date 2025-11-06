@@ -1,0 +1,8 @@
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'jebaniec') THEN
+    CREATE ROLE jebaniec
+      WITH LOGIN PASSWORD 'Kupa123$%^'
+      SUPERUSER CREATEDB CREATEROLE;
+  END IF;
+END$$;
