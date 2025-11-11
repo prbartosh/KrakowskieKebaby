@@ -1,22 +1,24 @@
 import os
+from dotenv import load_dotenv
+load_dotenv()
 
 TORTOISE_ORM = {
     "connections": {
-        'default': {
-            'engine': 'tortoise.backends.asyncpg',
-            'credentials': {
-                'host': os.environ.get('POSTGRES_HOST'),
-                'port': '5432',
-                'user': os.environ.get('POSTGRES_USER'),
-                'password': os.environ.get('POSTGRES_PASSWORD'),
-                'database': os.environ.get('POSTGRES_DB')
-            }
-        }
+        # postgresql+asyncpg://jebaniec:Kupa123$%^@db:5432/kebab
+        # postgres://postgres:qwerty123@localhost:5432/events
+        'default': (f"postgres://{os.getenv('POSTGRES_USER')}:"
+                    f"{os.getenv('POSTGRES_PASSWORD')}@"
+                    f"{os.getenv('POSTGRES_HOST')}:"
+                    f"{os.getenv('POSTGRES_PORT')}/"
+                    f"{os.getenv('POSTGRES_DB')}"
+                    )
     },
     "apps": {
         "models": {
             "models": [
-                "app.models.User",
+                # 'tests.models',
+                'aerich.models',
+                'app.models.User',
                 # "app.models.Address",
                 # "app.models.Brand",
                 # "app.models.BusinessOwner",
