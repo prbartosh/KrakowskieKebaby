@@ -1,5 +1,16 @@
 
 services:
+  # frontend:
+  #   build: ./frontend
+  #   container_name: kebab_frontend
+  #   ports:
+  #     - "8081:8081"
+  #   volumes:
+  #     - ./frontend:/app
+  #     - /app/node_modules
+  #   restart: unless-stopped
+  #   depends_on:
+  #     - backend
   backend:
     build: ./backend
     container_name: kebab_backend
