@@ -14,7 +14,7 @@ class User(Model):
     
     # has on Role
     role: fields.ForeignKeyRelation[Role] = fields.ForeignKeyField(
-        "models.Role", related_name="users")
+        "models.Role", related_name="users", on_delete=fields.SET_NULL, null=True)
 
 
     def __str__(self):
