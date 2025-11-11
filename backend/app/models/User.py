@@ -4,12 +4,12 @@ from app.models.Role import Role
 
 class User(Model):
     id = fields.UUIDField(primary_key=True)
-    username = fields.TextField()
-    email = fields.TextField()
-    profilePictureURL = fields.TextField()
+    username = fields.CharField(255)
+    email = fields.CharField(255)
+    profilePictureURL = fields.CharField(2048)
     honorPoints = fields.IntField()
-    rank = fields.TextField()
-    hashedPasswd = fields.TextField()
+    rank = fields.CharField(255)
+    hashedPasswd = fields.CharField(2048)
     created = fields.DatetimeField(auto_now_add=True)
     
     # has on Role

@@ -4,7 +4,7 @@ from tortoise.contrib.pydantic import pydantic_model_creator
 from typing import List
 
 from app.core.config import TORTOISE_ORM
-from app.models.User import User
+# from app.models.User import User
 # from app.models.Role import Role
 
 app = FastAPI(title="KebabFinder API")
