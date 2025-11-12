@@ -26,3 +26,6 @@ class KebabPoint(Model):
     # has one Menu (composition)
     # can have many Reviews
     # can be favorited by many Users (many-to-many)
+
+    def __str__(self):
+        return self.name
