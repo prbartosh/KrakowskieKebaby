@@ -5,11 +5,11 @@ from app import models
 from app.models.Brand import Brand
 
 class KebabPoint(Model):
-    ID = fields.IntField(primary_key=True)
+    id = fields.IntField(primary_key=True)
     # nazwa default = nazwa branda z możliwością edycji np. 'Diamond "przy wiśle"'
     name = fields.CharField(255)
-    openingHours = fields.JSONField()
-    phoneNumber = fields.CharField(
+    opening_hours = fields.JSONField(null=True)
+    phone_number = fields.CharField(
         max_length=20,
         null=True,
         default=None
@@ -19,12 +19,14 @@ class KebabPoint(Model):
     # belongs to one Brand
     brand: fields.ForeignKeyRelation[Brand] = fields.ForeignKeyField(
         "models.Brand",
-        related_name="kebabPoints"
+        related_name="kebab_points"
     )
     # has one Address (composition)
     address: fields.ReverseRelation["models.Address"]
     # has one Menu (composition)
+    menu: fields.ReverseRelation["models.Menu"]
     # can have many Reviews
+    reviews: fields.ReverseRelation["models.Review"]
     # can be favorited by many Users (many-to-many)
 
     def __str__(self):

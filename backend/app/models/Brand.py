@@ -4,14 +4,18 @@ from tortoise import fields
 from app import models
 
 class Brand(Model):
-    ID = fields.IntField(primary_key=True)
-    name = fields.CharField(255)
-    logoURL = fields.CharField(2048)
-    description = fields.TextField()
+    id = fields.IntField(primary_key=True)
+    name = fields.CharField(255, unique=True)
+    logo_url = fields.CharField(2048, null=True)
+    description = fields.TextField(null=True)
 
-    kebabPoints: fields.ReverseRelation["models.KebabPoint"]
+    kebab_points: fields.ReverseRelation["models.KebabPoint"]
 
     # relations - has one or more KebabPoints = OnetoMany
 
-    def getTemplateMenu()->None:
+    def __str__(self):
+        return self.name
+
+    def getTemplateMenu(self)->None:
+        # TO DO
         return

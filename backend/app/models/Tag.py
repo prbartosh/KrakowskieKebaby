@@ -1,0 +1,14 @@
+from tortoise import fields
+from tortoise.models import Model
+
+from app import models
+
+class Tag(Model):
+    id = fields.IntField(primary_key=True)
+    name = fields.CharField(255, unique=True)
+
+    # can be on many MenuItems(many-to-many)
+    menu_items: fields.ManyToManyRelation["models.MenuItem"]
+
+    def __str__(self):
+        return self.name
