@@ -1,7 +1,9 @@
 from enum import StrEnum, auto
 from tortoise.models import Model
 from tortoise import fields
-from app.models.Role import Role
+from app import models
+from app.models import Role_Model
+from app.models import Notification_Model
 
 from tortoise.contrib.pydantic import pydantic_model_creator
 
@@ -27,17 +29,17 @@ class User(Model):
     created = fields.DatetimeField(auto_now_add=True)
     
     # has on Role
-    role: fields.ForeignKeyRelation["models.Role"] = fields.ForeignKeyField(
+    role: fields.ForeignKeyRelation["Role_Model.Role"] = fields.ForeignKeyField(
         "models.Role", related_name="users", on_delete=fields.SET_NULL, null=True)
 
-    # can have many reviews
-    reviews: fields.ReverseRelation["models.Review"]
+    # # can have many reviews
+    # reviews: fields.ReverseRelation["models.Review"]
 
-    # can react to others review
-    reactions: fields.ReverseRelation["models.Reaction"]
+    # # can react to others review
+    # reactions: fields.ReverseRelation["models.Reaction"]
 
     # can receive many notification
-    notification: fields.ReverseRelation["models.Notification"]
+    notification: fields.ReverseRelation["models.Notification_Model"]
 
     def __str__(self):
         return self.username

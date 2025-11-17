@@ -9,7 +9,7 @@ from typing_extensions import Annotated
 
 from app.core.config import TORTOISE_ORM
 
-from app.models.User import User, User_Pydantic, UserIn_Pydantic
+from app.models.User_Model import User, User_Pydantic, UserIn_Pydantic
 
 
 

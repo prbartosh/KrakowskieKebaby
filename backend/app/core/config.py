@@ -4,8 +4,6 @@ load_dotenv()
 
 TORTOISE_ORM = {
     "connections": {
-        # postgresql+asyncpg://jebaniec:Kupa123$%^@db:5432/kebab
-        # postgres://postgres:qwerty123@localhost:5432/events
         'default': (f"postgres://{os.getenv('POSTGRES_USER')}:"
                     f"{os.getenv('POSTGRES_PASSWORD')}@"
                     f"{os.getenv('POSTGRES_HOST')}:"
@@ -18,8 +16,8 @@ TORTOISE_ORM = {
             "models": [
                 # 'tests.models',
                 'aerich.models',
-                'app.models.User',
-                'app.models.Role',
+                'app.models.User_Model',
+                'app.models.Role_Model',
                 "app.models.Address",
                 "app.models.Brand",
                 "app.models.KebabPoint",
@@ -29,7 +27,7 @@ TORTOISE_ORM = {
                 # "app.models.FilterStrategy",
                 # "app.models.Menu",
                 # "app.models.MenuItem",
-                # "app.models.Notification",
+                "app.models.Notification_Model",
                 # "app.models.PopularityFilter",
                 # "app.models.Rating",
                 # "app.models.RatingFilter",
