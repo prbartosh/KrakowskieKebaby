@@ -4,9 +4,9 @@ from tortoise import fields
 from app import models
 
 class Roles(IntEnum):
-    UnloggedUser = auto()
-    LoggedUser = auto()
-    BusinessOwner = auto()
+    Unlogged_User = auto()
+    Logged_User = auto()
+    Business_Owner = auto()
     Admin = auto()
 
 class Role(Model):
