@@ -31,7 +31,6 @@ TORTOISE_ORM = {
                 # "app.models.MenuItem",
                 # "app.models.Notification",
                 # "app.models.PopularityFilter",
-                # "app.models.Rating",
                 # "app.models.RatingFilter",
                 # "app.models.Reaction",
                 # "app.models.Review",
