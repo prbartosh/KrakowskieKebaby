@@ -2,6 +2,7 @@ from tortoise import fields
 from tortoise.models import Model
 
 from app import models
+from app.models import Review_Model
 
 class MenuItem(Model):
     id = fields.IntField(primary_key=True)
@@ -17,7 +18,7 @@ class MenuItem(Model):
     )
 
     # Can have many Reviews
-    reviews: fields.ReverseRelation["models.Review"]
+    reviews: fields.ReverseRelation["models.Review_Model"]
 
     # Has many Tags (many to many)
     tags = fields.ManyToManyField(
