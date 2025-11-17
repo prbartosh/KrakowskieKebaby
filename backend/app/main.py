@@ -32,7 +32,7 @@ def verify_password(plain_pass, hashed_pass):
     return password_hash.verify(plain_pass, hashed_pass)
 
 def get_password_hash(password):
-    return password_hash(password)
+    return password_hash.hash(password)
 
 
 @app.post('/token')
@@ -42,6 +42,9 @@ async def get_token(token: OAuth2PasswordRequestForm = Depends()):
 @app.post('/users', response_model=User_Pydantic)
 async def create_user(user: UserIn_Pydantic):
 
-    user_obj = User(username=user.username, hashed_password=get_password_hash(user.hashed_password))
+    user_obj = User(
+        username=user.username, 
+        hashed_password=get_password_hash(user.hashed_password),
+        email=user.email)
     await user_obj.save()
     return await User_Pydantic.from_tortoise_orm(user_obj)
