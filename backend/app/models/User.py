@@ -2,14 +2,18 @@ from tortoise.models import Model
 from tortoise import fields
 from app.models.Role import Role
 
+from tortoise.contrib.pydantic import pydantic_model_creator
+
+
 class User(Model):
     id = fields.UUIDField(primary_key=True)
     username = fields.CharField(255)
+    hashed_password = fields.CharField(2048)
+    
     email = fields.CharField(255)
-    profilePictureURL = fields.CharField(2048)
-    honorPoints = fields.IntField()
+    profile_picture_URL = fields.CharField(2048)
+    honor_points = fields.IntField()
     rank = fields.CharField(255)
-    hashedPasswd = fields.CharField(2048)
     created = fields.DatetimeField(auto_now_add=True)
     
     # has on Role
@@ -21,6 +25,7 @@ class User(Model):
         return self.username
     
 
-
+User_Pydantic = pydantic_model_creator(User, name='User')
+UserIn_Pydantic = pydantic_model_creator(User, name='UserIn', include=['username', 'hashed_password'])
 
 
