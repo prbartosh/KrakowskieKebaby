@@ -1,15 +1,21 @@
 import React from 'react';
 import { View, Text, Image, StyleSheet, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useNavigation } from '@react-navigation/native'; // Import hook
 
 const RestaurantCard = ({ item }) => {
+  const navigation = useNavigation(); // Access navigation
+
   return (
-    <TouchableOpacity style={styles.card}>
-      {/* Restaurant Image */}
+    <TouchableOpacity 
+        style={styles.card} 
+        // When pressed, go to 'Details' and pass the 'item' data along!
+        onPress={() => navigation.navigate('Details', { item })}
+    >
+      {/* ... The rest of your card code stays exactly the same ... */}
       <Image source={{ uri: item.image }} style={styles.image} />
 
       <View style={styles.infoContainer}>
-        {/* Name and Rating Row */}
         <View style={styles.headerRow}>
             <Text style={styles.name}>{item.name}</Text>
             <View style={styles.ratingContainer}>
@@ -17,8 +23,6 @@ const RestaurantCard = ({ item }) => {
                 <Text style={styles.rating}>{item.rating}</Text>
             </View>
         </View>
-        
-        {/* Address */}
         <Text style={styles.address}>{item.address}</Text>
       </View>
     </TouchableOpacity>
