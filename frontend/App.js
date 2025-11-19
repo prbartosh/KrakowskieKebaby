@@ -3,11 +3,10 @@ import { NavigationContainer } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { Ionicons } from '@expo/vector-icons';
 
-// Import all your screens
 import MainScreen from './screens/MainScreen';
 import UserProfileScreen from './screens/UserProfileScreen';
-import MapScreen from './screens/MapScreen';           // New Import
-import LeaderboardScreen from './screens/LeaderboardScreen'; // New Import
+import MapScreen from './screens/MapScreen';
+import LeaderboardScreen from './screens/LeaderboardScreen';
 
 const Tab = createBottomTabNavigator();
 
@@ -19,28 +18,27 @@ export default function App() {
           tabBarIcon: ({ focused, color, size }) => {
             let iconName;
 
-            if (route.name === 'Main') {
-              // Using fast-food icon for the main feed
+            // Update logic to match Polish names
+            if (route.name === 'Główna') {
               iconName = focused ? 'fast-food' : 'fast-food-outline';
-            } else if (route.name === 'Map') {
+            } else if (route.name === 'Mapa') {
               iconName = focused ? 'map' : 'map-outline';
-            } else if (route.name === 'Leaderboard') {
+            } else if (route.name === 'Ranking') {
               iconName = focused ? 'trophy' : 'trophy-outline';
-            } else if (route.name === 'Profile') {
+            } else if (route.name === 'Profil') {
               iconName = focused ? 'person' : 'person-outline';
             }
 
             return <Ionicons name={iconName} size={size} color={color} />;
           },
-          tabBarActiveTintColor: 'tomato', // You can change this color to match your brand!
+          tabBarActiveTintColor: '#d32f2f', // A "spicy red" color for Kebab theme
           tabBarInactiveTintColor: 'gray',
         })}
       >
-        {/* The order here determines the order in the bottom bar */}
-        <Tab.Screen name="Main" component={MainScreen} />
-        <Tab.Screen name="Map" component={MapScreen} />
-        <Tab.Screen name="Leaderboard" component={LeaderboardScreen} />
-        <Tab.Screen name="Profile" component={UserProfileScreen} />
+        <Tab.Screen name="Główna" component={MainScreen} />
+        <Tab.Screen name="Mapa" component={MapScreen} />
+        <Tab.Screen name="Ranking" component={LeaderboardScreen} />
+        <Tab.Screen name="Profil" component={UserProfileScreen} />
       </Tab.Navigator>
     </NavigationContainer>
   );
