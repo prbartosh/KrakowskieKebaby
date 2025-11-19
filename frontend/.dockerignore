@@ -1,4 +1,6 @@
 node_modules
-npm-debug.log
-.git
 .expo
+dist
+npm-debug.log
+.DS_Store
+.git

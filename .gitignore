@@ -17,8 +17,8 @@ env.bak/
 venv.bak/
 
 # Environment variables
-*.env
-.env.*
+# *.env
+# .env.*
 
 # Distribution / packaging
 build/
@@ -143,3 +143,6 @@ Desktop.ini
 # compiled frontend assets copied to backend (if any)
 backend/app/static/js/
 backend/app/static/css/
+
+# gemini instructions
+backend/GEMINI.md

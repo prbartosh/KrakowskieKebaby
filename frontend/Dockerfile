@@ -1,5 +1,5 @@
  # Use the official node image as a base image
- FROM node:22
+ FROM node:25-bullseye
 
  # Set the working directory
  WORKDIR /usr/src/app

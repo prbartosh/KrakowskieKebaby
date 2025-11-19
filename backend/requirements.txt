@@ -1,7 +1,9 @@
-fastapi
+fastapi[standard]
 uvicorn[standard]
-tortoise-orm
+tortoise-orm[asyncpg]
 asyncpg
 python-dotenv
 pydantic
-passlib[bcrypt]
+pwdlib[argon2]
+pyjwt
+aerich[toml]
