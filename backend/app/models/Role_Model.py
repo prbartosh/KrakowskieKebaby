@@ -13,7 +13,7 @@ class Role(Model):
     id = fields.IntField(primary_key=True)
     role = fields.IntEnumField(Roles)
     
-    users: fields.ReverseRelation["models.User"]
+    users: fields.ReverseRelation["models.User_Model"]
 
     class Meta:
         table = "role"
