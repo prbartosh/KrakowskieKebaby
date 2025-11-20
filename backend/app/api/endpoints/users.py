@@ -1,20 +1,12 @@
 from typing import List
 from fastapi import APIRouter
 from app.models.User_Model import User, User_Pydantic, UserIn_Pydantic
-from pwdlib import PasswordHash
+from app.api.dependencies import get_password_hash
 
 router = APIRouter(
     prefix='/users',
     tags=['users']
 )
-
-password_hash = PasswordHash.recommended()
-
-def verify_password(plain_pass, hashed_pass):
-    return password_hash.verify(plain_pass, hashed_pass)
-
-def get_password_hash(password):
-    return password_hash.hash(password)
 
 # it's /users/create
 @router.post('/create', response_model=User_Pydantic)

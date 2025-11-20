@@ -9,12 +9,13 @@
 
  # Install app dependencies
  RUN npm install
+ RUN npm install -g @expo/ngrok@^4.1.0
 
  # Copy the rest of the application code
  COPY . .
 
  # Expose the port the app runs on
- EXPOSE 3000
+ EXPOSE 8081
 
  # Start the application
  CMD ["npx", "expo", "start", "--tunnel"]
