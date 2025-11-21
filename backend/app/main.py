@@ -10,7 +10,7 @@ from typing_extensions import Annotated
 from app.core.config import TORTOISE_ORM
 
 from app.models.User_Model import User, User_Pydantic, UserIn_Pydantic
-from .api.endpoints import users
+from .api.endpoints import users, auth
 from .api.dependencies import oauth_scheme
 # from .api.endpoints import kebab_points
 
@@ -23,11 +23,8 @@ register_tortoise(
 )
 
 app.include_router(users.router)
+app.include_router(auth.router)
 # app.include_router(kebab_points.router)
-
-@app.post('/token')
-async def get_token(token: Annotated[OAuth2PasswordRequestForm, Depends()]):
-    return {"access_token": token.username+'token'}
 
 
 

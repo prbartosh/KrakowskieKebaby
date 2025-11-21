@@ -2,7 +2,7 @@ from typing import List
 from typing_extensions import Annotated
 from fastapi import APIRouter, Depends
 from app.models.User_Model import User, User_Pydantic, UserIn_Pydantic
-from app.api.dependencies import get_password_hash, get_current_user
+from app.api.dependencies import get_password_hash, get_current_user, get_user_by_name
 
 
 router = APIRouter(
@@ -28,3 +28,4 @@ async def read_users_me(current_user: Annotated[UserIn_Pydantic, Depends(get_cur
 # @router.get("/users", response_model=List[User_Pydantic])
 # async def get_users():
 #     return await User_Pydantic.from_queryset(User.all())
+

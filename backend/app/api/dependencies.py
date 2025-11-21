@@ -3,7 +3,7 @@ from typing_extensions import Annotated
 from fastapi import Depends, APIRouter
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from pwdlib import PasswordHash
-from app.models.User_Model import UserIn_Pydantic
+from app.models.User_Model import User, UserIn_Pydantic, User_Pydantic
 
 
 oauth_scheme = OAuth2PasswordBearer(tokenUrl="/token")
@@ -24,4 +24,16 @@ def decode_token(token):
 
 async def get_current_user(token: Annotated[str, Depends(oauth_scheme)]):
     user = decode_token(token)
+    return user
+
+async def get_user_by_name(username):
+    user = await User.filter(username=username)
+    return User_Pydantic.from_queryset(user)
+
+async def authenticate_user(username: str, password: str) -> User | None:
+    user = await User.get_or_none(username=username)
+    if not user:
+        return None
+    if not verify_password(password, user.hashed_password):
+        return None
     return user
