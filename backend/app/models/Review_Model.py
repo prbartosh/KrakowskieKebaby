@@ -9,9 +9,6 @@ from app.models import Reaction_Model
 
 class Review(Model):
     id = fields.IntField(primary_key=True)
-    comment = fields.TextField(null=True)
-    photo_url = fields.CharField(2048, null=True)
-    created_at = fields.DatetimeField(auto_now_add=True)
 
     general_stars = fields.IntField()
     size_to_price_stars = fields.IntField()
@@ -21,6 +18,8 @@ class Review(Model):
         related_name="reviews",
         on_delete=fields.CASCADE
     )
+
+    # TARGET (of the review):
     # TARGET: could be kebab_point
     kebab_point: fields.ForeignKeyRelation["KebabPoint_Model.KebabPoint"] = fields.ForeignKeyField(
         "models.KebabPoint",
