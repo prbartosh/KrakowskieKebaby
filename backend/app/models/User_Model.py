@@ -37,11 +37,18 @@ class User(Model):
     # can have many reviews
     reviews: fields.ReverseRelation['Review_Model']
 
-    # # can react to others review
+    # can react to others review
     reactions: fields.ReverseRelation["Reaction_Model"]
 
     # can receive many notification
     notification: fields.ReverseRelation["Notification_Model"]
+
+    # can add many favourite kebabpoints ManyToMany
+    favourites = fields.ManyToManyField(
+        "models.KebabPoint",
+        related_name="favorites_by",
+        through="favourite"
+    )
 
     def __str__(self):
         return self.username
