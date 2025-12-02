@@ -1,20 +1,14 @@
 from typing import List
-from fastapi import APIRouter
+from typing_extensions import Annotated
+from fastapi import APIRouter, Depends
 from app.models.User_Model import User, User_Pydantic, UserIn_Pydantic
-from pwdlib import PasswordHash
+from app.api.dependencies import get_password_hash, get_current_user, get_user_by_name
+
 
 router = APIRouter(
     prefix='/users',
     tags=['users']
 )
-
-password_hash = PasswordHash.recommended()
-
-def verify_password(plain_pass, hashed_pass):
-    return password_hash.verify(plain_pass, hashed_pass)
-
-def get_password_hash(password):
-    return password_hash.hash(password)
 
 # it's /users/create
 @router.post('/create', response_model=User_Pydantic)
@@ -27,7 +21,11 @@ async def create_user(user: UserIn_Pydantic):
     await user_obj.save()
     return await User_Pydantic.from_tortoise_orm(user_obj)
 
+@router.get('/me')
+async def read_users_me(current_user: Annotated[UserIn_Pydantic, Depends(get_current_user)]):
+    return current_user
 
 # @router.get("/users", response_model=List[User_Pydantic])
 # async def get_users():
 #     return await User_Pydantic.from_queryset(User.all())
+

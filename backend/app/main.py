@@ -10,13 +10,11 @@ from typing_extensions import Annotated
 from app.core.config import TORTOISE_ORM
 
 from app.models.User_Model import User, User_Pydantic, UserIn_Pydantic
-from .api.endpoints import users
-
+from .api.endpoints import users, auth
+from .api.dependencies import oauth_scheme
+# from .api.endpoints import kebab_points
 
 app = FastAPI(title="KebabFinder API")
-app.include_router(users.router)
-
-
 register_tortoise(
     app,
     config=TORTOISE_ORM,
@@ -24,13 +22,19 @@ register_tortoise(
     add_exception_handlers=True,
 )
 
-oauth_scheme = OAuth2PasswordBearer(tokenUrl="/token")
+app.include_router(users.router)
+app.include_router(auth.router)
+# app.include_router(kebab_points.router)
 
 
 
-
-@app.post('/token')
-async def get_token(token: OAuth2PasswordRequestForm = Depends()):
-    return {"access_token": token.username+'token'}
+@app.get('/kebab_points/closest')
+async def get_closes_kebab_points(token: Annotated[str, Depends(oauth_scheme)]):
+     return {"closest kebabs": {
+          "1": "Alibaba",
+          "2": "Diamond",
+          "3": "freedom",
+          "4": "Khsamis"},
+        }
 
 

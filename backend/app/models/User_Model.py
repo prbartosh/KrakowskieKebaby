@@ -10,6 +10,7 @@ from app.models import Reaction_Model
 from tortoise.contrib.pydantic import pydantic_model_creator
 
 # TODO: ustalić klasy
+#  zmienić enum na int enum i później inkrementować wartość żeby zmienić range i jej nazwę
 class Ranks(StrEnum):
     NEW = 'new'
     BASIC = 'mieszany-mieszany'
@@ -21,7 +22,7 @@ class Ranks(StrEnum):
 
 class User(Model):
     id = fields.UUIDField(primary_key=True)
-    username = fields.CharField(255)
+    username = fields.CharField(255, unique=True)
     hashed_password = fields.CharField(2048)
     email = fields.CharField(255)
     
@@ -37,17 +38,24 @@ class User(Model):
     # can have many reviews
     reviews: fields.ReverseRelation['Review_Model']
 
-    # # can react to others review
+    # can react to others review
     reactions: fields.ReverseRelation["Reaction_Model"]
 
     # can receive many notification
     notification: fields.ReverseRelation["Notification_Model"]
+
+    # can add many favourite kebabpoints ManyToMany
+    favourites = fields.ManyToManyField(
+        "models.KebabPoint",
+        related_name="favorites_by",
+        through="favourite"
+    )
 
     def __str__(self):
         return self.username
     
 
 User_Pydantic = pydantic_model_creator(User, name='User')
-UserIn_Pydantic = pydantic_model_creator(User, name='UserIn', include=['username', 'hashed_password', 'email'])
+UserIn_Pydantic = pydantic_model_creator(User, name='UserIn', exclude_readonly=True)
 
 
