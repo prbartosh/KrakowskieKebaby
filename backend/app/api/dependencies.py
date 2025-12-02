@@ -59,7 +59,7 @@ async def get_user_by_name(username: str):
 async def get_user_by_id(id: UUID) -> Optional[User_Pydantic]:
     user = await User.get_or_none(id=id)
     if user:
-        return await User_Pydantic.from_tortoise_rom(user)
+        return user
     return None
 
 async def authenticate_user(username: str, password: str) -> User | None:
