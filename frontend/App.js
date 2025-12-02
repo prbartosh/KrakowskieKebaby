@@ -1,24 +1,30 @@
 import React from 'react';
 import { NavigationContainer } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { createNativeStackNavigator } from '@react-navigation/native-stack'; // New Import
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { ActivityIndicator, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
 import MainScreen from './screens/MainScreen';
 import UserProfileScreen from './screens/UserProfileScreen';
 import MapScreen from './screens/MapScreen';
 import LeaderboardScreen from './screens/LeaderboardScreen';
-import RestaurantDetailsScreen from './screens/RestaurantDetailsScreen'; // New Import
+import RestaurantDetailsScreen from './screens/RestaurantDetailsScreen';
+import LoginScreen from './screens/LoginScreen';
+import RegisterScreen from './screens/RegisterScreen';
+
+import { AuthProvider, useAuth } from './context/AuthContext';
 
 const Tab = createBottomTabNavigator();
-const Stack = createNativeStackNavigator(); // Create Stack
+const Stack = createNativeStackNavigator();
+const AuthStack = createNativeStackNavigator();
 
-// We move the Tab logic into its own component called "HomeTabs"
+// Home Tabs Navigation
 function HomeTabs() {
   return (
     <Tab.Navigator
       screenOptions={({ route }) => ({
-        headerShown: false, // Hide the header for tabs, the screens have their own
+        headerShown: false,
         tabBarIcon: ({ focused, color, size }) => {
           let iconName;
           if (route.name === 'Główna') iconName = focused ? 'fast-food' : 'fast-food-outline';
@@ -39,25 +45,64 @@ function HomeTabs() {
   );
 }
 
-// The App component now manages the Stack (Tabs + Details)
-export default function App() {
+// Main App Stack (after authentication)
+function AppStack() {
+  return (
+    <Stack.Navigator>
+      <Stack.Screen 
+        name="HomeTabs" 
+        component={HomeTabs} 
+        options={{ headerShown: false }} 
+      />
+      <Stack.Screen 
+        name="Details" 
+        component={RestaurantDetailsScreen} 
+        options={{ title: 'Szczegóły Restauracji' }}
+      />
+    </Stack.Navigator>
+  );
+}
+
+// Auth Stack (Login/Register)
+function AuthStackComponent() {
+  return (
+    <AuthStack.Navigator
+      screenOptions={{
+        headerShown: false,
+        animationEnabled: true,
+      }}
+    >
+      <AuthStack.Screen name="Login" component={LoginScreen} />
+      <AuthStack.Screen name="Register" component={RegisterScreen} />
+    </AuthStack.Navigator>
+  );
+}
+
+// Root Navigation Component
+function RootNavigator() {
+  const { state, sign_in, sign_up, sign_out } = useAuth();
+
+  if (state.isLoading) {
+    // Loading screen while restoring token
+    return (
+      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
+        <ActivityIndicator size="large" color="#d32f2f" />
+      </View>
+    );
+  }
+
   return (
     <NavigationContainer>
-      <Stack.Navigator>
-        {/* Screen 1: The entire bottom tab navigation */}
-        <Stack.Screen 
-          name="Home" 
-          component={HomeTabs} 
-          options={{ headerShown: false }} 
-        />
-        
-        {/* Screen 2: The Details Page (hidden until we navigate to it) */}
-        <Stack.Screen 
-          name="Details" 
-          component={RestaurantDetailsScreen} 
-          options={{ title: 'Szczegóły Restauracji' }} // Polish Header Title
-        />
-      </Stack.Navigator>
+      {state.userToken == null ? <AuthStackComponent /> : <AppStack />}
     </NavigationContainer>
+  );
+}
+
+// Main App Component
+export default function App() {
+  return (
+    <AuthProvider>
+      <RootNavigator />
+    </AuthProvider>
   );
 }
