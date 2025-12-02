@@ -1,14 +1,12 @@
 from typing import List
 from typing_extensions import Annotated
 from fastapi import APIRouter, Depends, HTTPException, status # Added HTTPException, status
-from app.models.User_Model import User, User_Pydantic, UserIn_Pydantic
+from app.models.User_Model import User, User_Pydantic, UserIn_Pydantic, UserPublic_Pydantic
 from app.api.dependencies import get_password_hash, get_current_user, get_user_by_name
-from app.api.dependencies import validate_email, validate_password
+from app.api.dependencies import validate_email, validate_password, get_user_by_id
 from fastapi import APIRouter, Depends, HTTPException
-from app.models.User_Model import User, User_Pydantic, UserIn_Pydantic
-from app.api.dependencies import get_password_hash, get_current_user, get_user_by_name
-from tortoise.exceptions import DoesNotExist
 from uuid import UUID
+from tortoise.exceptions import DoesNotExist
 
 
 router = APIRouter(
@@ -49,16 +47,22 @@ async def create_user(user: UserIn_Pydantic):
 async def get_current_user(current_user: Annotated[User_Pydantic, Depends(get_current_user)]):
     return current_user
 
+@router.get('/{user_id}', response_model=UserPublic_Pydantic)
+async def get_public_profile(user_id: UUID):
+    user =  await get_user_by_id(user_id)
+    if not user:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+    
+    return user
+
 
 @router.delete('/{user_id}')
 async def delete_user(user_id: UUID):
     # find the user in the database
-    try:
-        user = await User.get(id=user_id)
-    except DoesNotExist:
-        raise HTTPException(status_code=404, detail="User not found")
-        # what happend when user ID dont exist
-    # call delete() method on it (await)
+    user = await get_user_by_id(user_id)
+    if not user:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+    
     await user.delete()
 
     return {"message": f"User id={user_id} successfully deleted."}
