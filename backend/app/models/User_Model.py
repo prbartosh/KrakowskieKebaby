@@ -12,13 +12,11 @@ from tortoise.contrib.pydantic import pydantic_model_creator
 # TODO: ustalić klasy
 #  zmienić enum na int enum i później inkrementować wartość żeby zmienić range i jej nazwę
 class Ranks(StrEnum):
-    NEW = 'new'
-    BASIC = 'mieszany-mieszany'
-    STANDARD = 'pito-zjadacz'
-    COMMON = 'kebab-fan'
-    RARE = 'ostry-na-cienkim'
-    EPIC = 'turas-owner'
-    SECRET = 'master-of-kebabs'
+    FIRST = 'Nowicjusz Kebabu'
+    SECOND = 'Kebabowy Smakosz'
+    THIRD = 'Ostry Gracz'
+    FOURTH = 'Mistrz kebabu'
+    FIFTH = 'Miesiany-Miesiany enjoyer'
 
 class User(Model):
     id = fields.UUIDField(primary_key=True)
@@ -27,8 +25,8 @@ class User(Model):
     email = fields.CharField(255)
     
     profile_picture_URL = fields.CharField(2048, null=True)
-    honor_points = fields.IntField(default=0)
-    rank = fields.CharEnumField(Ranks, null=True, defalut=Ranks.NEW)
+    honor_points = fields.IntField(null=True, default=0)
+    rank = fields.CharEnumField(Ranks, null=True, default=Ranks.FIRST)
     created = fields.DatetimeField(auto_now_add=True)
     
     # has on Role
@@ -56,6 +54,6 @@ class User(Model):
     
 
 User_Pydantic = pydantic_model_creator(User, name='User')
-UserIn_Pydantic = pydantic_model_creator(User, name='UserIn', exclude_readonly=True)
+UserIn_Pydantic = pydantic_model_creator(User, name='UserIn', include=["username", "hashed_password", "email"])
 
 

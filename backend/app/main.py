@@ -11,7 +11,7 @@ from app.core.config import TORTOISE_ORM
 
 from app.models.User_Model import User, User_Pydantic, UserIn_Pydantic
 from .api.endpoints import users, auth
-from .api.dependencies import oauth_scheme
+from .api.dependencies import oauth2_scheme
 # from .api.endpoints import kebab_points
 
 app = FastAPI(title="KebabFinder API")
@@ -29,7 +29,7 @@ app.include_router(auth.router)
 
 
 @app.get('/kebab_points/closest')
-async def get_closes_kebab_points(token: Annotated[str, Depends(oauth_scheme)]):
+async def get_closes_kebab_points(token: Annotated[str, Depends(oauth2_scheme)]):
      return {"closest kebabs": {
           "1": "Alibaba",
           "2": "Diamond",

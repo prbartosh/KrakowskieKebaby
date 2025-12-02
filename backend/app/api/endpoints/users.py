@@ -1,9 +1,9 @@
 from typing import List
 from typing_extensions import Annotated
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException, status # Added HTTPException, status
 from app.models.User_Model import User, User_Pydantic, UserIn_Pydantic
 from app.api.dependencies import get_password_hash, get_current_user, get_user_by_name
-
+from app.api.dependencies import validate_email, validate_password
 
 router = APIRouter(
     prefix='/users',
@@ -13,11 +13,29 @@ router = APIRouter(
 # it's /users/create
 @router.post('/create', response_model=User_Pydantic)
 async def create_user(user: UserIn_Pydantic):
+    if await get_user_by_name(user.username): # Check for duplicate username
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Username already registered"
+        )
+    
+    if not validate_email(user.email):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid email format"
+        )
+    
+    if not validate_password(user.hashed_password):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Password is not strong enough"
+        )
 
     user_obj = User(
         username=user.username, 
         hashed_password=get_password_hash(user.hashed_password),
-        email=user.email)
+        email=user.email,)
+
     await user_obj.save()
     return await User_Pydantic.from_tortoise_orm(user_obj)
 
@@ -25,7 +43,4 @@ async def create_user(user: UserIn_Pydantic):
 async def get_current_user(current_user: Annotated[User_Pydantic, Depends(get_current_user)]):
     return current_user
 
-# @router.get("/users", response_model=List[User_Pydantic])
-# async def get_users():
-#     return await User_Pydantic.from_queryset(User.all())
 

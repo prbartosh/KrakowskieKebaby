@@ -1,5 +1,7 @@
 # # TODO: tutaj dodać dependencies funckje do autoryzacji i dołączyć je do routerów endpointów
 import os
+import re # Added this import
+from typing import Optional
 from typing_extensions import Annotated
 from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
@@ -11,7 +13,7 @@ from jwt.exceptions import InvalidTokenError
 from datetime import datetime, timedelta, timezone
 
 
-oauth_scheme = OAuth2PasswordBearer(tokenUrl="/token")
+oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/token")
 
 password_hash = PasswordHash.recommended()
 
@@ -27,7 +29,7 @@ def decode_token(token):
         hashed_password=token+"fake_hash",
         email=token+"fake@email.com")
 
-async def get_current_user(token: Annotated[str, Depends(oauth_scheme)]):
+async def get_current_user(token: Annotated[str, Depends(oauth2_scheme)]) -> Optional[User_Pydantic]:
     credentials_exception = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
         detail='Could not validate await credentials',
@@ -41,18 +43,16 @@ async def get_current_user(token: Annotated[str, Depends(oauth_scheme)]):
         token_data = TokenData(username=username)
     except InvalidTokenError:
         raise credentials_exception
-    # # tutaj usunalem await
     user = await get_user_by_name(username=token_data.username)
     if user is None:
         raise credentials_exception
-    print(user)
-    return 'user'
+    return user
 
-async def get_user_by_name(username):
-    user = await User.filter(username=username)
-    x = User_Pydantic.from_queryset(user)
-    print(x)
-    return x
+async def get_user_by_name(username: str) -> Optional[User_Pydantic]:
+    user = await User.get_or_none(username=username)
+    if user:
+        return await User_Pydantic.from_tortoise_orm(user)
+    return None
 
 async def authenticate_user(username: str, password: str) -> User | None:
     user = await User.get_or_none(username=username)
@@ -71,3 +71,23 @@ def create_access_token(data: dict, expires_delta: timedelta | None = None):
     to_encode.update({"exp": expire})
     encoded_jwt = jwt.encode(to_encode, os.getenv('SECRET_KEY'), algorithm=os.getenv('ALGORITHM'))
     return encoded_jwt
+
+def validate_email(email: str) -> bool:
+    email_regex = r"^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$"
+    return re.match(email_regex, email) is not None    
+
+def validate_password(password: str) -> bool:
+    # 12 znaków minimum
+    if len(password) < 12:
+        return False
+    # zawiera wielką literę
+    if not any(char.isupper() for char in password):
+        return False
+    # zawiera małą literę
+    if not any(char.islower() for char in password):
+        return False
+    # zawiera cyfry
+    if not any(char.isdigit() for char in password):
+        return False
+    
+    return True
