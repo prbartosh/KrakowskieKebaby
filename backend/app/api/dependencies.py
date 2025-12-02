@@ -11,6 +11,7 @@ from app.schemas.token import *
 import jwt
 from jwt.exceptions import InvalidTokenError
 from datetime import datetime, timedelta, timezone
+from uuid import UUID
 
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/token")
@@ -52,6 +53,12 @@ async def get_user_by_name(username: str) -> Optional[User_Pydantic]:
     user = await User.get_or_none(username=username)
     if user:
         return await User_Pydantic.from_tortoise_orm(user)
+    return None
+
+async def get_user_by_id(id: UUID) -> Optional[User_Pydantic]:
+    user = await User.get_or_none(id=id)
+    if user:
+        return await User_Pydantic.from_tortoise_rom(user)
     return None
 
 async def authenticate_user(username: str, password: str) -> User | None:
