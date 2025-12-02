@@ -4,10 +4,9 @@ from tortoise import fields
 from app import models
 
 class Roles(IntEnum):
-    Unlogged_User = auto()
-    Logged_User = auto()
-    Business_Owner = auto()
-    Admin = auto()
+    USER = auto()
+    ADMIN = auto()
+    OWNER = auto()
 
 class Role(Model):
     id = fields.IntField(primary_key=True)
@@ -19,4 +18,4 @@ class Role(Model):
         table = "role"
 
     def __str__(self):
-        return self.role
+        return Roles(self.role).name

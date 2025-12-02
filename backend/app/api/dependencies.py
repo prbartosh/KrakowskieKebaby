@@ -47,9 +47,10 @@ async def get_current_user(token: Annotated[str, Depends(oauth2_scheme)]) -> Opt
     user = await get_user_by_name(username=token_data.username)
     if user is None:
         raise credentials_exception
+    print(type(user))
     return user
 
-async def get_user_by_name(username: str) -> Optional[User_Pydantic]:
+async def get_user_by_name(username: str):
     user = await User.get_or_none(username=username)
     if user:
         return await User_Pydantic.from_tortoise_orm(user)

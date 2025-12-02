@@ -10,6 +10,7 @@ from typing_extensions import Annotated
 from app.core.config import TORTOISE_ORM
 
 from app.models.User_Model import User, User_Pydantic, UserIn_Pydantic
+from app.models.Role_Model import Role, Roles
 from .api.endpoints import users, auth
 from .api.dependencies import oauth2_scheme
 # from .api.endpoints import kebab_points
@@ -26,7 +27,16 @@ app.include_router(users.router)
 app.include_router(auth.router)
 # app.include_router(kebab_points.router)
 
-
+@app.on_event("startup")
+async def seed_roles():
+     print("Seeding inital data: Roles")
+     for role_name in Roles:
+          role_obj, created = await Role.get_or_create(
+               role=role_name.value)
+          if created:
+               print(f"  -  Created role: {role_name.name}")
+          else:
+               print(f"  - Role already exists: {role_name.name}")
 
 @app.get('/kebab_points/closest')
 async def get_closes_kebab_points(token: Annotated[str, Depends(oauth2_scheme)]):
