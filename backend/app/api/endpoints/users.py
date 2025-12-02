@@ -22,7 +22,7 @@ async def create_user(user: UserIn_Pydantic):
     return await User_Pydantic.from_tortoise_orm(user_obj)
 
 @router.get('/me')
-async def read_users_me(current_user: Annotated[UserIn_Pydantic, Depends(get_current_user)]):
+async def get_current_user(current_user: Annotated[User_Pydantic, Depends(get_current_user)]):
     return current_user
 
 # @router.get("/users", response_model=List[User_Pydantic])

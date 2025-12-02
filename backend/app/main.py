@@ -2,7 +2,7 @@ from fastapi import FastAPI, Depends
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 
 
-import jwt
+
 from tortoise.contrib.fastapi import register_tortoise
 from typing import List
 from typing_extensions import Annotated
