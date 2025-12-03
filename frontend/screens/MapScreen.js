@@ -1,9 +1,11 @@
 import React from 'react';
 import { View, StyleSheet, Dimensions } from 'react-native';
-import MapView, { Marker } from 'react-native-maps';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { useTheme } from '../context/ThemeContext';
+import MapView, { Marker, Callout } from 'react-native-maps';
 import { KEBAB_SHOPS } from '../data/dummyData'; // Reusing our data!
 
-const MapScreen = () => {
+const MapScreen = ({ navigation }) => {
     // Center on Kraków Main Square (Rynek Główny)
     const initialRegion = {
       latitude: 50.0614, 
@@ -11,23 +13,46 @@ const MapScreen = () => {
       latitudeDelta: 0.05, // Zoom level optimized for city view
       longitudeDelta: 0.05,
     };
+      const { colors } = useTheme();
   
+    const handleMarkerPress = (shop) => {
+      // Navigate to the Details screen defined in the parent stack
+      // use getParent() to ensure we reach the Stack navigator that declares 'Details'
+      const parentNav = navigation?.getParent ? navigation.getParent() : navigation;
+      parentNav?.navigate?.('Details', { item: shop });
+    };
+
     return (
-      <View style={styles.container}>
-        <MapView 
-          style={styles.map} 
-          initialRegion={initialRegion}
-        >
+      <SafeAreaView style={[{ flex: 1, backgroundColor: colors.background }]}> 
+        <View style={[styles.container, { backgroundColor: colors.screenBackground }]}> 
+          <MapView 
+            style={styles.map} 
+            initialRegion={initialRegion}
+          >
           {KEBAB_SHOPS.map((shop) => (
             <Marker
               key={shop.id}
               coordinate={shop.location}
               title={shop.name}
               description={`Ocena: ${shop.rating} ⭐`} // Translated to Polish
-            />
+              onPress={() => handleMarkerPress(shop)}
+            >
+              <Callout onPress={() => handleMarkerPress(shop)}>
+                {/* Basic callout content; tapping it also opens details */}
+                <View style={{ maxWidth: 200 }}>
+                  <View>
+                    {/* Title */}
+                    <View>
+                      {/* Using Text requires import; simple inline JSX works */}
+                    </View>
+                  </View>
+                </View>
+              </Callout>
+            </Marker>
           ))}
-        </MapView>
-      </View>
+          </MapView>
+        </View>
+      </SafeAreaView>
     );
   };
 

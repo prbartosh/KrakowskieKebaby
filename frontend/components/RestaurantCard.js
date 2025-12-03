@@ -2,28 +2,30 @@ import React from 'react';
 import { View, Text, Image, StyleSheet, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native'; // Import hook
+import { useTheme } from '../context/ThemeContext';
 
 const RestaurantCard = ({ item }) => {
   const navigation = useNavigation(); // Access navigation
+  const { colors } = useTheme();
 
   return (
     <TouchableOpacity 
-        style={styles.card} 
-        // When pressed, go to 'Details' and pass the 'item' data along!
-        onPress={() => navigation.navigate('Details', { item })}
+      style={[styles.card, { backgroundColor: colors.card }]} 
+      // When pressed, go to 'Details' and pass the 'item' data along!
+      onPress={() => navigation.navigate('Details', { item })}
     >
       {/* ... The rest of your card code stays exactly the same ... */}
       <Image source={{ uri: item.image }} style={styles.image} />
 
       <View style={styles.infoContainer}>
         <View style={styles.headerRow}>
-            <Text style={styles.name}>{item.name}</Text>
+            <Text style={[styles.name, { color: colors.text }]}>{item.name}</Text>
             <View style={styles.ratingContainer}>
-                <Ionicons name="star" size={16} color="#FFD700" />
-                <Text style={styles.rating}>{item.rating}</Text>
+              <Ionicons name="star" size={16} color={colors.rating} />
+              <Text style={[styles.rating, { color: colors.rating }]}>{item.rating}</Text>
             </View>
         </View>
-        <Text style={styles.address}>{item.address}</Text>
+        <Text style={[styles.address, { color: colors.muted }]}>{item.address}</Text>
       </View>
     </TouchableOpacity>
   );

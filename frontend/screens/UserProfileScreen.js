@@ -1,59 +1,61 @@
 import React from 'react';
 import { View, Text, StyleSheet, Image, TouchableOpacity, ScrollView } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useTheme } from '../context/ThemeContext';
 
-const UserProfileScreen = () => {
+const UserProfileScreen = ({ navigation }) => {
+    const { colors } = useTheme();
+
+    const MenuItem = ({ icon, text, isLast, onPress }) => (
+        <TouchableOpacity onPress={onPress} style={[styles.menuItem, { backgroundColor: colors.card, borderBottomColor: '#f0f0f0' }, isLast && styles.lastMenuItem]}>
+            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                <Ionicons name={icon} size={24} color={colors.text} />
+                <Text style={[styles.menuText, { color: colors.text }]}>{text}</Text>
+            </View>
+            <Ionicons name="chevron-forward" size={24} color={colors.muted} />
+        </TouchableOpacity>
+    );
+
     return (
-        <ScrollView style={styles.container}>
+        <ScrollView style={[styles.container, { backgroundColor: colors.background }] }>
             {/* Header Section */}
-            <View style={styles.header}>
+            <View style={[styles.header, { backgroundColor: colors.card }] }>
                 <Image 
                     source={{ uri: 'https://ui-avatars.com/api/?name=Jan+Kowalski&background=random&size=200' }} 
                     style={styles.avatar} 
                 />
-                <Text style={styles.name}>Jan Kowalski</Text>
-                <Text style={styles.location}>Kraków, Polska</Text>
+                <Text style={[styles.name, { color: colors.text }]}>Jan Kowalski</Text>
+                <Text style={[styles.location, { color: colors.muted }]}>Kraków, Polska</Text>
             </View>
 
             {/* Stats Row */}
-            <View style={styles.statsContainer}>
+            <View style={[styles.statsContainer, { backgroundColor: colors.card }] }>
                 <View style={styles.statBox}>
-                    <Text style={styles.statNumber}>12</Text>
-                    <Text style={styles.statLabel}>Opinii</Text>
+                    <Text style={[styles.statNumber, { color: colors.text }]}>12</Text>
+                    <Text style={[styles.statLabel, { color: colors.text }]}>Opinii</Text>
                 </View>
                 <View style={styles.divider} />
                 <View style={styles.statBox}>
-                    <Text style={styles.statNumber}>5</Text>
-                    <Text style={styles.statLabel}>Ulubione</Text>
+                    <Text style={[styles.statNumber, { color: colors.text }]}>5</Text>
+                    <Text style={[styles.statLabel, { color: colors.text }]}>Ulubione</Text>
                 </View>
                 <View style={styles.divider} />
                 <View style={styles.statBox}>
-                    <Text style={styles.statNumber}>Lv. 3</Text>
-                    <Text style={styles.statLabel}>Kebab Master</Text>
+                    <Text style={[styles.statNumber, { color: colors.text }]}>Lv. 3</Text>
+                    <Text style={[styles.statLabel, { color: colors.text }]}>Kebab Master</Text>
                 </View>
             </View>
 
             {/* Menu Options */}
             <View style={styles.menuWrapper}>
-                <MenuItem icon="heart-outline" text="Ulubione Kebaby" />
-                <MenuItem icon="settings-outline" text="Ustawienia" />
-                <MenuItem icon="notifications-outline" text="Powiadomienia" />
-                <MenuItem icon="log-out-outline" text="Wyloguj się" isLast />
+                    <MenuItem icon="heart-outline" text="Ulubione Kebaby" onPress={() => navigation.navigate('HomeTabs', { screen: 'Profil' })} />
+                    <MenuItem icon="settings-outline" text="Ustawienia" onPress={() => navigation.navigate('Settings')} />
+                    <MenuItem icon="notifications-outline" text="Powiadomienia" />
+                    <MenuItem icon="log-out-outline" text="Wyloguj się" isLast />
             </View>
         </ScrollView>
     );
 };
-
-// A helper component for the menu list items to keep code clean
-const MenuItem = ({ icon, text, isLast }) => (
-    <TouchableOpacity style={[styles.menuItem, isLast && styles.lastMenuItem]}>
-        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-            <Ionicons name={icon} size={24} color="#333" />
-            <Text style={styles.menuText}>{text}</Text>
-        </View>
-        <Ionicons name="chevron-forward" size={24} color="#ccc" />
-    </TouchableOpacity>
-);
 
 const styles = StyleSheet.create({
     container: {

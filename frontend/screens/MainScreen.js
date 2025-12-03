@@ -1,14 +1,17 @@
 import React from 'react';
-import { View, Text, StyleSheet, FlatList, SafeAreaView } from 'react-native';
+import { View, Text, StyleSheet, FlatList } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { KEBAB_SHOPS } from '../data/dummyData'; // Import data
 import RestaurantCard from '../components/RestaurantCard'; // Import component
+import { useTheme } from '../context/ThemeContext';
 
 const MainScreen = () => {
+    const { colors } = useTheme();
     return (
-        <SafeAreaView style={styles.container}>
-            <View style={styles.headerContainer}>
+        <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}> 
+            <View style={[styles.headerContainer, { backgroundColor: colors.card }] }>
                 {/* Polish Header */}
-                <Text style={styles.headerTitle}>Polecane w Krakowie 🥙</Text>
+                <Text style={[styles.headerTitle, { color: colors.text }]}>Polecane w Krakowie 🥙</Text>
             </View>
 
             <FlatList

@@ -1,8 +1,9 @@
 import React from 'react';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { NavigationContainer } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import { ActivityIndicator, View } from 'react-native';
+import { ActivityIndicator, View, StatusBar } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
 import MainScreen from './screens/MainScreen';
@@ -14,6 +15,9 @@ import LoginScreen from './screens/LoginScreen';
 import RegisterScreen from './screens/RegisterScreen';
 
 import { AuthProvider, useAuth } from './context/AuthContext';
+import { ThemeProvider } from './context/ThemeContext';
+import SettingsScreen from './screens/SettingsScreen';
+import { useTheme } from './context/ThemeContext';
 
 const Tab = createBottomTabNavigator();
 const Stack = createNativeStackNavigator();
@@ -21,6 +25,8 @@ const AuthStack = createNativeStackNavigator();
 
 // Home Tabs Navigation
 function HomeTabs() {
+  const { colors } = useTheme();
+
   return (
     <Tab.Navigator
       screenOptions={({ route }) => ({
@@ -33,8 +39,9 @@ function HomeTabs() {
           else if (route.name === 'Profil') iconName = focused ? 'person' : 'person-outline';
           return <Ionicons name={iconName} size={size} color={color} />;
         },
-        tabBarActiveTintColor: '#d32f2f',
+        tabBarActiveTintColor: colors.cardText,
         tabBarInactiveTintColor: 'gray',
+        tabBarStyle: { backgroundColor: colors.card },
       })}
     >
       <Tab.Screen name="Główna" component={MainScreen} />
@@ -47,8 +54,10 @@ function HomeTabs() {
 
 // Main App Stack (after authentication)
 function AppStack() {
+  const { colors } = useTheme();
+
   return (
-    <Stack.Navigator>
+    <Stack.Navigator screenOptions={{ headerStyle: { backgroundColor: colors.card }, headerTintColor: colors.text, contentStyle: { backgroundColor: colors.background } }}>
       <Stack.Screen 
         name="HomeTabs" 
         component={HomeTabs} 
@@ -58,6 +67,11 @@ function AppStack() {
         name="Details" 
         component={RestaurantDetailsScreen} 
         options={{ title: 'Szczegóły Restauracji' }}
+      />
+      <Stack.Screen
+        name="Settings"
+        component={SettingsScreen}
+        options={{ title: 'Ustawienia' }}
       />
     </Stack.Navigator>
   );
@@ -82,11 +96,13 @@ function AuthStackComponent() {
 function RootNavigator() {
   const { state, sign_in, sign_up, sign_out } = useAuth();
 
+  const { colors } = useTheme();
+
   if (state.isLoading) {
     // Loading screen while restoring token
     return (
       <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
-        <ActivityIndicator size="large" color="#d32f2f" />
+        <ActivityIndicator size="large" color={colors.primary} />
       </View>
     );
   }
@@ -101,8 +117,22 @@ function RootNavigator() {
 // Main App Component
 export default function App() {
   return (
-    <AuthProvider>
+    <SafeAreaProvider>
+      <ThemeProvider>
+        <AuthProvider>
+          <AppContent />
+        </AuthProvider>
+      </ThemeProvider>
+    </SafeAreaProvider>
+  );
+}
+
+function AppContent() {
+  const { colors, theme } = useTheme();
+  return (
+    <>
+      <StatusBar backgroundColor={colors.background} barStyle={theme === 'dark' ? 'light-content' : 'dark-content'} />
       <RootNavigator />
-    </AuthProvider>
+    </>
   );
 }

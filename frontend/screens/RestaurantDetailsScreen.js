@@ -1,42 +1,135 @@
-import React from 'react';
-import { View, Text, StyleSheet, Image, ScrollView } from 'react-native';
+import React, { useState } from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  Image,
+  ScrollView,
+  Modal,
+  TextInput,
+  TouchableOpacity,
+  Alert,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
+import { useAuth } from '../context/AuthContext';
+import { useTheme } from '../context/ThemeContext';
 
 const RestaurantDetailsScreen = ({ route }) => {
-  // We get the specific restaurant data passed from the previous screen
   const { item } = route.params;
+  const { state } = useAuth();
+  const { colors } = useTheme();
+
+  // Local-only state for the add-review modal
+  const [modalVisible, setModalVisible] = useState(false);
+  const [rating, setRating] = useState(0);
+  const [sizeToPrice, setSizeToPrice] = useState(0);
+  const [comment, setComment] = useState('');
+
+  const openAddReview = () => {
+    setRating(0);
+    setSizeToPrice(0);
+    setComment('');
+    setModalVisible(true);
+  };
+
+  const submitReview = () => {
+    if (rating <= 0) {
+      Alert.alert('Uwaga', 'Wybierz ocenę (1-5 gwiazdek)');
+      return;
+    }
+    // Local-only: do not persist. Log and show confirmation.
+    console.log('Local review:', { rating, sizeToPrice, comment, kebab_point: item.name });
+    Alert.alert('Dziękujemy!', 'Twoja opinia została utworzona (lokalnie).');
+    setModalVisible(false);
+  };
 
   return (
-    <ScrollView style={styles.container}>
-      <Image source={{ uri: item.image }} style={styles.image} />
+    <SafeAreaView style={[{ flex: 1, backgroundColor: colors.background }]}>
+      <ScrollView style={[styles.container, { backgroundColor: colors.background }]} contentContainerStyle={{ paddingBottom: 40 }}>
+        <Image source={{ uri: item.image }} style={styles.image} />
 
-      <View style={styles.contentContainer}>
-        <View style={styles.headerRow}>
-            <Text style={styles.title}>{item.name}</Text>
-            <View style={styles.ratingBox}>
-                <Ionicons name="star" size={16} color="#fff" />
-                <Text style={styles.ratingText}>{item.rating}</Text>
+        <View style={[styles.contentContainer, { backgroundColor: colors.card }] }>
+          <View style={styles.headerRow}>
+            <Text style={[styles.title, { color: colors.text }]}>{item.name}</Text>
+            <View style={[styles.ratingBox, { backgroundColor: colors.background }]}>
+              <Ionicons name="star" size={16} color={colors.rating} />
+              <Text style={[styles.ratingText, { color: colors.rating }]}>{item.rating}</Text>
             </View>
-        </View>
-        
-        <Text style={styles.address}>{item.address}</Text>
-        
-        <View style={styles.divider} />
+          </View>
 
-        <Text style={styles.sectionTitle}>Opis</Text>
-        <Text style={styles.description}>{item.description}</Text>
+          <Text style={[styles.address, { color: colors.muted }]}>{item.address}</Text>
 
-        <View style={styles.divider} />
+          <View style={styles.divider} />
 
-        <Text style={styles.sectionTitle}>Menu</Text>
-        {item.menu.map((menuItem, index) => (
+          <Text style={[styles.sectionTitle, { color: colors.text }]}>Opis</Text>
+          <Text style={[styles.description, { color: colors.muted }]}>{item.description}</Text>
+
+          <View style={styles.divider} />
+
+          <Text style={[styles.sectionTitle, { color: colors.text }]}>Menu</Text>
+          {item.menu.map((menuItem, index) => (
             <View key={index} style={styles.menuItem}>
-                <Text style={styles.menuName}>{menuItem.name}</Text>
-                <Text style={styles.menuPrice}>{menuItem.price}</Text>
+              <Text style={[styles.menuName, { color: colors.text }]}>{menuItem.name}</Text>
+              <Text style={[styles.menuPrice, { color: colors.cardText }]}>{menuItem.price}</Text>
             </View>
-        ))}
-      </View>
-    </ScrollView>
+          ))}
+
+          {/* Add Review button - visible only when logged in */}
+          {state?.userToken ? (
+            <TouchableOpacity style={[styles.addReviewButton, { backgroundColor: colors.screenBackground, borderColor: colors.cardText, borderWidth: 1 }]} onPress={openAddReview}>
+              <Text style={[styles.addReviewText, { color: colors.cardText }]}>Dodaj opinię</Text>
+            </TouchableOpacity>
+          ) : (
+            <View style={{ marginTop: 12 }} />
+          )}
+        </View>
+
+        {/* Modal (local only) */}
+        <Modal
+          visible={modalVisible}
+          animationType="slide"
+          transparent={true}
+          onRequestClose={() => setModalVisible(false)}
+        >
+          <View style={styles.modalOverlay}>
+            <View style={[styles.modalContent, { backgroundColor: colors.card }] }>
+              <Text style={[styles.modalTitle, { color: colors.text }]}>Dodaj opinię</Text>
+
+              <Text style={[styles.modalLabel, { color: colors.text }]}>Ocena ogólna</Text>
+              <View style={{ flexDirection: 'row', marginBottom: 12 }}>
+                {[1, 2, 3, 4, 5].map((s) => (
+                  <TouchableOpacity key={s} onPress={() => setRating(s)} style={{ marginRight: 8 }}>
+                    <Ionicons name={s <= rating ? 'star' : 'star-outline'} size={28} color={colors.rating} />
+                  </TouchableOpacity>
+                ))}
+              </View>
+
+              
+
+              <Text style={[styles.modalLabel, { color: colors.text }]}>Komentarz (opcjonalnie)</Text>
+              <TextInput
+                value={comment}
+                onChangeText={setComment}
+                placeholder="Napisz coś o jedzeniu, obsłudze..."
+                placeholderTextColor={colors.muted}
+                style={[styles.commentInput, { backgroundColor: colors.screenBackground, color: colors.text, borderColor: '#333' }]}
+                multiline
+              />
+
+              <View style={styles.modalButtonsRow}>
+                <TouchableOpacity style={[styles.modalButton, { backgroundColor: colors.screenBackground, borderColor: colors.cardText, borderWidth: 1 }]} onPress={() => setModalVisible(false)}>
+                  <Text style={[styles.modalButtonText, { color: colors.cardText }]}>Anuluj</Text>
+                </TouchableOpacity>
+                <TouchableOpacity style={[styles.modalButton, styles.modalButtonPrimary, { backgroundColor: colors.screenBackground, borderColor: colors.cardText, borderWidth: 1 }]} onPress={submitReview}>
+                  <Text style={[styles.modalButtonText, { color: colors.cardText }]}>Wyślij</Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+          </View>
+        </Modal>
+      </ScrollView>
+    </SafeAreaView>
   );
 };
 
@@ -116,7 +209,73 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: 'bold',
     color: '#d32f2f',
-  }
+  },
+  addReviewButton: {
+    marginTop: 16,
+    backgroundColor: '#d32f2f',
+    paddingVertical: 12,
+    borderRadius: 10,
+    alignItems: 'center',
+  },
+  addReviewText: {
+    color: '#fff',
+    fontWeight: '700',
+    fontSize: 16,
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.4)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 20,
+  },
+  modalContent: {
+    width: '100%',
+    backgroundColor: '#fff',
+    borderRadius: 12,
+    padding: 16,
+  },
+  modalTitle: {
+    fontSize: 18,
+    fontWeight: '700',
+    marginBottom: 12,
+  },
+  modalLabel: {
+    fontSize: 14,
+    marginBottom: 6,
+    color: '#333',
+  },
+  commentInput: {
+    minHeight: 80,
+    borderWidth: 1,
+    borderColor: '#eee',
+    borderRadius: 8,
+    padding: 8,
+    textAlignVertical: 'top',
+    marginBottom: 12,
+  },
+  modalButtonsRow: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    gap: 8,
+  },
+  modalButton: {
+    paddingVertical: 10,
+    paddingHorizontal: 16,
+    borderRadius: 8,
+    backgroundColor: '#fff',
+    borderWidth: 1,
+    borderColor: '#eee',
+    marginLeft: 8,
+  },
+  modalButtonPrimary: {
+    backgroundColor: '#d32f2f',
+    borderColor: '#d32f2f',
+  },
+  modalButtonText: {
+    color: '#333',
+    fontWeight: '600',
+  },
 });
 
 export default RestaurantDetailsScreen;

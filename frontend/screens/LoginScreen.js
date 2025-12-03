@@ -5,13 +5,15 @@ import {
   TextInput,
   TouchableOpacity,
   StyleSheet,
-  SafeAreaView,
   Alert,
   KeyboardAvoidingView,
   Platform,
   ActivityIndicator,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
+import { useAuth } from '../context/AuthContext';
+import { useTheme } from '../context/ThemeContext';
 
 const LoginScreen = ({ navigation }) => {
   const [username, setUsername] = useState('');
@@ -19,6 +21,7 @@ const LoginScreen = ({ navigation }) => {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState({});
+  const { sign_in } = useAuth();
 
   const validateForm = () => {
     const newErrors = {};
@@ -37,30 +40,10 @@ const LoginScreen = ({ navigation }) => {
 
     setLoading(true);
     try {
-      // TODO: Replace with actual backend API call
-      // const response = await fetch('http://your-backend-url/token', {
-      //   method: 'POST',
-      //   headers: { 'Content-Type': 'application/json' },
-      //   body: JSON.stringify({
-      //     username: username,
-      //     password: password,
-      //   }),
-      // });
-      // const data = await response.json();
-      
-      // Simulated delay
-      await new Promise(resolve => setTimeout(resolve, 1500));
-
-      // Simulated success - in real app, save token and user data
-      Alert.alert('Sukces!', `Zalogowano jako ${username}`, [
-        {
-          text: 'OK',
-          onPress: () => {
-            // TODO: Save auth token and navigate to main app
-            // navigation.replace('Home');
-          },
-        },
-      ]);
+      // Call auth context to sign in (will save token and update app state)
+      await sign_in(username, password);
+      // After sign_in, RootNavigator will switch to the authenticated stack
+      // No explicit navigation needed here — the NavigationContainer will re-render
     } catch (error) {
       Alert.alert('Błąd logowania', 'Nie udało się zalogować. Spróbuj ponownie.');
     } finally {
@@ -68,17 +51,19 @@ const LoginScreen = ({ navigation }) => {
     }
   };
 
+  const { colors } = useTheme();
+
   return (
     <KeyboardAvoidingView
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-      style={styles.container}
+      style={[styles.container, { backgroundColor: colors.background }]}
     >
       <SafeAreaView style={styles.safeArea}>
         <View style={styles.content}>
           {/* Header */}
           <View style={styles.headerSection}>
-            <Text style={styles.title}>KrakowskieKebaby</Text>
-            <Text style={styles.subtitle}>Zaloguj się</Text>
+            <Text style={[styles.title, { color: colors.primary }]}>KrakowskieKebaby</Text>
+            <Text style={[styles.subtitle, { color: colors.muted }]}>Zaloguj się</Text>
           </View>
 
           {/* Form */}
@@ -90,18 +75,19 @@ const LoginScreen = ({ navigation }) => {
                 style={[
                   styles.inputContainer,
                   errors.username && styles.inputContainerError,
+                  { backgroundColor: colors.card, borderColor: colors.screenBackground },
                 ]}
               >
                 <Ionicons
                   name="person-outline"
                   size={20}
-                  color="#888"
+                  color={colors.muted}
                   style={styles.inputIcon}
                 />
                 <TextInput
-                  style={styles.input}
+                  style={[styles.input, { color: colors.text }]}
                   placeholder="Wpisz nazwę użytkownika"
-                  placeholderTextColor="#ccc"
+                  placeholderTextColor={colors.muted}
                   value={username}
                   onChangeText={(text) => {
                     setUsername(text);
@@ -124,18 +110,19 @@ const LoginScreen = ({ navigation }) => {
                 style={[
                   styles.inputContainer,
                   errors.password && styles.inputContainerError,
+                  { backgroundColor: colors.card, borderColor: colors.screenBackground },
                 ]}
               >
                 <Ionicons
                   name="lock-closed-outline"
                   size={20}
-                  color="#888"
+                  color={colors.muted}
                   style={styles.inputIcon}
                 />
                 <TextInput
-                  style={styles.input}
+                  style={[styles.input, { color: colors.text }]}
                   placeholder="Wpisz hasło"
-                  placeholderTextColor="#ccc"
+                  placeholderTextColor={colors.muted}
                   secureTextEntry={!showPassword}
                   value={password}
                   onChangeText={(text) => {
@@ -153,7 +140,7 @@ const LoginScreen = ({ navigation }) => {
                   <Ionicons
                     name={showPassword ? 'eye' : 'eye-off'}
                     size={20}
-                    color={password ? '#d32f2f' : '#ccc'}
+                    color={password ? colors.primary : colors.muted}
                   />
                 </TouchableOpacity>
               </View>
@@ -164,23 +151,23 @@ const LoginScreen = ({ navigation }) => {
 
             {/* Login Button */}
             <TouchableOpacity
-              style={[styles.loginButton, loading && styles.loginButtonDisabled]}
+              style={[styles.loginButton, loading && styles.loginButtonDisabled, { backgroundColor: colors.primary }]}
               onPress={handleLogin}
               disabled={loading}
             >
               {loading ? (
-                <ActivityIndicator color="#fff" size="small" />
+                <ActivityIndicator color={colors.cardText} size="small" />
               ) : (
-                <Text style={styles.loginButtonText}>Zaloguj się</Text>
+                <Text style={[styles.loginButtonText, { color: colors.cardText }]}>Zaloguj się</Text>
               )}
             </TouchableOpacity>
           </View>
 
           {/* Footer */}
           <View style={styles.footerSection}>
-            <Text style={styles.footerText}>Nie masz konta?</Text>
+            <Text style={[styles.footerText, { color: colors.muted }]}>Nie masz konta?</Text>
             <TouchableOpacity onPress={() => navigation.navigate('Register')}>
-              <Text style={styles.registerLink}>Zarejestruj się tutaj</Text>
+              <Text style={[styles.registerLink, { color: colors.primary }]}>Zarejestruj się tutaj</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -192,7 +179,6 @@ const LoginScreen = ({ navigation }) => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#f8f8f8',
   },
   safeArea: {
     flex: 1,

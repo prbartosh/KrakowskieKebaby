@@ -5,16 +5,18 @@ import {
   TextInput,
   TouchableOpacity,
   StyleSheet,
-  SafeAreaView,
   Alert,
   KeyboardAvoidingView,
   Platform,
   ActivityIndicator,
   ScrollView,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
+import { useTheme } from '../context/ThemeContext';
 
 const RegisterScreen = ({ navigation }) => {
+  const { colors } = useTheme();
   const [formData, setFormData] = useState({
     username: '',
     email: '',
@@ -105,9 +107,9 @@ const RegisterScreen = ({ navigation }) => {
   return (
     <KeyboardAvoidingView
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-      style={styles.container}
+      style={[styles.container, { backgroundColor: colors.background }]}
     >
-      <SafeAreaView style={styles.safeArea}>
+      <SafeAreaView style={[styles.safeArea, { backgroundColor: colors.background }] }>
         <ScrollView
           contentContainerStyle={styles.scrollContent}
           showsVerticalScrollIndicator={false}
@@ -119,10 +121,10 @@ const RegisterScreen = ({ navigation }) => {
                 onPress={() => navigation.goBack()}
                 style={styles.backButton}
               >
-                <Ionicons name="chevron-back" size={24} color="#d32f2f" />
+                <Ionicons name="chevron-back" size={24} color={colors.primary} />
               </TouchableOpacity>
-              <Text style={styles.title}>Rejestracja</Text>
-              <Text style={styles.subtitle}>Utwórz nowe konto</Text>
+              <Text style={[styles.title, { color: colors.text }]}>Rejestracja</Text>
+              <Text style={[styles.subtitle, { color: colors.muted }]}>Utwórz nowe konto</Text>
             </View>
 
             {/* Form */}
@@ -134,18 +136,19 @@ const RegisterScreen = ({ navigation }) => {
                   style={[
                     styles.inputContainer,
                     errors.username && styles.inputContainerError,
+                    { backgroundColor: colors.card, borderColor: colors.screenBackground },
                   ]}
                 >
                   <Ionicons
                     name="person-outline"
                     size={20}
-                    color="#888"
+                    color={colors.muted}
                     style={styles.inputIcon}
                   />
                   <TextInput
-                    style={styles.input}
+                    style={[styles.input, { color: colors.text }]}
                     placeholder="Wpisz nazwę użytkownika"
-                    placeholderTextColor="#ccc"
+                    placeholderTextColor={colors.muted}
                     value={formData.username}
                     onChangeText={(text) => handleInputChange('username', text)}
                     editable={!loading}
@@ -163,18 +166,19 @@ const RegisterScreen = ({ navigation }) => {
                   style={[
                     styles.inputContainer,
                     errors.email && styles.inputContainerError,
+                    { backgroundColor: colors.card, borderColor: colors.screenBackground },
                   ]}
                 >
                   <Ionicons
                     name="mail-outline"
                     size={20}
-                    color="#888"
+                    color={colors.muted}
                     style={styles.inputIcon}
                   />
                   <TextInput
-                    style={styles.input}
+                    style={[styles.input, { color: colors.text }]}
                     placeholder="your.email@example.com"
-                    placeholderTextColor="#ccc"
+                    placeholderTextColor={colors.muted}
                     keyboardType="email-address"
                     value={formData.email}
                     onChangeText={(text) => handleInputChange('email', text)}
@@ -193,18 +197,19 @@ const RegisterScreen = ({ navigation }) => {
                   style={[
                     styles.inputContainer,
                     errors.password && styles.inputContainerError,
+                    { backgroundColor: colors.card, borderColor: colors.screenBackground },
                   ]}
                 >
                   <Ionicons
                     name="lock-closed-outline"
                     size={20}
-                    color="#888"
+                    color={colors.muted}
                     style={styles.inputIcon}
                   />
                   <TextInput
-                    style={styles.input}
+                    style={[styles.input, { color: colors.text }]}
                     placeholder="Wpisz hasło (min. 6 znaków)"
-                    placeholderTextColor="#ccc"
+                    placeholderTextColor={colors.muted}
                     secureTextEntry={!showPassword}
                     value={formData.password}
                     onChangeText={(text) => handleInputChange('password', text)}
@@ -217,7 +222,7 @@ const RegisterScreen = ({ navigation }) => {
                     <Ionicons
                       name={showPassword ? 'eye' : 'eye-off'}
                       size={20}
-                      color={formData.password ? '#d32f2f' : '#ccc'}
+                      color={formData.password ? colors.primary : colors.muted}
                     />
                   </TouchableOpacity>
                 </View>
@@ -233,18 +238,19 @@ const RegisterScreen = ({ navigation }) => {
                   style={[
                     styles.inputContainer,
                     errors.confirmPassword && styles.inputContainerError,
+                    { backgroundColor: colors.card, borderColor: colors.screenBackground },
                   ]}
                 >
                   <Ionicons
                     name="lock-closed-outline"
                     size={20}
-                    color="#888"
+                    color={colors.muted}
                     style={styles.inputIcon}
                   />
                   <TextInput
-                    style={styles.input}
+                    style={[styles.input, { color: colors.text }]}
                     placeholder="Powtórz hasło"
-                    placeholderTextColor="#ccc"
+                    placeholderTextColor={colors.muted}
                     secureTextEntry={!showConfirmPassword}
                     value={formData.confirmPassword}
                     onChangeText={(text) =>
@@ -259,7 +265,7 @@ const RegisterScreen = ({ navigation }) => {
                     <Ionicons
                       name={showConfirmPassword ? 'eye' : 'eye-off'}
                       size={20}
-                      color={formData.confirmPassword ? '#d32f2f' : '#ccc'}
+                      color={formData.confirmPassword ? colors.primary : colors.muted}
                     />
                   </TouchableOpacity>
                 </View>
@@ -273,23 +279,24 @@ const RegisterScreen = ({ navigation }) => {
                 style={[
                   styles.registerButton,
                   loading && styles.registerButtonDisabled,
+                  { backgroundColor: colors.primary },
                 ]}
                 onPress={handleRegister}
                 disabled={loading}
               >
                 {loading ? (
-                  <ActivityIndicator color="#fff" size="small" />
+                  <ActivityIndicator color={colors.cardText} size="small" />
                 ) : (
-                  <Text style={styles.registerButtonText}>Zarejestruj się</Text>
+                  <Text style={[styles.registerButtonText, { color: colors.cardText }]}>Zarejestruj się</Text>
                 )}
               </TouchableOpacity>
             </View>
 
             {/* Footer */}
             <View style={styles.footerSection}>
-              <Text style={styles.footerText}>Masz już konto?</Text>
+              <Text style={[styles.footerText, { color: colors.muted }]}>Masz już konto?</Text>
               <TouchableOpacity onPress={() => navigation.replace('Login')}>
-                <Text style={styles.loginLink}>Zaloguj się</Text>
+                <Text style={[styles.loginLink, { color: colors.primary }]}>Zaloguj się</Text>
               </TouchableOpacity>
             </View>
           </View>
