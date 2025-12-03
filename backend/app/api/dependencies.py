@@ -50,7 +50,7 @@ async def get_current_user(token: Annotated[str, Depends(oauth2_scheme)]) -> Opt
     print(type(user))
     return user
 
-async def get_user_by_name(username: str):
+async def get_user_by_name(username: str) -> Optional[User_Pydantic]:
     user = await User.get_or_none(username=username)
     if user:
         return await User_Pydantic.from_tortoise_orm(user)
@@ -61,6 +61,13 @@ async def get_user_by_id(id: UUID) -> Optional[User_Pydantic]:
     if user:
         return user
     return None
+
+async def get_current_user_role(current_user_pydantic: Annotated[User_Pydantic, Depends(get_current_user)]):
+    current_user = await User.get_or_none(id=current_user_pydantic.id).prefetch_related('role')
+    if not current_user.role:
+        return None
+    print(type(current_user.role))
+    return current_user.role
 
 async def authenticate_user(username: str, password: str) -> User | None:
     user = await User.get_or_none(username=username)
@@ -81,6 +88,7 @@ def create_access_token(data: dict, expires_delta: timedelta | None = None):
     return encoded_jwt
 
 def validate_email(email: str) -> bool:
+    # TODO: sprawdzić czy przypadkiem email nie jest zajęty
     email_regex = r"^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$"
     return re.match(email_regex, email) is not None    
 
@@ -99,3 +107,4 @@ def validate_password(password: str) -> bool:
         return False
     
     return True
+

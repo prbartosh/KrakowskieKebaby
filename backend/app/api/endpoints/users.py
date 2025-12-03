@@ -7,7 +7,6 @@ from app.api.dependencies import get_password_hash, get_current_user, get_user_b
 from app.api.dependencies import validate_email, validate_password, get_user_by_id
 from fastapi import APIRouter, Depends, HTTPException
 from uuid import UUID
-from tortoise.exceptions import DoesNotExist
 
 
 router = APIRouter(
@@ -67,15 +66,5 @@ async def get_public_profile(user_id: UUID):
     return user
 
 
-@router.delete('/{user_id}')
-async def delete_user(user_id: UUID):
-    # find the user in the database
-    user = await get_user_by_id(user_id)
-    if not user:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
-    
-    await user.delete()
-
-    return {"message": f"User id={user_id} successfully deleted."}
 
 
