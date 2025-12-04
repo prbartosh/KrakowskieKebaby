@@ -7,6 +7,7 @@ from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from pwdlib import PasswordHash
 from app.models.User_Model import User, UserIn_Pydantic, User_Pydantic
+from app.models.Role_Model import Role # New import
 from app.schemas.token import *
 import jwt
 from jwt.exceptions import InvalidTokenError
@@ -62,8 +63,10 @@ async def get_user_by_id(id: UUID) -> Optional[User_Pydantic]:
         return user
     return None
 
-async def get_current_user_role(current_user_pydantic: Annotated[User_Pydantic, Depends(get_current_user)]):
+async def get_current_user_role(current_user_pydantic: Annotated[User_Pydantic, Depends(get_current_user)]) -> Optional[Role]:
     current_user = await User.get_or_none(id=current_user_pydantic.id).prefetch_related('role')
+    if not current_user: # Added this check
+        return None
     if not current_user.role:
         return None
     print(type(current_user.role))

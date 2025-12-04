@@ -27,7 +27,7 @@ app.include_router(users.router)
 app.include_router(auth.router)
 app.include_router(admin.router)
 app.include_router(secret.router)
-# app.include_router(kebab_points.router)
+# app.include_router(kebab_point.router)
 
 @app.on_event("startup")
 async def seed_roles():
@@ -39,14 +39,5 @@ async def seed_roles():
                print(f"  -  Created role: {role_name.name}")
           else:
                print(f"  - Role already exists: {role_name.name}")
-
-@app.get('/kebab_points/closest')
-async def get_closes_kebab_points(token: Annotated[str, Depends(oauth2_scheme)]):
-     return {"closest kebabs": {
-          "1": "Alibaba",
-          "2": "Diamond",
-          "3": "freedom",
-          "4": "Khsamis"},
-        }
 
 
