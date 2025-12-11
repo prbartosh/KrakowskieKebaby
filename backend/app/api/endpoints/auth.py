@@ -3,7 +3,8 @@ from fastapi.security import OAuth2PasswordRequestForm
 from typing_extensions import Annotated
 from app.schemas.token import *
 from datetime import datetime, timedelta, timezone
-from app.api.dependencies import authenticate_user, create_access_token
+from app.services.user_service import authenticate_user
+from app.core.security import create_access_token
 import os
 
 router = APIRouter(tags=["auth"])

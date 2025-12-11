@@ -3,8 +3,10 @@ from typing_extensions import Annotated
 from fastapi import APIRouter, Depends, HTTPException, status # Added HTTPException, status
 from app.models.User_Model import User, User_Pydantic, UserIn_Pydantic, UserPublic_Pydantic
 from app.models.Role_Model import Role, Roles
-from app.api.dependencies import get_password_hash, get_current_user, get_user_by_name, oauth2_scheme
-from app.api.dependencies import validate_email, validate_password, get_user_by_id
+from app.api.dependencies import get_current_user, oauth2_scheme
+from app.core.security import get_password_hash
+from app.core.validators import validate_email, validate_password
+from app.services.user_service import get_user_by_name, get_user_by_id
 from fastapi import APIRouter, Depends, HTTPException
 from uuid import UUID
 from os import environ

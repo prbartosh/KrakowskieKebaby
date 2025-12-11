@@ -1,11 +1,11 @@
 from fastapi import Depends, APIRouter, HTTPException
 from app.models.Brand_Model import Brand
-from ..dependencies import oauth2_sheme
+from ..dependencies import oauth2_scheme, is_user_admin, is_user_owner, is_user_user
 
 router = APIRouter(
     prefix='/brands',
     tags=['brands'],
-    dependencies=[oauth2_sheme]
+    dependencies=[Depends(oauth2_scheme)]
 )
 
 @router.post('/')

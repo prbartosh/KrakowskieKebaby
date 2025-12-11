@@ -3,12 +3,12 @@ from app.api import dependencies
 from fastapi.security import OAuth2PasswordBearer
 from pwdlib import PasswordHash
 from app.models.KebabPoint_Model import KebabPoint # New import
-from ..dependencies import oauth2_sheme
+from ..dependencies import oauth2_scheme
 
 router = APIRouter(
     prefix='/kebab_points',
     tags=['kebab_points'],
-    dependencies=[oauth2_sheme]
+    dependencies=[Depends(oauth2_scheme)]
 )
 
 @router.post('/')
