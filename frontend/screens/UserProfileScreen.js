@@ -2,9 +2,16 @@ import React from 'react';
 import { View, Text, StyleSheet, Image, TouchableOpacity, ScrollView } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../context/ThemeContext';
+import { useAuth } from '../context/AuthContext';
 
 const UserProfileScreen = ({ navigation }) => {
     const { colors } = useTheme();
+
+    const { sign_out } = useAuth();
+
+    const handleLogout = async () => {
+        await sign_out();
+    };
 
     const MenuItem = ({ icon, text, isLast, onPress }) => (
         <TouchableOpacity onPress={onPress} style={[styles.menuItem, { backgroundColor: colors.card, borderBottomColor: '#f0f0f0' }, isLast && styles.lastMenuItem]}>
@@ -51,7 +58,7 @@ const UserProfileScreen = ({ navigation }) => {
                     <MenuItem icon="heart-outline" text="Ulubione Kebaby" onPress={() => navigation.navigate('HomeTabs', { screen: 'Profil' })} />
                     <MenuItem icon="settings-outline" text="Ustawienia" onPress={() => navigation.navigate('Settings')} />
                     <MenuItem icon="notifications-outline" text="Powiadomienia" />
-                    <MenuItem icon="log-out-outline" text="Wyloguj się" isLast />
+                    <MenuItem icon="log-out-outline" text="Wyloguj się" isLast onPress={handleLogout} />
             </View>
         </ScrollView>
     );
