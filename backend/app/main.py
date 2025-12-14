@@ -17,7 +17,7 @@ from app.models.User_Model import User, User_Pydantic, UserIn_Pydantic
 from app.models.Role_Model import Role, Roles
 from .api.dependencies import oauth2_scheme
 from .api.endpoints import users, auth, admin, secret
-from .api.endpoints import kebab_point, kebab_brand
+from .api.endpoints import kebab_point, kebab_brand, menu_item
 
 
 app = FastAPI(title="KebabFinder API")
@@ -36,6 +36,7 @@ app.include_router(admin.router)
 app.include_router(secret.router)
 app.include_router(kebab_point.router)
 app.include_router(kebab_brand.router)
+app.include_router(menu_item.router)
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
