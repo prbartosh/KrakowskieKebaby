@@ -1,3 +1,4 @@
+from contextlib import asynccontextmanager
 from fastapi import FastAPI, Depends
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from fastapi.staticfiles import StaticFiles
@@ -36,8 +37,8 @@ app.include_router(secret.router)
 app.include_router(kebab_point.router)
 app.include_router(kebab_brand.router)
 
-@app.on_event("startup")
-async def seed_roles():
+@asynccontextmanager
+async def lifespan(app: FastAPI):
      print("Seeding inital data: Roles")
      for role_name in Roles:
           role_obj, created = await Role.get_or_create(
@@ -46,5 +47,6 @@ async def seed_roles():
                print(f"  -  Created role: {role_name.name}")
           else:
                print(f"  - Role already exists: {role_name.name}")
+     yield
 
 

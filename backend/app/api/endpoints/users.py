@@ -55,7 +55,7 @@ async def create_user(user: UserIn_Pydantic):
     await user_obj.save()
     return await User_Pydantic.from_tortoise_orm(user_obj)
 
-@router.get('/current')
+@router.get('/me')
 async def get_current_user(current_user: Annotated[User_Pydantic, Depends(get_current_user)]):
     return current_user
 
@@ -68,7 +68,7 @@ async def get_public_profile(user_id: UUID):
     
     return user
 
-@router.patch("/me/avatar", response_model=str, dependencies=[Depends(oauth2_scheme)])
+@router.patch("/me/avatar/upload", response_model=str, dependencies=[Depends(oauth2_scheme)])
 async def upload_avatar(
     file: UploadFile,
     current_user: Annotated[User_Pydantic, Depends(get_current_user_obj)]
@@ -83,7 +83,16 @@ async def upload_avatar(
 
     return new_avatar_url
 
-@router.delete("me/avatar-delete",response_model=str, dependencies=[Depends(oauth2_scheme)])
+@router.delete("me/delete", response_model=dict, dependencies=[Depends(oauth2_scheme)])
+async def delete_self_user(user_obj: Annotated[User_Pydantic, Depends(get_current_user_obj)]):
+    if not user_obj:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+    await user_obj.delete()
+    # TODO: wylogowanie użytkownika - może zrobić na to endpoint (np. likwidowanie tokenu)
+    return {"message": f"Account has been successfully deleted."}
+    
+
+@router.delete("me/avatar/delete",response_model=str, dependencies=[Depends(oauth2_scheme)])
 async def delete_avatar(current_user: Annotated[User_Pydantic, Depends(get_current_user_obj)]):
     if current_user.avatar_URL:
         await file_service.delete_file(current_user.avatar_URL)
