@@ -5,16 +5,17 @@ from uuid import uuid4
 from fastapi import UploadFile, HTTPException, status
 
 # where files are stored
-UPLOAD_ROOT = Path("../../../storage")
+UPLOAD_ROOT = Path("storage")
 AVATAR_DIR = UPLOAD_ROOT / "profile_pic"
 
-PROFILE_PIC_DIR.mkdir(parents=True, exists_ok=True)
+AVATAR_DIR.mkdir(parents=True, exist_ok=True)
 
 ALLOWED_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp"}
 
 def validate_image(file: UploadFile) -> str:
-    # check extension
+    # get extension
     file_ext = os.path.splitext(file.filename)[1].lower()
+    # check extension
     if file_ext not in ALLOWED_EXTENSIONS:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -27,7 +28,8 @@ async def save_avatar(file: UploadFile) -> str:
     file_ext = validate_image(file)
 
     # generate unique filename (UUID)
-    new_filename = f"{uuid4}{file_ext}"
+    new_filename = f"{uuid4()}{file_ext}"
+
     file_path = AVATAR_DIR / new_filename
 
     try: 
@@ -38,3 +40,15 @@ async def save_avatar(file: UploadFile) -> str:
     
     # URL path that frontend will use
     return f"/static/profile_pic/{new_filename}"
+
+async def delete_file(file_path: str):
+    if not file_path:
+        return
+    
+    relative_path = file_path.replace("/static/", "")
+    full_path = UPLOAD_ROOT / relative_path
+
+    if full_path.exists():
+        os.remove(full_path)
+        
+    

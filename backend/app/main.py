@@ -1,5 +1,7 @@
 from fastapi import FastAPI, Depends
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
+from fastapi.staticfiles import StaticFiles
+
 
 
 
@@ -8,6 +10,7 @@ from typing import List
 from typing_extensions import Annotated
 
 from app.core.config import TORTOISE_ORM
+from app.services.file_service import UPLOAD_ROOT
 
 from app.models.User_Model import User, User_Pydantic, UserIn_Pydantic
 from app.models.Role_Model import Role, Roles
@@ -23,6 +26,8 @@ register_tortoise(
     generate_schemas=True,
     add_exception_handlers=True,
 )
+
+app.mount("/static", StaticFiles(directory=UPLOAD_ROOT), name="static")
 
 app.include_router(users.router)
 app.include_router(auth.router)

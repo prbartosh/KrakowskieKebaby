@@ -1,15 +1,15 @@
 from typing import List
 from typing_extensions import Annotated
 from fastapi import APIRouter, Depends, HTTPException, status # Added HTTPException, status
+from fastapi import UploadFile, File
 from app.models.User_Model import User, User_Pydantic, UserIn_Pydantic, UserPublic_Pydantic
 from app.models.Role_Model import Role, Roles
-from app.api.dependencies import get_current_user
+from app.api.dependencies import get_current_user_obj, get_current_user, oauth2_scheme
 from app.core.security import get_password_hash
 from app.core.validators import validate_email, validate_password
 from app.services.user_service import get_user_by_name, get_user_by_id
-from fastapi import APIRouter, Depends, HTTPException
+from app.services import file_service
 from uuid import UUID
-
 
 router = APIRouter(
     prefix='/users',
@@ -59,13 +59,42 @@ async def create_user(user: UserIn_Pydantic):
 async def get_current_user(current_user: Annotated[User_Pydantic, Depends(get_current_user)]):
     return current_user
 
-@router.get('/{user_id}', response_model=UserPublic_Pydantic)
+
+@router.get('/{user_id}', response_model=UserPublic_Pydantic, dependencies=[Depends(oauth2_scheme)])
 async def get_public_profile(user_id: UUID):
     user =  await get_user_by_id(user_id)
     if not user:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
     
     return user
+
+@router.patch("/me/avatar", response_model=str, dependencies=[Depends(oauth2_scheme)])
+async def upload_avatar(
+    file: UploadFile,
+    current_user: Annotated[User_Pydantic, Depends(get_current_user_obj)]
+):
+    new_avatar_url = await file_service.save_avatar(file)
+    
+    if current_user.avatar_URL:
+        await file_service.delete_file(current_user.avatar_URL)
+
+    current_user.avatar_URL = new_avatar_url
+    await current_user.save()
+
+    return new_avatar_url
+
+@router.delete("me/avatar-delete",response_model=str, dependencies=[Depends(oauth2_scheme)])
+async def delete_avatar(current_user: Annotated[User_Pydantic, Depends(get_current_user_obj)]):
+    if current_user.avatar_URL:
+        await file_service.delete_file(current_user.avatar_URL)
+        current_user.avatar_URL = None
+        await current_user.save()
+        return f"Deleted {current_user.username} profile picture"
+    return "no profile picture"
+    
+    
+
+
 
 
 

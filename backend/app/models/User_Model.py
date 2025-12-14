@@ -24,7 +24,7 @@ class User(Model):
     hashed_password = fields.CharField(2048)
     email = fields.CharField(255)
     
-    profile_picture_URL = fields.CharField(2048, null=True)
+    avatar_URL = fields.CharField(2048, null=True)
     honor_points = fields.IntField(null=True, default=0)
     rank = fields.CharEnumField(Ranks, null=True, default=Ranks.FIRST)
     created = fields.DatetimeField(auto_now_add=True)

@@ -6,25 +6,44 @@ from app.models.User_Model import User, User_Pydantic
 from app.models.Role_Model import Role, Roles
 from app.core import security
 from app.services import user_service
+from uuid import UUID
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/token")
-
-async def get_current_user(token: Annotated[str, Depends(oauth2_scheme)]) -> Optional[User_Pydantic]:
-    credentials_exception = HTTPException(
+credentials_exception = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
         detail='Could not validate credentials',
         headers={'WWW-Authenticate': 'Bearer'},
     )
-    
+
+async def get_current_user(token: Annotated[str, Depends(oauth2_scheme)]) -> Optional[User_Pydantic]:
     token_data = security.decode_access_token(token)
     if token_data is None:
         raise credentials_exception
         
-    user = await user_service.get_user_by_name(username=token_data.username)
-    if user is None:
+    user_pydantic = await user_service.get_user_by_name(username=token_data.username)
+    if user_pydantic is None:
         raise credentials_exception
-        
-    return user
+    
+    print(type(user_pydantic))
+    return user_pydantic
+
+async def get_current_user_obj(token: Annotated[str, Depends(oauth2_scheme)]):
+    token_data = security.decode_access_token(token)
+    if token_data is None:
+        raise credentials_exception
+
+    user_obj = await user_service.get_user_obj_by_name(username=token_data.username)
+    if user_obj is None:
+        raise credentials_exception
+    
+    return user_obj
+
+# async def get_current_user_uuid(current_user_pydantic: Annotated[User_Pydantic, Depends(get_current_user)]) -> Optional(UUID):
+#     if not current_user_pydantic:
+#         raise HTTPException(
+#             status_code=status.HTTP_400_BAD_REQUEST, detail="Current user not found in DB"
+#         )
+#     return current_user_pydantic.id
 
 async def get_current_user_role(current_user_pydantic: Annotated[User_Pydantic, Depends(get_current_user)]) -> Optional[Role]:
     current_user = await User.get_or_none(id=current_user_pydantic.id).prefetch_related('role')
