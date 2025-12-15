@@ -2,8 +2,11 @@ from fastapi import Depends, APIRouter
 from app.api import dependencies
 from fastapi.security import OAuth2PasswordBearer
 from pwdlib import PasswordHash
+from app.models.User_Model import User
 from app.models.KebabPoint_Model import KebabPoint # New import
-from ..dependencies import oauth2_scheme
+from ..dependencies import oauth2_scheme, is_user_admin, is_user_owner, is_user_user, get_current_user
+from app.schemas.kebab_point import KebabPointCreate, KebabPointResponse
+from app.services import kebab_point_service
 
 router = APIRouter(
     prefix='/kebab_points',
@@ -11,9 +14,11 @@ router = APIRouter(
     dependencies=[Depends(oauth2_scheme)]
 )
 
-@router.post('/')
-async def create_kebab_point():
-    pass
+@router.post('/', response_model=KebabPointResponse, dependencies=[Depends(is_user_owner)])
+async def create_kebab_point(
+    kebab_point_data: KebabPointCreate,
+    current_user: User = Depends(get_current_user)):
+    return await kebab_point_service.create_kebab_point(kebab_point_data, current_user)
 
 @router.get('/')
 async def get_all_kebab_points():
