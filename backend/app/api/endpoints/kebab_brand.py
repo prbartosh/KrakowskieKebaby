@@ -1,16 +1,21 @@
 from fastapi import Depends, APIRouter, HTTPException
 from app.models.Brand_Model import Brand
-from ..dependencies import oauth2_scheme, is_user_admin, is_user_owner, is_user_user
+from ..dependencies import oauth2_scheme, is_user_admin, is_user_owner, is_user_user, get_current_user
+from app.schemas.brand import BrandCreate, BrandResponse
+from app.services import brand_service
+from app.models.User_Model import User
 
 router = APIRouter(
     prefix='/brands',
-    tags=['brands'],
-    dependencies=[Depends(oauth2_scheme)]
+    tags=['brands']
 )
 
-@router.post('/')
-async def create_brand():
-    pass
+@router.post('/', response_model=BrandResponse)
+async def create_brand(
+    brand_data: BrandCreate, 
+    current_user: User = Depends(get_current_user)
+    ):
+    return await brand_service.create_brand(brand_data, current_user)
 
 @router.get('/')
 async def get_all_brands():

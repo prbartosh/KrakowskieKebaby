@@ -10,7 +10,15 @@ class Brand(Model):
     logo_url = fields.CharField(2048, null=True)
     description = fields.TextField(null=True)
 
+    owner = fields.ForeignKeyField(
+        "models.User",
+        related_name="brands",
+        null=True
+    )
+
     kebab_points: fields.ReverseRelation["models.KebabPoint_Model"]
+
+    
 
     # relations - has one or more KebabPoints = OnetoMany
 
