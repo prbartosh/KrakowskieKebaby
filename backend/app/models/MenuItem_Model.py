@@ -4,6 +4,8 @@ from tortoise.models import Model
 from app import models
 from app.models import Review_Model
 
+from tortoise.contrib.pydantic import pydantic_model_creator
+
 class MenuItem(Model):
     id = fields.IntField(primary_key=True)
     name = fields.CharField(255)
@@ -29,3 +31,6 @@ class MenuItem(Model):
 
     def __str__(self):
         return self.name
+    
+MenuItem_Pydantic = pydantic_model_creator(MenuItem, name='MenuItem')
+MenuItemIn_Pydantic = pydantic_model_creator(MenuItem, name='MenuItem', include=['name', 'description', 'price', 'photo_url', 'category'])

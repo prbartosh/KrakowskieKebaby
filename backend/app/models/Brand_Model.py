@@ -9,6 +9,7 @@ class Brand(Model):
     name = fields.CharField(255, unique=True)
     logo_url = fields.CharField(2048, null=True)
     description = fields.TextField(null=True)
+    products: fields.ReverseRelation["models.Product_Model"]
 
     kebab_points: fields.ReverseRelation["models.KebabPoint_Model"]
 
