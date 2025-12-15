@@ -10,10 +10,11 @@ class Brand(Model):
     logo_url = fields.CharField(2048, null=True)
     description = fields.TextField(null=True)
 
-    owner = fields.ForeignKeyField(
+    # one brand can have many owners and owners can have many brands
+    owners = fields.ManyToManyField(
         "models.User",
         related_name="brands",
-        null=True
+        through="brands_owners",
     )
 
     kebab_points: fields.ReverseRelation["models.KebabPoint_Model"]

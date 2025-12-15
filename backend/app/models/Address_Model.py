@@ -6,8 +6,8 @@ from app import models
 
 class Address(Model):
     id = fields.IntField(primary_key=True)
-    latitude = fields.FloatField()
-    longitude = fields.FloatField()
+    latitude = fields.FloatField(null=True)
+    longitude = fields.FloatField(null=True)
     city = fields.CharField(255)
     street = fields.CharField(255)
     postal_code = fields.CharField(255)

@@ -43,8 +43,8 @@ class User(Model):
     # can receive many notification
     notification: fields.ReverseRelation["Notification_Model"]
 
-    # can have many
-    brands: fields.ReverseRelation["Brand_Model"]
+    # can have many brands (many to many)
+    brands: fields.ManyToManyRelation["Brand_Model"]
 
 
     # can add many favourite kebabpoints ManyToMany
