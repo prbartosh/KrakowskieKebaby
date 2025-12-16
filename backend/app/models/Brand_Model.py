@@ -11,7 +11,16 @@ class Brand(Model):
     description = fields.TextField(null=True)
     products: fields.ReverseRelation["models.Product_Model"]
 
+    # one brand can have many owners and owners can have many brands
+    owners = fields.ManyToManyField(
+        "models.User",
+        related_name="brands",
+        through="brands_owners",
+    )
+
     kebab_points: fields.ReverseRelation["models.KebabPoint_Model"]
+
+    
 
     # relations - has one or more KebabPoints = OnetoMany
 

@@ -6,6 +6,7 @@ from app import models
 from app.models import Notification_Model
 from app.models import Review_Model
 from app.models import Reaction_Model
+from app.models import Brand_Model
 
 from tortoise.contrib.pydantic import pydantic_model_creator
 
@@ -41,6 +42,10 @@ class User(Model):
 
     # can receive many notification
     notification: fields.ReverseRelation["Notification_Model"]
+
+    # can have many brands (many to many)
+    brands: fields.ManyToManyRelation["Brand_Model"]
+
 
     # can add many favourite kebabpoints ManyToMany
     favourites = fields.ManyToManyField(
