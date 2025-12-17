@@ -1,6 +1,11 @@
 from pydantic import BaseModel, Field, ConfigDict
-from typing import Optional
+from typing import Optional, List
 from uuid import UUID
+
+# Forward reference or simple schema to avoid circular imports if necessary
+class BrandOwnerSchema(BaseModel):
+    id: UUID
+    username: str
 
 class BrandCreate(BaseModel):
     name: str = Field(min_length=1, max_length=255)
@@ -12,7 +17,7 @@ class BrandResponse(BaseModel):
     name: str
     logo_url: Optional[str] = None
     description: Optional[str] = None
-    owner_id:  UUID
+    owners: List[BrandOwnerSchema] = []
 
 
     model_config = ConfigDict(from_attributes=True)
