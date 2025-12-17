@@ -8,11 +8,8 @@ from app import models
 class Menu(Model):
     id = fields.IntField(primary_key=True)
 
-    # relations - is part to one KebabPoint OneToOne
-    kebab_point: fields.OneToOneRelation["models.KebabPoint_Model.KebabPoint"] = fields.OneToOneField(
-        "models.KebabPoint",
-        related_name= "menu"
-    )
+    # relations - can be used by many KebabPoints
+    kebab_points: fields.ReverseRelation["models.KebabPoint_Model.KebabPoint"]
 
     # relations - contains many Categorys
     categories: fields.ReverseRelation["models.Category_Model"]

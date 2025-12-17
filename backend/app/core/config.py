@@ -34,6 +34,7 @@ TORTOISE_ORM = {
                 "app.models.Tag_Model",
                 # "app.models.TagFilter_Model",
                 'app.models.User_Model',
+                "app.models.Product_Model",
             ],
             'default_connection': 'default',
         }

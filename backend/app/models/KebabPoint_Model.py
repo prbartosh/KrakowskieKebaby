@@ -27,8 +27,13 @@ class KebabPoint(Model):
     )
     # has one Address (composition)
     address: fields.ReverseRelation["models.Address_Model"]
-    # has one Menu (composition)
-    menu: fields.ReverseRelation["models.Menu_Model"]
+    # has one Menu (aggregation/shared)
+    menu: fields.ForeignKeyRelation["models.Menu_Model.Menu"] = fields.ForeignKeyField(
+        "models.Menu",
+        related_name="kebab_points",
+        on_delete=fields.SET_NULL,
+        null=True
+    )
     # can have many Reviews
     reviews: fields.ReverseRelation["models.Review_Model"]
     # can be favorited by many Users (many-to-many)

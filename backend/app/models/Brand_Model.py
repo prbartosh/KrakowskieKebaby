@@ -9,7 +9,7 @@ class Brand(Model):
     name = fields.CharField(255, unique=True)
     logo_url = fields.CharField(2048, null=True)
     description = fields.TextField(null=True)
-    products: fields.ReverseRelation["models.Product_Model"]
+    products: fields.ReverseRelation["models.Product_Model.Product"]
 
     # one brand can have many owners and owners can have many brands
     owners = fields.ManyToManyField(

@@ -3,9 +3,9 @@ from tortoise.models import Model
 from tortoise import fields
 from app import models
 # from app.models import Role_Model
-from app.models import Notification_Model
 from app.models import Review_Model
 from app.models import Reaction_Model
+from app.models import Notification_Model
 from app.models import Brand_Model
 
 from tortoise.contrib.pydantic import pydantic_model_creator
