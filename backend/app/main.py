@@ -19,8 +19,19 @@ from .api.dependencies import oauth2_scheme
 from .api.endpoints import users, auth, admin, secret
 from .api.endpoints import kebab_point, kebab_brand, menu_item
 
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+     print("Seeding inital data: Roles")
+     for role_name in Roles:
+          role_obj, created = await Role.get_or_create(
+               role=role_name.value)
+          if created:
+               print(f"  -  Created role: {role_name.name}")
+          else:
+               print(f"  - Role already exists: {role_name.name}")
+     yield
 
-app = FastAPI(title="KebabFinder API")
+app = FastAPI(title="KebabFinder API", lifespan=lifespan)
 register_tortoise(
     app,
     config=TORTOISE_ORM,
@@ -38,16 +49,6 @@ app.include_router(kebab_point.router)
 app.include_router(kebab_brand.router)
 app.include_router(menu_item.router)
 
-@asynccontextmanager
-async def lifespan(app: FastAPI):
-     print("Seeding inital data: Roles")
-     for role_name in Roles:
-          role_obj, created = await Role.get_or_create(
-               role=role_name.value)
-          if created:
-               print(f"  -  Created role: {role_name.name}")
-          else:
-               print(f"  - Role already exists: {role_name.name}")
-     yield
+
 
 
