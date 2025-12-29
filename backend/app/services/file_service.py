@@ -6,11 +6,13 @@ from fastapi import UploadFile, HTTPException, status
 
 # where files are stored
 UPLOAD_ROOT = Path("storage")
-AVATAR_DIR = UPLOAD_ROOT / "profile_pic"
-MENU_ITEM_DIR = UPLOAD_ROOT / "menu_items_pic"
+AVATAR_DIR = UPLOAD_ROOT / "profile"
+MENU_ITEM_DIR = UPLOAD_ROOT / "menu_items"
+BRAND_LOGO = UPLOAD_ROOT / "brand_logo"
 
 AVATAR_DIR.mkdir(parents=True, exist_ok=True)
 MENU_ITEM_DIR.mkdir(parents=True, exist_ok=True)
+BRAND_LOGO.mkdir(parents=True, exist_ok=True)
 
 ALLOWED_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp"}
 
@@ -36,7 +38,18 @@ async def save_avatar(file: UploadFile) -> str:
     except Exception:
         raise HTTPException(status_code=500, detail="Could not save image")
     # URL path that frontend will use
-    return f"/static/profile_pic/{new_filename}"
+    return f"/static/profile/{new_filename}"
+
+async def save_brand_logo(file: UploadFile) -> str:
+    file_ext = validate_image(file)
+    new_filename = f"{uuid4()}{file_ext}"
+    file_path = BRAND_LOGO / new_filename
+    try:
+        with open(file_path, "wb") as buffer:
+            shutil.copyfileobj(file.file, buffer)
+    except Exception:
+        raise HTTPException(status_code=500, detail="Could not save imgame")
+    return f"/static/profile/{new_filename}"
 
 async def save_menu_item(file: UploadFile) -> str:
     file_ext = validate_image(file)
@@ -47,7 +60,7 @@ async def save_menu_item(file: UploadFile) -> str:
             shutil.copyfileobj(file.file, buffer)
     except Exception:
         raise HTTPException(status_code=500, detail="Could not save image")
-    return f"/static/menu_items_pic/{new_filename}"
+    return f"/static/menu_items/{new_filename}"
 
 async def delete_file(file_path: str):
     if not file_path:

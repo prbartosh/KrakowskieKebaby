@@ -1,12 +1,13 @@
 from enum import StrEnum, auto
 from tortoise.models import Model
 from tortoise import fields
+
 from app import models
 # from app.models import Role_Model
-from app.models import Review_Model
-from app.models import Reaction_Model
-from app.models import Notification_Model
-from app.models import Brand_Model
+# from app.models import Review_Model
+# from app.models import Reaction_Model
+# from app.models import Notification_Model
+# from app.models import Brand_Model
 
 from tortoise.contrib.pydantic import pydantic_model_creator
 
@@ -31,20 +32,18 @@ class User(Model):
     created = fields.DatetimeField(auto_now_add=True)
     
     # has on Role
-    role: fields.ForeignKeyRelation["models.Role_Model.Role"] = fields.ForeignKeyField(
+    role: fields.ForeignKeyRelation["models.Role"] = fields.ForeignKeyField(
         "models.Role", related_name="users", on_delete=fields.SET_NULL, null=True)
 
-    # can have many reviews
-    reviews: fields.ReverseRelation['Review_Model']
 
     # can react to others review
-    reactions: fields.ReverseRelation["Reaction_Model"]
+    reactions: fields.ReverseRelation["models.Reaction"]
 
     # can receive many notification
-    notification: fields.ReverseRelation["Notification_Model"]
+    notification: fields.ReverseRelation["models.Notification"]
 
     # can have many brands (many to many)
-    brands: fields.ManyToManyRelation["Brand_Model"]
+    brands: fields.ManyToManyRelation["models.Brand"]
 
 
     # can add many favourite kebabpoints ManyToMany
@@ -53,6 +52,9 @@ class User(Model):
         related_name="favorites_by",
         through="favourite"
     )
+
+    # can have many reviews
+    reviews: fields.ReverseRelation['models.Review']
 
     def __str__(self):
         return self.username
