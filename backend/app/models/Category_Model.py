@@ -2,7 +2,7 @@ from tortoise import fields
 from tortoise.models import Model
 
 from app import models
-from app.models import MenuItem_Model
+# from app.models import MenuItem_Model
 # from app.models import Menu_Model
 
 class Category(Model):
@@ -16,7 +16,7 @@ class Category(Model):
     )
 
     # relations - contains many MenuItems
-    menu_items: fields.ReverseRelation["models.MenuItem_Model"]
+    menu_items: fields.ReverseRelation["models.MenuItem"]
 
     def __str__(self):
         return self.name

@@ -9,10 +9,10 @@ class Menu(Model):
     id = fields.IntField(primary_key=True)
 
     # relations - can be used by many KebabPoints
-    kebab_points: fields.ReverseRelation["models.KebabPoint_Model.KebabPoint"]
+    kebab_points: fields.ReverseRelation["models.KebabPoint"]
 
     # relations - contains many Categorys
-    categories: fields.ReverseRelation["models.Category_Model"]
+    categories: fields.ReverseRelation["models.Category"]
     
     def __str__(self):
         return f"Menu (ID: {self.id})"

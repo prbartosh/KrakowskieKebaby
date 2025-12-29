@@ -16,6 +16,7 @@ TORTOISE_ORM = {
             "models": [
                 # 'tests.models',
                 'aerich.models',
+                'app.models.User_Model',
                 'app.models.Address_Model',
                 'app.models.Brand_Model',
                 'app.models.Category_Model',
@@ -33,7 +34,7 @@ TORTOISE_ORM = {
                 'app.models.Role_Model',
                 "app.models.Tag_Model",
                 # "app.models.TagFilter_Model",
-                'app.models.User_Model',
+                
                 "app.models.Product_Model",
             ],
             'default_connection': 'default',

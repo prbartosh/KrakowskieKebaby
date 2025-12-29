@@ -13,7 +13,7 @@ class Address(Model):
     postal_code = fields.CharField(255)
 
     # relation = is part of one KebabPoint = OnetoOne relation
-    kebab_point: fields.OneToOneRelation['models.KebabPoint_Model.KebabPoint'] = fields.OneToOneField(
+    kebab_point: fields.OneToOneRelation['models.KebabPoint'] = fields.OneToOneField(
         "models.KebabPoint", 
         related_name="address"
         )

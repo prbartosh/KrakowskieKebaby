@@ -1,6 +1,8 @@
 from pydantic import BaseModel, Field, ConfigDict
 from typing import Optional, List
 from uuid import UUID
+from tortoise.contrib.pydantic import pydantic_model_creator
+from app.models.Brand_Model import Brand
 
 # Forward reference or simple schema to avoid circular imports if necessary
 class BrandOwnerSchema(BaseModel):
@@ -21,3 +23,5 @@ class BrandResponse(BaseModel):
 
 
     model_config = ConfigDict(from_attributes=True)
+
+Brand_Pydantic = pydantic_model_creator(Brand, name="Brand")
