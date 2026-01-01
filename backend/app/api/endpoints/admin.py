@@ -5,6 +5,8 @@ from app.services.user_service import get_user_by_id
 from uuid import UUID
 from app.models.Role_Model import Role, Roles
 from app.models.User_Model import User
+from app.schemas.brand import BrandCreate, BrandResponse
+from app.services import brand_service
 
 
 router = APIRouter(
@@ -49,3 +51,18 @@ async def grant_admin_privileges(user_id: UUID):
     await user_to_modify.save()
 
     return {"message": f"User {user_to_modify.username} has been granted admin privileges."}
+
+@router.post('/create-brand/{user_id}', response_model=BrandResponse)
+async def create_brand_for_user(
+    user_id: UUID,
+    brand_data: BrandCreate
+):
+    user = await get_user_by_id(user_id)
+    if not user:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+    
+    await user.fetch_related('role')
+    if not user.role or user.role.role != Roles.OWNER:
+         raise HTTPException(status_code=400, detail="User is not OWNER")
+
+    return await brand_service.create_brand(brand_data, user)

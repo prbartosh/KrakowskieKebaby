@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, status # Added HTTPExcept
 from fastapi import UploadFile, File
 from app.models.User_Model import User, User_Pydantic, UserIn_Pydantic, UserPublic_Pydantic
 from app.models.Role_Model import Role, Roles
-from app.api.dependencies import get_current_user_obj, get_current_user, oauth2_scheme
+from app.api.dependencies import get_current_user_obj, get_current_user, oauth2_scheme, get_users_brands
 from app.core.security import get_password_hash
 from app.core.validators import validate_email, validate_password
 from app.services.user_service import get_user_by_name, get_user_by_id
@@ -100,6 +100,12 @@ async def delete_avatar(current_user: Annotated[User_Pydantic, Depends(get_curre
         await current_user.save()
         return f"Deleted {current_user.username} profile picture"
     return "no profile picture"
+
+@router.get('/me/get-brands')
+async def get_users_brands(brands: Annotated[list, Depends(get_users_brands)]):
+    if not brands:
+        return None
+    return brands
     
     
 

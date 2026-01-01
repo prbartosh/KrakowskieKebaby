@@ -38,6 +38,10 @@ async def get_current_user_obj(token: Annotated[str, Depends(oauth2_scheme)]):
     
     return user_obj
 
+async def get_users_brands(current_user: Annotated[User, Depends(get_current_user_obj)]):
+    brands = await current_user.brands
+    return brands
+
 # async def get_current_user_uuid(current_user_pydantic: Annotated[User_Pydantic, Depends(get_current_user)]) -> Optional(UUID):
 #     if not current_user_pydantic:
 #         raise HTTPException(
