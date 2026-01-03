@@ -2,7 +2,7 @@ from tortoise import fields
 from tortoise.models import Model
 
 from app import models
-from app.models import Role_Model
+# from app.models import Role_Model
 
 class Notification(Model):
     id = fields.IntField(primary_key=True)
@@ -10,7 +10,7 @@ class Notification(Model):
     timestamp = fields.DatetimeField(auto_now_add=True)
     is_read = fields.BooleanField(default=False)
 
-    user: fields.ForeignKeyRelation["Role_Model.User"] = fields.ForeignKeyField(
+    user: fields.ForeignKeyRelation["models.User"] = fields.ForeignKeyField(
         "models.User",
         related_name="notifications",
         on_delete=fields.CASCADE

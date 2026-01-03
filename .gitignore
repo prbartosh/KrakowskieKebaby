@@ -146,3 +146,6 @@ backend/app/static/css/
 
 # gemini instructions
 backend/GEMINI.md
+
+# local pictures storage
+storage/

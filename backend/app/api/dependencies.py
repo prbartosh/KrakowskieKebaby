@@ -1,39 +1,71 @@
-# # TODO: tutaj dodać dependencies funckje do autoryzacji i dołączyć je do routerów endpointów
+from typing import Optional
 from typing_extensions import Annotated
-from fastapi import Depends, APIRouter
-from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
-from pwdlib import PasswordHash
-from app.models.User_Model import User, UserIn_Pydantic, User_Pydantic
+from fastapi import Depends, HTTPException, status
+from fastapi.security import OAuth2PasswordBearer
+from app.models.User_Model import User, User_Pydantic
+from app.models.Role_Model import Role, Roles
+from app.core import security
+from app.services import user_service
+from uuid import UUID
 
+oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/token")
+credentials_exception = HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail='Could not validate credentials',
+        headers={'WWW-Authenticate': 'Bearer'},
+    )
 
-oauth_scheme = OAuth2PasswordBearer(tokenUrl="/token")
+async def get_current_user(token: Annotated[str, Depends(oauth2_scheme)]) -> Optional[User_Pydantic]:
+    token_data = security.decode_access_token(token)
+    if token_data is None:
+        raise credentials_exception
+        
+    user_pydantic = await user_service.get_user_by_name(username=token_data.username)
+    if user_pydantic is None:
+        raise credentials_exception
+    
+    print(type(user_pydantic))
+    return user_pydantic
 
-password_hash = PasswordHash.recommended()
+async def get_current_user_obj(token: Annotated[str, Depends(oauth2_scheme)]):
+    token_data = security.decode_access_token(token)
+    if token_data is None:
+        raise credentials_exception
 
-def verify_password(password, hashed_password):
-    return password_hash.verify(password, hashed_password)
+    user_obj = await user_service.get_user_obj_by_name(username=token_data.username)
+    if user_obj is None:
+        raise credentials_exception
+    
+    return user_obj
 
-def get_password_hash(password):
-    return password_hash.hash(password)
+async def get_users_brands(current_user: Annotated[User, Depends(get_current_user_obj)]):
+    brands = await current_user.brands
+    return brands
 
-def decode_token(token):
-    return UserIn_Pydantic(
-        username=token+"fakedecoded",
-        hashed_password=token+"fake_hash",
-        email=token+"fake@email.com")
+# async def get_current_user_uuid(current_user_pydantic: Annotated[User_Pydantic, Depends(get_current_user)]) -> Optional(UUID):
+#     if not current_user_pydantic:
+#         raise HTTPException(
+#             status_code=status.HTTP_400_BAD_REQUEST, detail="Current user not found in DB"
+#         )
+#     return current_user_pydantic.id
 
-async def get_current_user(token: Annotated[str, Depends(oauth_scheme)]):
-    user = decode_token(token)
-    return user
-
-async def get_user_by_name(username):
-    user = await User.filter(username=username)
-    return User_Pydantic.from_queryset(user)
-
-async def authenticate_user(username: str, password: str) -> User | None:
-    user = await User.get_or_none(username=username)
-    if not user:
+async def get_current_user_role(current_user_pydantic: Annotated[User_Pydantic, Depends(get_current_user)]) -> Optional[Role]:
+    current_user = await User.get_or_none(id=current_user_pydantic.id).prefetch_related('role')
+    if not current_user:
         return None
-    if not verify_password(password, user.hashed_password):
+    if not current_user.role:
         return None
-    return user
+    return current_user.role
+
+class RoleChecker:
+    def __init__(self, allowed_roles: list[Roles]):
+        self.allowed_roles = allowed_roles
+
+    def __call__(self, current_user_role: Optional[Role] = Depends(get_current_user_role)) -> bool:
+        if not current_user_role or current_user_role.role not in self.allowed_roles:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not enough permissions")
+        return True
+
+is_user_admin = RoleChecker([Roles.ADMIN])
+is_user_owner = RoleChecker([Roles.OWNER])
+is_user_user = RoleChecker([Roles.USER])
