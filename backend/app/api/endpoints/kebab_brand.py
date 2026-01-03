@@ -18,43 +18,36 @@ router = APIRouter(
     dependencies=[Depends(RoleChecker([Roles.OWNER, Roles.ADMIN]))]
 )
 
-@router.post('/', response_model=BrandResponse)
+@router.post('/create', response_model=BrandResponse)
 async def create_brand(brand_data: BrandCreate, current_user: User = Depends(get_current_user_obj)):
     return await brand_service.create_brand(brand_data, current_user)
 
 @router.patch('/logo/add', response_model=str)
-async def update_logo(
-    file: UploadFile,
-    brand_id: str
-):
-    current_brand = await brand_service.get_brand_obj_by_id(brand_id)
-    if not current_brand:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="brand not found")
+async def update_logo(file: UploadFile, brand_id: int):
+    return await brand_service.update_logo(file, brand_id)
     
-    new_logo_url = await file_service.save_brand_logo(file)
+@router.delete("/logo/delete", response_model=str)
+async def delete_logo(brand_id: int):
+    return await brand_service.delete_logo(brand_id)
 
-    if current_brand.logo_url:
-        await file_service.delete_file(current_brand.logo_url)
+@router.get('/products')
+async def get_brand_products(brand_id: int):
+    return await brand_service.get_brand_products(id=brand_id)
 
-    current_brand.logo_url = new_logo_url
-    await current_brand.save()
-    return new_logo_url
-    
+# # endpoint dla każdego
+# @router.get('/', dependencies=[Depends(RoleChecker([Roles.USER, Roles.OWNER, Roles.ADMIN]))])
+# async def get_all_brands():
+#     pass
 
-# endpoint dla każdego
-@router.get('/', dependencies=[Depends(RoleChecker([Roles.USER, Roles.OWNER, Roles.ADMIN]))])
-async def get_all_brands():
-    pass
+# @router.get('/{brand_id}')
+# async def get_brand_by_id(brand_id: int):
+#     pass
 
-@router.get('/{brand_id}')
-async def get_brand_by_id(brand_id: int):
-    pass
+# @router.put('/{brand_id}')
+# async def update_brand(brand_id: int):
+#     pass
 
-@router.put('/{brand_id}')
-async def update_brand(brand_id: int):
-    pass
-
-@router.delete('/{brand_id}')
-async def delete_brand(brand_id: int):
-    pass
+# @router.delete('/{brand_id}')
+# async def delete_brand(brand_id: int):
+#     pass
 

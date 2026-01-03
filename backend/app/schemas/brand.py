@@ -11,7 +11,6 @@ class BrandOwnerSchema(BaseModel):
 
 class BrandCreate(BaseModel):
     name: str = Field(min_length=1, max_length=255)
-    logo_url: Optional[str] = None
     description: Optional[str] = None
 
 class BrandResponse(BaseModel):
@@ -25,3 +24,4 @@ class BrandResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 Brand_Pydantic = pydantic_model_creator(Brand, name="Brand")
+BrandIn_Pydantic = pydantic_model_creator(Brand, name="BrandIn", include=["name", "description"])

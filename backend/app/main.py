@@ -18,6 +18,7 @@ from app.models.Role_Model import Role, Roles
 from .api.dependencies import oauth2_scheme
 from .api.endpoints import users, auth, admin, secret
 from .api.endpoints import kebab_point, kebab_brand, menu_item
+from .api.endpoints import products
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -42,12 +43,13 @@ register_tortoise(
 app.mount("/static", StaticFiles(directory=UPLOAD_ROOT), name="static")
 
 app.include_router(users.router)
-app.include_router(auth.router)
+app.include_router(kebab_brand.router)
+app.include_router(products.router)
 app.include_router(admin.router)
 app.include_router(secret.router)
-app.include_router(kebab_point.router)
-app.include_router(kebab_brand.router)
-app.include_router(menu_item.router)
+app.include_router(auth.router)
+# app.include_router(kebab_point.router)
+# app.include_router(menu_item.router)
 
 
 

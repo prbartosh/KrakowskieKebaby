@@ -1,10 +1,10 @@
 from typing_extensions import Annotated
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, File, HTTPException, status
 from app.models.Brand_Model import Brand
 from app.schemas.brand import BrandCreate
 from app.models.User_Model import User
 from app.api.dependencies import get_current_user_obj
-from uuid import UUID
+from app.services import file_service
 
 async def create_brand(brand_data: BrandCreate, owner: User) -> Brand:
     if await Brand.exists(name=brand_data.name):
@@ -12,6 +12,7 @@ async def create_brand(brand_data: BrandCreate, owner: User) -> Brand:
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Brand with this name already exists"
         )
+    # TODO: Sprawdzić czy kebab należy do ownera
     
     brand = await Brand.create(
         **brand_data.model_dump(),
@@ -20,10 +21,42 @@ async def create_brand(brand_data: BrandCreate, owner: User) -> Brand:
     await brand.fetch_related('owners')
     return brand
 
-async def get_brand_obj_by_id(id: UUID) -> Brand | None:
+async def get_brand_obj_by_id(id: int) -> Brand | None:
     brand = await Brand.get_or_none(id=id)
     if brand:
         return brand
     return None
 
+# todo: sprawdzić czy brand jest usera
+
+async def get_brand_products(id: int):
+    brand = await get_brand_obj_by_id(id)
+    if not brand:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Brand doesn't exits")
+    products = await brand.products
+    return products
+
+async def update_logo(file: File, brand_id: int) -> str:
+    current_brand = await get_brand_obj_by_id(brand_id)
+    if not current_brand:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="brand not found")
+    
+    new_logo_url = await file_service.save_brand_logo(file)
+
+    if current_brand.logo_url:
+        await file_service.delete_file(current_brand.logo_url)
+
+    current_brand.logo_url = new_logo_url
+    await current_brand.save()
+
+async def delete_logo(brand_id: int):
+    brand = await get_brand_obj_by_id(brand_id)
+    if not brand:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Brand doesn't exits")
+    if brand.logo_url:
+        await file_service.delete_file(brand.logo_url)
+        brand.logo_url = None
+        await brand.save()
+        return f"Deleted {brand.name} logo"
+    return "No Brand logo"
 
