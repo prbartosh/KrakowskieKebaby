@@ -2,7 +2,7 @@ from typing import Optional
 from typing_extensions import Annotated
 from fastapi import Depends, APIRouter, HTTPException, status
 from app.models.Brand_Model import Brand
-from ..dependencies import get_current_user_obj
+from ..dependencies import get_current_user_obj, check_user_owns_brand
 from ..dependencies import RoleChecker, is_user_admin
 from app.schemas.brand import BrandCreate, BrandResponse
 from app.services import brand_service, user_service
@@ -23,15 +23,22 @@ async def create_brand(brand_data: BrandCreate, current_user: User = Depends(get
     return await brand_service.create_brand(brand_data, current_user)
 
 @router.patch('/logo/add', response_model=str)
-async def update_logo(file: UploadFile, brand_id: int):
+async def update_logo(
+    file: UploadFile,
+    brand_id: int = Depends(check_user_owns_brand)
+):
     return await brand_service.update_logo(file, brand_id)
     
 @router.delete("/logo/delete", response_model=str)
-async def delete_logo(brand_id: int):
+async def delete_logo(
+    brand_id: int = Depends(check_user_owns_brand)
+):
     return await brand_service.delete_logo(brand_id)
 
 @router.get('/products')
-async def get_brand_products(brand_id: int):
+async def get_brand_products(
+    brand_id: int = Depends(check_user_owns_brand)
+):
     return await brand_service.get_brand_products(id=brand_id)
 
 # # endpoint dla każdego

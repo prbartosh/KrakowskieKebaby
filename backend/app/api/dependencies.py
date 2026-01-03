@@ -42,6 +42,50 @@ async def get_users_brands(current_user: Annotated[User, Depends(get_current_use
     brands = await current_user.brands
     return brands
 
+async def check_user_owns_brand(
+    brand_id: int,
+    current_user: Annotated[User, Depends(get_current_user_obj)]
+) -> int:
+    if not await current_user.brands.filter(id=brand_id).exists():
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied: User does not own this brand."
+        )
+    return brand_id
+
+async def check_user_owns_product(
+    product_id: int,
+    current_user: Annotated[User, Depends(get_current_user_obj)]
+) -> int:
+    if not await current_user.brands.filter(products__id=product_id).exists():
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied: User does not own the brand this product belongs to."
+        )
+    return product_id
+
+async def check_user_owns_kebab_point(
+    kebab_point_id: int,
+    current_user: Annotated[User, Depends(get_current_user_obj)]
+) -> int:
+    if not await current_user.brands.filter(kebab_points__id=kebab_point_id).exists():
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied: User does not own the brand this kebab point belongs to."
+        )
+    return kebab_point_id
+
+async def check_user_owns_menu_item(
+    menu_item_id: int,
+    current_user: Annotated[User, Depends(get_current_user_obj)]
+) -> int:
+    if not await current_user.brands.filter(products__menu_items__id=menu_item_id).exists():
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied: User does not own the brand this menu item belongs to."
+        )
+    return menu_item_id
+
 # async def get_current_user_uuid(current_user_pydantic: Annotated[User_Pydantic, Depends(get_current_user)]) -> Optional(UUID):
 #     if not current_user_pydantic:
 #         raise HTTPException(
