@@ -1,14 +1,22 @@
 
 # KrakowskieKebaby — README (Python + FastApi + React + PostgreSQL)
 
-Uruchamianie środowiska:
+## Uruchamianie środowiska:
 
-1. cd /frontend
-2. "docker build -t frontend:latest ."
-3. "docker run -p 5137:5137 frontend:latest"
-4. cd .. (do głównego foldera) 
-5. "docker compose build backend"
-6. "docker compose up backend"
+### Front
+
+1. cd ./frontend
+2. npm install
+3. npm run
+4. skan telefonem
+
+### Back
+
+1. cd ./backend
+2. włącz docker desktop/docker engine
+3. docker compose down
+4. docker compose up --build
+5. API docs dostępne pod localhost:8000/docs
 
 # License
 This project is proprietary. All rights reserved.
