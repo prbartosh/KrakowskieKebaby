@@ -3,7 +3,7 @@ from fastapi import Depends, File, HTTPException, status
 from app.models.Brand_Model import Brand
 from app.schemas.brand import BrandCreate
 from app.models.User_Model import User
-from app.api.dependencies import get_current_user_obj
+from app.api.dependencies import get_current_user_obj, check_user_owns_brand
 from app.services import file_service
 
 async def create_brand(brand_data: BrandCreate, owner: User) -> Brand:
@@ -29,7 +29,7 @@ async def get_brand_obj_by_id(id: int) -> Brand | None:
 
 # todo: sprawdzić czy brand jest usera
 
-async def get_brand_products(id: int):
+async def get_brand_products(id: Annotated[int, Depends(check_user_owns_brand)]):
     brand = await get_brand_obj_by_id(id)
     if not brand:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Brand doesn't exits")
