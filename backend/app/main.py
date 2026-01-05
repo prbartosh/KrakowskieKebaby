@@ -17,9 +17,7 @@ from app.services.file_service import UPLOAD_ROOT
 from app.models.User_Model import User, User_Pydantic, UserIn_Pydantic
 from app.models.Role_Model import Role, Roles
 from .api.dependencies import oauth2_scheme
-from .api.endpoints import users, auth, secret
-from .api.endpoints import admin as admn
-from .api.endpoints import kebab_point, kebab_brand, menu_item
+from .api.endpoints import admin_api, brand_api, kebab_point_api, users, auth, secret, menu_item
 from .api.endpoints import products
 
 
@@ -90,7 +88,7 @@ async def lifespan(app: FastAPI):
      admin = await create_admin("admin")
 
      # grand owner privilige to owner user
-     msg0 = await admn.grant_owner_privileges(owner.id)
+     msg0 = await admin_api.grant_owner_privileges(owner.id)
      print(msg0)
      yield
 
@@ -105,12 +103,12 @@ register_tortoise(
 app.mount("/static", StaticFiles(directory=UPLOAD_ROOT), name="static")
 
 app.include_router(users.router)
-app.include_router(kebab_brand.router)
+app.include_router(brand_api.router)
+app.include_router(kebab_point_api.router)
 app.include_router(products.router)
-app.include_router(admn.router)
+app.include_router(admin_api.router)
 app.include_router(secret.router)
 app.include_router(auth.router)
-# app.include_router(kebab_point.router)
 # app.include_router(menu_item.router)
 
 

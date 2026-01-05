@@ -11,9 +11,7 @@ async def create_brand(brand_data: BrandCreate, owner: User) -> Brand:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Brand with this name already exists"
-        )
-    # TODO: Sprawdzić czy kebab należy do ownera
-    
+        ) 
     brand = await Brand.create(
         **brand_data.model_dump(),
     )
@@ -21,11 +19,29 @@ async def create_brand(brand_data: BrandCreate, owner: User) -> Brand:
     await brand.fetch_related('owners')
     return brand
 
+async def get_all_brands() -> list[Brand]:
+    return await Brand.all().prefetch_related('owners')
+
 async def get_brand_obj_by_id(id: int) -> Brand | None:
-    brand = await Brand.get_or_none(id=id)
+    brand = await Brand.get_or_none(id=id).prefetch_related('owners')
     if brand:
         return brand
     return None
+
+async def update_brand(brand_id: int, brand_data: BrandCreate) -> Brand:
+    brand = await get_brand_obj_by_id(brand_id)
+    if not brand:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Brand not found")
+    
+    brand.update_from_dict(brand_data.model_dump(exclude_unset=True))
+    await brand.save()
+    return brand
+
+async def delete_brand(brand_id: int):
+    brand = await get_brand_obj_by_id(brand_id)
+    if not brand:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Brand not found")
+    await brand.delete()
 
 # todo: sprawdzić czy brand jest usera
 
