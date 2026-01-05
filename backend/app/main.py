@@ -22,6 +22,8 @@ from .api.endpoints import admin as admn
 from .api.endpoints import kebab_point, kebab_brand, menu_item
 from .api.endpoints import products
 
+
+# ręcznie pisane przez pajora :)
 @asynccontextmanager
 async def lifespan(app: FastAPI):
      print("Seeding inital data: Roles")
