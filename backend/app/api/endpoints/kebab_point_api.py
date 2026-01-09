@@ -18,11 +18,11 @@ router = APIRouter(
 async def create_kebab_point(
     kebab_point_data: KebabPointCreate,
     current_user: User = Depends(get_current_user)):
-    return await kebab_point_service.create_kebab_point(kebab_point_data, current_user)
+    return await kebab_point_service.create_k_point(kebab_point_data, current_user)
 
-# @router.get('/')
-# async def get_all_kebab_points():
-#     pass
+@router.get('/')
+async def get_all_kebab_points():
+    return await kebab_point_service.get_all_k_points()
 
 # @router.get('/{kebab_point_id}')
 # async def get_kebab_point_by_id(kebab_point_id: int):

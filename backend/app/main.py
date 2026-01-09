@@ -46,7 +46,8 @@ async def lifespan(app: FastAPI):
                print(f"  - with ID: {created_key.id}")
                print(f'  - with role: {await created_key.role}')
                return created_key
-          except Exception:
+          except Exception as e:
+               print(f"exception: {e}")
                created_key = await User.get_or_none(username=key)
                if created_key:
                     print(f'  - User already exists: "{created_key.username}"')
@@ -81,15 +82,22 @@ async def lifespan(app: FastAPI):
      
      # create user
      print("Seeding initial data: Users")
-     user = await create_user("user")
+     users = []
+     user1 = await create_user("user")
+     users.append(user1)
      # create owner-user
-     owner = await create_user("owner")
+     owners = []
+     owner1 = await create_user("owner1")
+     owner2 = await create_user("owner2")
+     owners.append(owner1)
+     owners.append(owner2)
      # create admin
+     admins = []
      admin = await create_admin("admin")
+     admins.append(admin)
 
      # grand owner privilige to owner user
-     msg0 = await admin_api.grant_owner_privileges(owner.id)
-     print(msg0)
+     
      yield
 
 app = FastAPI(title="KebabFinder API", lifespan=lifespan)

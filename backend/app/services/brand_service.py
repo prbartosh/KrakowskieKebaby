@@ -43,7 +43,6 @@ async def delete_brand(brand_id: int):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Brand not found")
     await brand.delete()
 
-# todo: sprawdzić czy brand jest usera
 
 async def get_brand_products(id: Annotated[int, Depends(check_user_owns_brand)]):
     brand = await get_brand_obj_by_id(id)

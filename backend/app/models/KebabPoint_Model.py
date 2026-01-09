@@ -18,7 +18,7 @@ class KebabPoint(Model):
         null=True,
         default=None
     )
-
+    photo_url = fields.CharField(2048, null=True)
     # relations
     # belongs to one Brand
     brand: fields.ForeignKeyRelation['models.Brand'] = fields.ForeignKeyField(

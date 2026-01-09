@@ -1,11 +1,12 @@
+from typing_extensions import Annotated
 from app.schemas.kebab_point import KebabPointCreate
 from app.models.KebabPoint_Model import KebabPoint
 from app.models.Address_Model import Address
-from app.models.User_Model import User
-from app.models.Brand_Model import Brand
-from fastapi import HTTPException, status
+from app.models import User, Brand, Menu
+from app.api.dependencies import check_user_owns_kebab_point
+from fastapi import Depends, HTTPException, status
 
-async def create_kebab_point(data: KebabPointCreate, current_user: User):
+async def create_k_point(data: KebabPointCreate, current_user: User) -> KebabPoint:
     # check if user is owner of 
     brand = await Brand.get_or_none(id=data.brand_id)
     if not brand:
@@ -18,8 +19,7 @@ async def create_kebab_point(data: KebabPointCreate, current_user: User):
             detail="You are not the owner of this brand"
             )
 
-    address_data = data.address
-    new_address = await Address.create(**address_data.model_dump())
+    new_address = await Address.create(**data.address.model_dump())
 
     point_data = data.model_dump(exclude={"address"})
 
@@ -29,3 +29,34 @@ async def create_kebab_point(data: KebabPointCreate, current_user: User):
     )
 
     return new_kebab_point
+
+async def get_all_k_points() -> list[KebabPoint]:
+    return await KebabPoint.all()
+
+async def get_k_point_obj_by_id(id:  Annotated[int, Depends(check_user_owns_kebab_point)]) -> KebabPoint | None:
+    k_point = await KebabPoint.get_or_none(id=id)
+
+async def update_k_point(k_point_data: KebabPointCreate, k_point_id: int) -> KebabPoint:
+    k_point = await get_k_point_obj_by_id(k_point_id)
+    if not k_point:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Kebab Point not found")
+    
+    k_point.update_from_dict(k_point_data.model_dump(exclude_unset=True))
+    await k_point.save()
+    return k_point
+
+async def delete_k_point(k_point_id: int):
+    k_point = await get_k_point_obj_by_id(k_point_id)
+    if not k_point:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Kebab Point not found")
+    await k_point.delete()
+
+async def get_k_point_menu(k_point_id: Annotated[int, Depends(check_user_owns_kebab_point)]) -> Menu:
+    k_point = await get_k_point_obj_by_id(k_point_id)
+    if not k_point:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Kebab Point not found")
+    menu = k_point.menu
+    return menu
+
+# TODO: kebab_point photo add/update/delete
+
