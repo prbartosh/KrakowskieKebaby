@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   View,
   Text,
@@ -14,11 +14,16 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
+import { restaurantAPI } from '../services/api';
 
 const RestaurantDetailsScreen = ({ route }) => {
   const { item } = route.params;
   const { state } = useAuth();
   const { colors } = useTheme();
+
+  const [details, setDetails] = useState(item || null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
   // Local-only state for the add-review modal
   const [modalVisible, setModalVisible] = useState(false);
@@ -39,41 +44,70 @@ const RestaurantDetailsScreen = ({ route }) => {
       return;
     }
     // Local-only: do not persist. Log and show confirmation.
-    console.log('Local review:', { rating, sizeToPrice, comment, kebab_point: item.name });
+    console.log('Local review:', { rating, sizeToPrice, comment, kebab_point: details?.name });
     Alert.alert('Dziękujemy!', 'Twoja opinia została utworzona (lokalnie).');
     setModalVisible(false);
   };
 
+  useEffect(() => {
+    const fetchDetails = async () => {
+      if (!item?.id) {
+        setLoading(false);
+        return;
+      }
+      try {
+        const data = await restaurantAPI.getById(item.id);
+        setDetails(data || item);
+      } catch (err) {
+        setError(err?.message || 'Nie udało się pobrać szczegółów');
+        setDetails(item);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchDetails();
+  }, [item?.id]);
+
+  const imageUri = details?.image || details?.photo_url || 'https://via.placeholder.com/800x400?text=Kebab';
+  const ratingValue = details?.rating ?? '—';
+  const address = details?.address || details?.phone_number || 'Adres nieznany';
+  const menu = details?.menu || [];
+
   return (
     <SafeAreaView style={[{ flex: 1, backgroundColor: colors.background }]}>
       <ScrollView style={[styles.container, { backgroundColor: colors.background }]} contentContainerStyle={{ paddingBottom: 40 }}>
-        <Image source={{ uri: item.image }} style={styles.image} />
+        <Image source={{ uri: imageUri }} style={styles.image} />
 
         <View style={[styles.contentContainer, { backgroundColor: colors.card }] }>
           <View style={styles.headerRow}>
-            <Text style={[styles.title, { color: colors.text }]}>{item.name}</Text>
+            <Text style={[styles.title, { color: colors.text }]}>{details?.name || 'Kebab Point'}</Text>
             <View style={[styles.ratingBox, { backgroundColor: colors.background }]}>
               <Ionicons name="star" size={16} color={colors.rating} />
-              <Text style={[styles.ratingText, { color: colors.rating }]}>{item.rating}</Text>
+              <Text style={[styles.ratingText, { color: colors.rating }]}>{ratingValue}</Text>
             </View>
           </View>
 
-          <Text style={[styles.address, { color: colors.muted }]}>{item.address}</Text>
+          <Text style={[styles.address, { color: colors.muted }]}>{address}</Text>
 
           <View style={styles.divider} />
 
           <Text style={[styles.sectionTitle, { color: colors.text }]}>Opis</Text>
-          <Text style={[styles.description, { color: colors.muted }]}>{item.description}</Text>
+          <Text style={[styles.description, { color: colors.muted }]}>{details?.description || 'Brak opisu.'}</Text>
 
           <View style={styles.divider} />
 
           <Text style={[styles.sectionTitle, { color: colors.text }]}>Menu</Text>
-          {item.menu.map((menuItem, index) => (
-            <View key={index} style={styles.menuItem}>
-              <Text style={[styles.menuName, { color: colors.text }]}>{menuItem.name}</Text>
-              <Text style={[styles.menuPrice, { color: colors.cardText }]}>{menuItem.price}</Text>
-            </View>
-          ))}
+          {menu.length === 0 ? (
+            <Text style={[styles.description, { color: colors.muted }]}>Brak pozycji menu.</Text>
+          ) : (
+            menu.map((menuItem, index) => (
+              <View key={index} style={styles.menuItem}>
+                <Text style={[styles.menuName, { color: colors.text }]}>{menuItem.name}</Text>
+                <Text style={[styles.menuPrice, { color: colors.cardText }]}>{menuItem.price}</Text>
+              </View>
+            ))
+          )}
 
           {/* Add Review button - visible only when logged in */}
           {state?.userToken ? (

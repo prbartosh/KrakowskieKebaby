@@ -1,17 +1,33 @@
-import React from 'react';
-import { View, Text, StyleSheet, Image, TouchableOpacity, ScrollView } from 'react-native';
+import React, { useEffect } from 'react';
+import { View, Text, StyleSheet, Image, TouchableOpacity, ScrollView, RefreshControl } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
+import { useFocusEffect } from '@react-navigation/native';
 
 const UserProfileScreen = ({ navigation }) => {
     const { colors } = useTheme();
+    const [refreshing, setRefreshing] = React.useState(false);
 
-    const { sign_out } = useAuth();
+    const { sign_out, state, refreshUser } = useAuth();
+    const user = state?.user;
 
     const handleLogout = async () => {
         await sign_out();
     };
+
+    const onRefresh = async () => {
+        setRefreshing(true);
+        await refreshUser();
+        setRefreshing(false);
+    };
+
+    // Refresh user data when screen comes into focus
+    useFocusEffect(
+        React.useCallback(() => {
+            refreshUser();
+        }, [])
+    );
 
     const MenuItem = ({ icon, text, isLast, onPress }) => (
         <TouchableOpacity onPress={onPress} style={[styles.menuItem, { backgroundColor: colors.card, borderBottomColor: '#f0f0f0' }, isLast && styles.lastMenuItem]}>
@@ -24,15 +40,20 @@ const UserProfileScreen = ({ navigation }) => {
     );
 
     return (
-        <ScrollView style={[styles.container, { backgroundColor: colors.background }] }>
+        <ScrollView 
+            style={[styles.container, { backgroundColor: colors.background }]}
+            refreshControl={
+                <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[colors.primary]} />
+            }
+        >
             {/* Header Section */}
             <View style={[styles.header, { backgroundColor: colors.card }] }>
                 <Image 
-                    source={{ uri: 'https://ui-avatars.com/api/?name=Jan+Kowalski&background=random&size=200' }} 
+                    source={{ uri: user?.avatar_URL || `https://ui-avatars.com/api/?name=${encodeURIComponent(user?.username || 'Użytkownik')}&background=random&size=200` }} 
                     style={styles.avatar} 
                 />
-                <Text style={[styles.name, { color: colors.text }]}>Jan Kowalski</Text>
-                <Text style={[styles.location, { color: colors.muted }]}>Kraków, Polska</Text>
+                <Text style={[styles.name, { color: colors.text }]}>{user?.username || 'Użytkownik'}</Text>
+                <Text style={[styles.location, { color: colors.muted }]}>{user?.email || 'Brak email'}</Text>
             </View>
 
             {/* Stats Row */}

@@ -34,13 +34,16 @@ async def get_all_k_points() -> list[KebabPoint]:
     return await KebabPoint.all().prefetch_related("address")
 
 async def get_k_point_obj_by_id(id: int) -> KebabPoint | None:
-    k_point = await KebabPoint.get_or_none(id=id).prefetch_related("address")
-    if not k_point:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Kebab point not found")
+    k_point = await KebabPoint.get_or_none(id=id).prefetch_related('address')
     return k_point
 
+async def get_k_point_by_id(id: int) -> KebabPoint:
+    k_point = await get_k_point_obj_by_id(id)
+    if not k_point:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Kebab Point not found")
+    return k_point
 
-async def update_k_point(k_point_id: int, k_point_data: KebabPointCreate) -> KebabPoint:
+async def update_k_point(k_point_data: KebabPointCreate, k_point_id: int) -> KebabPoint:
     k_point = await get_k_point_obj_by_id(k_point_id)
     if not k_point:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Kebab Point not found")

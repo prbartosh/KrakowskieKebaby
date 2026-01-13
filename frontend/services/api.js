@@ -73,6 +73,32 @@ export const authAPI = {
 
     return handleResponse(response);
   },
+
+  uploadAvatar: async (file, token) => {
+    const formData = new FormData();
+    formData.append('file', file);
+
+    const response = await fetch(`${BASE_URL}/users/me/avatar/upload`, {
+      method: 'PATCH',
+      headers: {
+        ...buildAuthHeaders(token),
+      },
+      body: formData,
+    });
+
+    return handleResponse(response);
+  },
+
+  deleteAvatar: async (token) => {
+    const response = await fetch(`${BASE_URL}/users/me/avatar/delete`, {
+      method: 'DELETE',
+      headers: {
+        ...buildAuthHeaders(token),
+      },
+    });
+
+    return handleResponse(response);
+  },
 };
 
 // KebabPoint/Restaurant Endpoints

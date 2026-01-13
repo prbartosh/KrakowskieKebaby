@@ -8,24 +8,26 @@ const RestaurantCard = ({ item }) => {
   const navigation = useNavigation(); // Access navigation
   const { colors } = useTheme();
 
+  const imageUri = item.image || item.photo_url || 'https://via.placeholder.com/600x400?text=Kebab';
+  const rating = item.rating ?? '—';
+  const address = item.address || item.phone_number || 'Adres nieznany';
+
   return (
-    <TouchableOpacity 
-      style={[styles.card, { backgroundColor: colors.card }]} 
-      // When pressed, go to 'Details' and pass the 'item' data along!
+    <TouchableOpacity
+      style={[styles.card, { backgroundColor: colors.card }]}
       onPress={() => navigation.navigate('Details', { item })}
     >
-      {/* ... The rest of your card code stays exactly the same ... */}
-      <Image source={{ uri: item.image }} style={styles.image} />
+      <Image source={{ uri: imageUri }} style={styles.image} />
 
       <View style={styles.infoContainer}>
         <View style={styles.headerRow}>
             <Text style={[styles.name, { color: colors.text }]}>{item.name}</Text>
             <View style={styles.ratingContainer}>
               <Ionicons name="star" size={16} color={colors.rating} />
-              <Text style={[styles.rating, { color: colors.rating }]}>{item.rating}</Text>
+              <Text style={[styles.rating, { color: colors.rating }]}>{rating}</Text>
             </View>
         </View>
-        <Text style={[styles.address, { color: colors.muted }]}>{item.address}</Text>
+        <Text style={[styles.address, { color: colors.muted }]}>{address}</Text>
       </View>
     </TouchableOpacity>
   );
