@@ -31,7 +31,10 @@ const OwnerPanel = ({ navigation }) => {
     );
 
     const renderItem = ({ item }) => (
-        <TouchableOpacity style={[styles.card, { backgroundColor: colors.card }]}>
+        <TouchableOpacity 
+            style={[styles.card, { backgroundColor: colors.card }]}
+            onPress={() => navigation.navigate('EditBrand', { brand: item })}
+        >
             <View style={styles.cardContent}>
                 <View style={styles.imageContainer}>
                     {/* Placeholder for logo if needed */}

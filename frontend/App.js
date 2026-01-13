@@ -19,6 +19,7 @@ import { ThemeProvider } from './context/ThemeContext';
 import SettingsScreen from './screens/SettingsScreen';
 import OwnerPanel from './screens/OwnerPanel';
 import AddBrandScreen from './screens/AddBrandScreen';
+import EditBrandScreen from './screens/EditBrandScreen';
 import { useTheme } from './context/ThemeContext';
 
 const Tab = createBottomTabNavigator();
@@ -84,6 +85,11 @@ function AppStack() {
         name="AddBrand"
         component={AddBrandScreen}
         options={{ title: 'Dodaj Markę' }}
+      />
+      <Stack.Screen
+        name="EditBrand"
+        component={EditBrandScreen}
+        options={{ title: 'Edytuj Markę' }}
       />
     </Stack.Navigator>
   );
