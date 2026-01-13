@@ -1,16 +1,38 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { View, Text, Image, StyleSheet, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native'; // Import hook
 import { useTheme } from '../context/ThemeContext';
+import { useAuth } from '../context/AuthContext';
+import { favoriteAPI } from '../services/api';
 
 const RestaurantCard = ({ item }) => {
   const navigation = useNavigation(); // Access navigation
   const { colors } = useTheme();
+  const { state } = useAuth();
 
   const imageUri = item.image || item.photo_url || 'https://via.placeholder.com/600x400?text=Kebab';
   const rating = item.rating ?? '—';
   const address = item.address || item.phone_number || 'Adres nieznany';
+  const [isFavorite, setIsFavorite] = useState(!!item.is_favorite);
+
+  const toggleFavorite = async () => {
+    if (!state?.userToken) {
+      navigation.navigate('Login');
+      return;
+    }
+    try {
+      setIsFavorite(prev => !prev);
+      if (!isFavorite) {
+        await favoriteAPI.add(item.id, state.userToken);
+      } else {
+        await favoriteAPI.remove(item.id, state.userToken);
+      }
+    } catch (e) {
+      // revert on error
+      setIsFavorite(prev => !prev);
+    }
+  };
 
   return (
     <TouchableOpacity
@@ -18,6 +40,9 @@ const RestaurantCard = ({ item }) => {
       onPress={() => navigation.navigate('Details', { item })}
     >
       <Image source={{ uri: imageUri }} style={styles.image} />
+      <TouchableOpacity style={styles.favoriteButton} onPress={toggleFavorite}>
+        <Ionicons name={isFavorite ? 'heart' : 'heart-outline'} size={22} color={isFavorite ? colors.primary : colors.text} />
+      </TouchableOpacity>
 
       <View style={styles.infoContainer}>
         <View style={styles.headerRow}>
@@ -52,6 +77,14 @@ const styles = StyleSheet.create({
     width: '100%',
     height: 160,
     backgroundColor: '#e0e0e0',
+  },
+  favoriteButton: {
+    position: 'absolute',
+    top: 10,
+    right: 10,
+    padding: 8,
+    borderRadius: 16,
+    backgroundColor: 'rgba(0,0,0,0.06)'
   },
   infoContainer: {
     padding: 16,

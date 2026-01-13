@@ -13,6 +13,7 @@ import LeaderboardScreen from './screens/LeaderboardScreen';
 import RestaurantDetailsScreen from './screens/RestaurantDetailsScreen';
 import LoginScreen from './screens/LoginScreen';
 import RegisterScreen from './screens/RegisterScreen';
+import FavoritesScreen from './screens/FavoritesScreen';
 
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { ThemeProvider } from './context/ThemeContext';
@@ -78,6 +79,11 @@ function AppStack() {
         name="OwnerPanel"
         component={OwnerPanel}
         options={{ title: 'Panel Właściciela' }}
+      />
+      <Stack.Screen
+        name="Favorites"
+        component={FavoritesScreen}
+        options={{ title: 'Ulubione' }}
       />
     </Stack.Navigator>
   );

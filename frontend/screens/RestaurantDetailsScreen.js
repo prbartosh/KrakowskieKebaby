@@ -14,7 +14,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
-import { restaurantAPI } from '../services/api';
+import { restaurantAPI, reviewAPI } from '../services/api';
 
 const RestaurantDetailsScreen = ({ route }) => {
   const { item } = route.params;
@@ -24,6 +24,9 @@ const RestaurantDetailsScreen = ({ route }) => {
   const [details, setDetails] = useState(item || null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [reviews, setReviews] = useState([]);
+  const [reviewsLoading, setReviewsLoading] = useState(true);
+  const [reviewsError, setReviewsError] = useState('');
 
   // Local-only state for the add-review modal
   const [modalVisible, setModalVisible] = useState(false);
@@ -38,15 +41,23 @@ const RestaurantDetailsScreen = ({ route }) => {
     setModalVisible(true);
   };
 
-  const submitReview = () => {
+  const submitReview = async () => {
     if (rating <= 0) {
       Alert.alert('Uwaga', 'Wybierz ocenę (1-5 gwiazdek)');
       return;
     }
-    // Local-only: do not persist. Log and show confirmation.
-    console.log('Local review:', { rating, sizeToPrice, comment, kebab_point: details?.name });
-    Alert.alert('Dziękujemy!', 'Twoja opinia została utworzona (lokalnie).');
-    setModalVisible(false);
+    try {
+      if (!state?.userToken) {
+        Alert.alert('Wymagane logowanie', 'Zaloguj się, aby dodać opinię.');
+        return;
+      }
+      const created = await reviewAPI.create(item.id, rating, comment, state.userToken);
+      setReviews((prev) => [created, ...prev]);
+      Alert.alert('Dziękujemy!', 'Twoja opinia została dodana.');
+      setModalVisible(false);
+    } catch (e) {
+      Alert.alert('Błąd', e?.message || 'Nie udało się dodać opinii');
+    }
   };
 
   useEffect(() => {
@@ -56,7 +67,7 @@ const RestaurantDetailsScreen = ({ route }) => {
         return;
       }
       try {
-        const data = await restaurantAPI.getById(item.id);
+        const data = await restaurantAPI.getById(item.id, state?.userToken);
         setDetails(data || item);
       } catch (err) {
         setError(err?.message || 'Nie udało się pobrać szczegółów');
@@ -67,6 +78,26 @@ const RestaurantDetailsScreen = ({ route }) => {
     };
 
     fetchDetails();
+  }, [item?.id]);
+
+  // Fetch reviews for this restaurant
+  useEffect(() => {
+    const loadReviews = async () => {
+      if (!item?.id) {
+        setReviewsLoading(false);
+        return;
+      }
+      try {
+        const list = await reviewAPI.getByRestaurant(item.id);
+        setReviews(list || []);
+        setReviewsError('');
+      } catch (err) {
+        setReviewsError(err?.message || 'Nie udało się pobrać opinii');
+      } finally {
+        setReviewsLoading(false);
+      }
+    };
+    loadReviews();
   }, [item?.id]);
 
   const imageUri = details?.image || details?.photo_url || 'https://via.placeholder.com/800x400?text=Kebab';
@@ -153,6 +184,27 @@ const RestaurantDetailsScreen = ({ route }) => {
               <View key={index} style={styles.menuItem}>
                 <Text style={[styles.menuName, { color: colors.text }]}>{menuItem.name}</Text>
                 <Text style={[styles.menuPrice, { color: colors.cardText }]}>{menuItem.price}</Text>
+              </View>
+            ))
+          )}
+
+          <View style={styles.divider} />
+          <Text style={[styles.sectionTitle, { color: colors.text }]}>Opinie</Text>
+          {reviewsLoading ? (
+            <Text style={[styles.description, { color: colors.muted }]}>Ładowanie opinii...</Text>
+          ) : reviewsError ? (
+            <Text style={[styles.description, { color: colors.muted }]}>Nie udało się pobrać opinii</Text>
+          ) : reviews.length === 0 ? (
+            <Text style={[styles.description, { color: colors.muted }]}>Brak opinii. Bądź pierwszy!</Text>
+          ) : (
+            reviews.map((rev, idx) => (
+              <View key={idx} style={styles.menuItem}>
+                <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                  {[...Array(rev?.rating || 0)].map((_, i) => (
+                    <Ionicons key={i} name="star" size={16} color={colors.rating} />
+                  ))}
+                </View>
+                <Text style={[styles.menuName, { color: colors.text }]}>{rev?.text || ''}</Text>
               </View>
             ))
           )}

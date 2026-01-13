@@ -4,6 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import RestaurantCard from '../components/RestaurantCard';
 import { useTheme } from '../context/ThemeContext';
 import { restaurantAPI } from '../services/api';
+import { useAuth } from '../context/AuthContext';
 
 const LeaderboardScreen = () => {
     // Backend data state
@@ -17,10 +18,11 @@ const LeaderboardScreen = () => {
     const [menuQuery, setMenuQuery] = useState('');
     const [sortDescending, setSortDescending] = useState(true);
     const { colors } = useTheme();
+    const { state } = useAuth();
 
     const fetchData = async () => {
         try {
-            const points = await restaurantAPI.getAll();
+            const points = await restaurantAPI.getAll(state?.userToken);
             setData(points || []);
             setError('');
         } catch (err) {

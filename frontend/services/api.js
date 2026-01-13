@@ -113,10 +113,14 @@ export const authAPI = {
 
 // KebabPoint/Restaurant Endpoints
 export const restaurantAPI = {
-  // Get all restaurants
-  getAll: async () => {
+  // Get all restaurants (requires token per router dependency)
+  getAll: async (token) => {
     try {
-      const response = await fetch(`${BASE_URL}/kebab_points`);
+      const response = await fetch(`${BASE_URL}/kebab_points`, {
+        headers: {
+          ...buildAuthHeaders(token),
+        },
+      });
       if (!response.ok) throw new Error('Failed to fetch restaurants');
       return await response.json();
     } catch (error) {
@@ -124,10 +128,14 @@ export const restaurantAPI = {
     }
   },
 
-  // Get single restaurant by ID
-  getById: async (id) => {
+  // Get single restaurant by ID (use public details endpoint)
+  getById: async (id, token) => {
     try {
-      const response = await fetch(`${BASE_URL}/kebab_points/${id}`);
+      const response = await fetch(`${BASE_URL}/kebab_points/${id}/details`, {
+        headers: {
+          ...buildAuthHeaders(token),
+        },
+      });
       if (!response.ok) throw new Error('Failed to fetch restaurant');
       return await response.json();
     } catch (error) {
