@@ -111,6 +111,76 @@ export const authAPI = {
   },
 };
 
+// Brand Endpoints
+export const brandAPI = {
+  // Create a new brand
+  create: async (name, description, token) => {
+    const response = await fetch(`${BASE_URL}/brands/create`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...buildAuthHeaders(token),
+      },
+      body: JSON.stringify({
+        name,
+        description,
+      }),
+    });
+
+    return handleResponse(response);
+  },
+
+  // Upload logo for a brand
+  uploadLogo: async (brandId, file, token) => {
+    const formData = new FormData();
+    // Assuming file is an object with uri, name, type (from ImagePicker)
+    // On web, it might be a Blob/File object.
+    
+    // Check if we are on web or native to handle FormData correctly if needed
+    // But usually appending the file object works if structured correctly
+    
+    // If it's a native image picker result:
+    if (file.uri) {
+        formData.append('file', {
+            uri: file.uri,
+            name: file.fileName || 'logo.jpg',
+            type: file.mimeType || 'image/jpeg',
+        });
+    } else {
+        // Web file object
+        formData.append('file', file);
+    }
+
+    const response = await fetch(`${BASE_URL}/brands/${brandId}/logo`, {
+      method: 'PATCH',
+      headers: {
+        ...buildAuthHeaders(token),
+        // Don't set Content-Type for FormData, fetch does it automatically with boundary
+      },
+      body: formData,
+    });
+
+    // Logo endpoint returns string, not JSON, so handle accordingly if needed
+    // checking backend: returns "Logo updated" string.
+    if (!response.ok) {
+         const text = await response.text();
+         throw new Error(text || `Request failed (${response.status})`);
+    }
+    return await response.text();
+  },
+
+  // Get brands owned by current user
+  getMyList: async (token) => {
+    const response = await fetch(`${BASE_URL}/brands/me/list`, {
+      headers: {
+        ...buildAuthHeaders(token),
+      },
+    });
+
+    return handleResponse(response);
+  },
+};
+
 // KebabPoint/Restaurant Endpoints
 export const restaurantAPI = {
   // Get all restaurants (requires token per router dependency)

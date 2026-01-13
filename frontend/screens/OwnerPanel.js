@@ -1,67 +1,84 @@
-import React, { useState } from 'react';
-import { View, Text, StyleSheet, TextInput, TouchableOpacity, ScrollView, Alert } from 'react-native';
+import React, { useCallback, useState } from 'react';
+import { View, Text, StyleSheet, TouchableOpacity, FlatList, ActivityIndicator, Image } from 'react-native';
 import { useTheme } from '../context/ThemeContext';
+import { useAuth } from '../context/AuthContext';
+import { brandAPI } from '../services/api';
 import { Ionicons } from '@expo/vector-icons';
+import { useFocusEffect } from '@react-navigation/native';
 
-const OwnerPanel = () => {
+const OwnerPanel = ({ navigation }) => {
     const { colors } = useTheme();
-    const [name, setName] = useState('');
-    const [description, setDescription] = useState('');
+    const { state } = useAuth();
+    const [restaurants, setRestaurants] = useState([]);
+    const [loading, setLoading] = useState(true);
 
-    const handleAddRestaurant = () => {
-        Alert.alert("Dodawanie", "Na razie nic nie robię, ale dane są gotowe: " + name);
+    const fetchMyRestaurants = async () => {
+        setLoading(true);
+        try {
+            const data = await brandAPI.getMyList(state.userToken);
+            setRestaurants(data);
+        } catch (error) {
+            console.error("Failed to fetch my restaurants:", error);
+        } finally {
+            setLoading(false);
+        }
     };
 
-    return (
-        <ScrollView style={[styles.container, { backgroundColor: colors.background }]}>
-            <View style={styles.content}>
-                <Text style={[styles.title, { color: colors.text }]}>Dodaj Nową Restaurację</Text>
-                
-                {/* Form Section */}
-                <View style={[styles.card, { backgroundColor: colors.card }]}>
-                    <Text style={[styles.label, { color: colors.text }]}>Nazwa Restauracji</Text>
-                    <TextInput
-                        style={[styles.input, { borderColor: colors.muted, color: colors.text }]}
-                        placeholder="np. Kebab u Ali"
-                        placeholderTextColor={colors.muted}
-                        value={name}
-                        onChangeText={setName}
-                    />
+    useFocusEffect(
+        useCallback(() => {
+            fetchMyRestaurants();
+        }, [])
+    );
 
-                    <Text style={[styles.label, { color: colors.text }]}>Opis</Text>
-                    <TextInput
-                        style={[styles.input, styles.textArea, { borderColor: colors.muted, color: colors.text }]}
-                        placeholder="Opisz swój lokal..."
-                        placeholderTextColor={colors.muted}
-                        value={description}
-                        onChangeText={setDescription}
-                        multiline
-                        numberOfLines={4}
-                    />
-
-                    <Text style={[styles.label, { color: colors.text }]}>Logo</Text>
-                    <TouchableOpacity style={[styles.logoPicker, { borderColor: colors.muted, borderStyle: 'dashed' }]}>
-                        <Ionicons name="image-outline" size={32} color={colors.muted} />
-                        <Text style={{ color: colors.muted }}>Wybierz logo</Text>
-                    </TouchableOpacity>
-
-                    <TouchableOpacity 
-                        style={[styles.button, { backgroundColor: colors.primary }]}
-                        onPress={handleAddRestaurant}
-                    >
-                        <Text style={styles.buttonText}>Dodaj Restaurację</Text>
-                    </TouchableOpacity>
+    const renderItem = ({ item }) => (
+        <TouchableOpacity style={[styles.card, { backgroundColor: colors.card }]}>
+            <View style={styles.cardContent}>
+                <View style={styles.imageContainer}>
+                    {/* Placeholder for logo if needed */}
+                    <Ionicons name="restaurant" size={30} color={colors.primary} />
                 </View>
-
-                {/* Info Section */}
-                <View style={[styles.infoCard, { backgroundColor: '#e3f2fd' }]}>
-                    <Ionicons name="information-circle-outline" size={24} color="#1976d2" />
-                    <Text style={styles.infoText}>
-                        Po dodaniu restauracji będziesz mógł zarządzać jej menu i lokalizacjami.
+                <View style={styles.textContainer}>
+                    <Text style={[styles.name, { color: colors.text }]}>{item.name}</Text>
+                    <Text numberOfLines={1} style={[styles.description, { color: colors.muted }]}>
+                        {item.description || "Brak opisu"}
                     </Text>
                 </View>
+                <Ionicons name="chevron-forward" size={20} color={colors.muted} />
             </View>
-        </ScrollView>
+        </TouchableOpacity>
+    );
+
+    return (
+        <View style={[styles.container, { backgroundColor: colors.background }]}>
+            {loading ? (
+                <View style={styles.center}>
+                    <ActivityIndicator size="large" color={colors.primary} />
+                </View>
+            ) : (
+                <FlatList
+                    data={restaurants}
+                    keyExtractor={(item) => item.id.toString()}
+                    renderItem={renderItem}
+                    contentContainerStyle={styles.listContent}
+                    ListEmptyComponent={
+                        <View style={styles.emptyContainer}>
+                            <Ionicons name="fast-food-outline" size={64} color={colors.muted} />
+                            <Text style={[styles.emptyText, { color: colors.muted }]}>
+                                Nie masz jeszcze żadnych restauracji.
+                            </Text>
+                        </View>
+                    }
+                />
+            )}
+
+            <TouchableOpacity 
+                style={[styles.fab, { backgroundColor: colors.primary }]}
+                onPress={() => navigation.navigate('AddRestaurant')}
+            >
+                <Ionicons name="add" size={24} color="#fff" />
+                <Text style={styles.fabText}>Dodaj Restaurację</Text>
+            </TouchableOpacity>
+        </View>
     );
 };
 
@@ -69,70 +86,73 @@ const styles = StyleSheet.create({
     container: {
         flex: 1,
     },
-    content: {
-        padding: 20,
-    },
-    title: {
-        fontSize: 24,
-        fontWeight: 'bold',
-        marginBottom: 20,
-    },
-    card: {
-        padding: 20,
-        borderRadius: 15,
-        elevation: 3,
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.1,
-        shadowRadius: 4,
-    },
-    label: {
-        fontSize: 16,
-        fontWeight: '600',
-        marginBottom: 8,
-        marginTop: 15,
-    },
-    input: {
-        borderWidth: 1,
-        borderRadius: 8,
-        padding: 12,
-        fontSize: 16,
-    },
-    textArea: {
-        height: 100,
-        textAlignVertical: 'top',
-    },
-    logoPicker: {
-        height: 120,
-        borderWidth: 2,
-        borderRadius: 8,
+    center: {
+        flex: 1,
         justifyContent: 'center',
         alignItems: 'center',
-        marginBottom: 20,
     },
-    button: {
+    listContent: {
+        padding: 20,
+        paddingBottom: 100, // Space for FAB
+    },
+    card: {
+        borderRadius: 12,
+        marginBottom: 15,
+        elevation: 2,
         padding: 15,
-        borderRadius: 10,
-        alignItems: 'center',
-        marginTop: 10,
     },
-    buttonText: {
-        color: '#fff',
+    cardContent: {
+        flexDirection: 'row',
+        alignItems: 'center',
+    },
+    imageContainer: {
+        width: 50,
+        height: 50,
+        borderRadius: 25,
+        backgroundColor: '#f0f0f0',
+        justifyContent: 'center',
+        alignItems: 'center',
+        marginRight: 15,
+    },
+    textContainer: {
+        flex: 1,
+    },
+    name: {
         fontSize: 18,
         fontWeight: 'bold',
     },
-    infoCard: {
-        flexDirection: 'row',
-        padding: 15,
-        borderRadius: 10,
-        marginTop: 25,
-        alignItems: 'center',
-    },
-    infoText: {
-        color: '#1976d2',
-        marginLeft: 10,
-        flex: 1,
+    description: {
         fontSize: 14,
+        marginTop: 2,
+    },
+    emptyContainer: {
+        alignItems: 'center',
+        marginTop: 50,
+    },
+    emptyText: {
+        marginTop: 10,
+        fontSize: 16,
+    },
+    fab: {
+        position: 'absolute',
+        bottom: 30,
+        right: 30,
+        flexDirection: 'row',
+        alignItems: 'center',
+        paddingVertical: 12,
+        paddingHorizontal: 20,
+        borderRadius: 30,
+        elevation: 5,
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: 0.25,
+        shadowRadius: 3.84,
+    },
+    fabText: {
+        color: '#fff',
+        fontWeight: 'bold',
+        marginLeft: 8,
+        fontSize: 16,
     },
 });
 

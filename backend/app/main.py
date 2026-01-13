@@ -20,7 +20,7 @@ from app.models.User_Model import User, User_Pydantic, UserIn_Pydantic
 from app.models.Role_Model import Role, Roles
 from .api.dependencies import oauth2_scheme
 from .api.endpoints import admin_api, brand_api, kebab_point_api, users, auth, secret, menu_item
-from .api.endpoints import products
+from .api.endpoints import products, menu_api
 from app.schemas.brand import BrandCreate
 from app.services.brand_service import create_brand
 
@@ -88,9 +88,11 @@ async def lifespan(app: FastAPI):
      print("Seeding initial data: Users")
      user1 = await create_user("user")
      owner1 = await create_user("owner1")
+     owner2 = await create_user("owner2")
      admin = await create_admin("admin")
      # grand owner privilige to owner user
      print(await admin_api.grant_owner_privileges(owner1.id))
+     print(await admin_api.grant_owner_privileges(owner2.id))
 
      # seedowanie kebabów
      brands = {}
@@ -139,6 +141,7 @@ app.include_router(users.router)
 app.include_router(brand_api.router)
 app.include_router(kebab_point_api.router)
 app.include_router(products.router)
+app.include_router(menu_api.router)
 app.include_router(admin_api.router)
 app.include_router(secret.router)
 app.include_router(auth.router)
