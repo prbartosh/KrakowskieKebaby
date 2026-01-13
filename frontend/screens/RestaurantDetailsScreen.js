@@ -71,7 +71,15 @@ const RestaurantDetailsScreen = ({ route }) => {
 
   const imageUri = details?.image || details?.photo_url || 'https://via.placeholder.com/800x400?text=Kebab';
   const ratingValue = details?.rating ?? '—';
-  const address = details?.address || details?.phone_number || 'Adres nieznany';
+  const brandName = details?.brand?.name;
+  const brandLogo = details?.brand?.logo_url;
+  const phone = details?.phone_number;
+  const openingHours = details?.opening_hours || {};
+  
+  const addressString = details?.address
+    ? [details.address.street, details.address.city, details.address.postal_code].filter(Boolean).join(', ')
+    : 'Adres nieznany';
+  
   const menu = details?.menu || [];
 
   return (
@@ -88,14 +96,54 @@ const RestaurantDetailsScreen = ({ route }) => {
             </View>
           </View>
 
-          <Text style={[styles.address, { color: colors.muted }]}>{address}</Text>
+          <Text style={[styles.address, { color: colors.muted }]}>{addressString}</Text>
+
+          <View style={styles.divider} />
+
+          <Text style={[styles.sectionTitle, { color: colors.text }]}>Informacje</Text>
+          
+          {brandName && (
+            <View style={styles.infoRow}>
+              {brandLogo ? (
+                <Image source={{ uri: brandLogo }} style={styles.brandLogo} />
+              ) : (
+                <View style={[styles.brandLogoDummy, { backgroundColor: colors.muted }]} />
+              )}
+              <View style={styles.infoContent}>
+                <Text style={[styles.infoLabel, { color: colors.muted }]}>Marka</Text>
+                <Text style={[styles.infoValue, { color: colors.text }]}>{brandName}</Text>
+              </View>
+            </View>
+          )}
+
+          {phone && (
+            <View style={styles.infoRow}>
+              <Ionicons name="call" size={20} color={colors.muted} style={styles.infoIcon} />
+              <View style={styles.infoContent}>
+                <Text style={[styles.infoLabel, { color: colors.muted }]}>Telefon</Text>
+                <Text style={[styles.infoValue, { color: colors.text }]}>{phone}</Text>
+              </View>
+            </View>
+          )}
+
+          {Object.keys(openingHours).length > 0 && (
+            <View style={styles.infoRow}>
+              <Ionicons name="time" size={20} color={colors.muted} style={styles.infoIcon} />
+              <View style={styles.infoContent}>
+                <Text style={[styles.infoLabel, { color: colors.muted }]}>Godziny otwarcia</Text>
+                {Object.entries(openingHours).map(([day, hours]) => (
+                  <Text key={day} style={[styles.hoursText, { color: colors.text }]}>
+                    {day}: {hours}
+                  </Text>
+                ))}
+              </View>
+            </View>
+          )}
 
           <View style={styles.divider} />
 
           <Text style={[styles.sectionTitle, { color: colors.text }]}>Opis</Text>
           <Text style={[styles.description, { color: colors.muted }]}>{details?.description || 'Brak opisu.'}</Text>
-
-          <View style={styles.divider} />
 
           <Text style={[styles.sectionTitle, { color: colors.text }]}>Menu</Text>
           {menu.length === 0 ? (
@@ -227,6 +275,48 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: '#555',
     lineHeight: 24,
+  },
+  infoRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    marginBottom: 16,
+    paddingBottom: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: '#f0f0f0',
+  },
+  infoIcon: {
+    marginRight: 12,
+    marginTop: 2,
+  },
+  brandLogo: {
+    width: 40,
+    height: 40,
+    borderRadius: 8,
+    marginRight: 12,
+  },
+  brandLogoDummy: {
+    width: 40,
+    height: 40,
+    borderRadius: 8,
+    marginRight: 12,
+  },
+  infoContent: {
+    flex: 1,
+  },
+  infoLabel: {
+    fontSize: 12,
+    color: '#999',
+    marginBottom: 4,
+  },
+  infoValue: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#333',
+  },
+  hoursText: {
+    fontSize: 14,
+    color: '#666',
+    marginTop: 4,
   },
   menuItem: {
     flexDirection: 'row',
