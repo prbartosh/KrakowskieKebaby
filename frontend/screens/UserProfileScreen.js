@@ -7,7 +7,8 @@ import { useAuth } from '../context/AuthContext';
 const UserProfileScreen = ({ navigation }) => {
     const { colors } = useTheme();
 
-    const { sign_out } = useAuth();
+    const { sign_out, state } = useAuth();
+    const user = state?.user;
 
     const handleLogout = async () => {
         await sign_out();
@@ -28,11 +29,11 @@ const UserProfileScreen = ({ navigation }) => {
             {/* Header Section */}
             <View style={[styles.header, { backgroundColor: colors.card }] }>
                 <Image 
-                    source={{ uri: 'https://ui-avatars.com/api/?name=Jan+Kowalski&background=random&size=200' }} 
+                    source={{ uri: `https://ui-avatars.com/api/?name=${encodeURIComponent(user?.username || 'Użytkownik')}&background=random&size=200` }} 
                     style={styles.avatar} 
                 />
-                <Text style={[styles.name, { color: colors.text }]}>Jan Kowalski</Text>
-                <Text style={[styles.location, { color: colors.muted }]}>Kraków, Polska</Text>
+                <Text style={[styles.name, { color: colors.text }]}>{user?.username || 'Użytkownik'}</Text>
+                <Text style={[styles.location, { color: colors.muted }]}>{user?.email || 'Brak email'}</Text>
             </View>
 
             {/* Stats Row */}

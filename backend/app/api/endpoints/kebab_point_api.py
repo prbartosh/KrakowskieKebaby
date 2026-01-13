@@ -24,9 +24,9 @@ async def create_kebab_point(
 async def get_all_kebab_points():
     return await kebab_point_service.get_all_k_points()
 
-# @router.get('/{kebab_point_id}')
-# async def get_kebab_point_by_id(kebab_point_id: int):
-#     pass
+@router.get('/{kebab_point_id}')
+async def get_kebab_point_by_id(kebab_point_id: int):
+    return await kebab_point_service.get_k_point_by_id(kebab_point_id)
 
 # @router.put('/{kebab_point_id}')
 # async def update_kebab_point(kebab_point_id: int):
