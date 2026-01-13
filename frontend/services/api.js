@@ -74,6 +74,16 @@ export const authAPI = {
     return handleResponse(response);
   },
 
+  getRole: async (token) => {
+    const response = await fetch(`${BASE_URL}/users/me/role`, {
+      headers: {
+        ...buildAuthHeaders(token),
+      },
+    });
+
+    return handleResponse(response);
+  },
+
   uploadAvatar: async (file, token) => {
     const formData = new FormData();
     formData.append('file', file);

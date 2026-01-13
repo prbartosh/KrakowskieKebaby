@@ -17,6 +17,7 @@ import RegisterScreen from './screens/RegisterScreen';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { ThemeProvider } from './context/ThemeContext';
 import SettingsScreen from './screens/SettingsScreen';
+import OwnerPanel from './screens/OwnerPanel';
 import { useTheme } from './context/ThemeContext';
 
 const Tab = createBottomTabNavigator();
@@ -72,6 +73,11 @@ function AppStack() {
         name="Settings"
         component={SettingsScreen}
         options={{ title: 'Ustawienia' }}
+      />
+      <Stack.Screen
+        name="OwnerPanel"
+        component={OwnerPanel}
+        options={{ title: 'Panel Właściciela' }}
       />
     </Stack.Navigator>
   );

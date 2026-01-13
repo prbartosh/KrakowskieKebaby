@@ -1,16 +1,33 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, Image, TouchableOpacity, ScrollView, RefreshControl, Alert } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
+import { authAPI } from '../services/api';
 import { useFocusEffect } from '@react-navigation/native';
 
 const UserProfileScreen = ({ navigation }) => {
     const { colors } = useTheme();
     const [refreshing, setRefreshing] = React.useState(false);
+    const [userRole, setUserRole] = useState(null);
 
     const { sign_out, state, refreshUser } = useAuth();
     const user = state?.user;
+    
+    // Check if user has OWNER role based on the fetched format {"OWNER": 3}
+    const isOwner = userRole?.OWNER === 3;
+
+    const fetchRole = async () => {
+        if (state.userToken) {
+            try {
+                const roleData = await authAPI.getRole(state.userToken);
+                console.log("Fetched Role Data:", roleData);
+                setUserRole(roleData);
+            } catch (error) {
+                console.error("Failed to fetch role:", error);
+            }
+        }
+    };
 
     const handleLogout = async () => {
         await sign_out();
@@ -23,13 +40,15 @@ const UserProfileScreen = ({ navigation }) => {
     const onRefresh = async () => {
         setRefreshing(true);
         await refreshUser();
+        await fetchRole();
         setRefreshing(false);
     };
 
-    // Refresh user data when screen comes into focus
+    // Refresh user data and role when screen comes into focus
     useFocusEffect(
         React.useCallback(() => {
             refreshUser();
+            fetchRole();
         }, [])
     );
 
@@ -84,7 +103,22 @@ const UserProfileScreen = ({ navigation }) => {
                     <MenuItem icon="settings-outline" text="Ustawienia" onPress={() => navigation.navigate('Settings')} />
                     <MenuItem icon="notifications-outline" text="Powiadomienia" />
                     <MenuItem icon="log-out-outline" text="Wyloguj się" onPress={handleLogout} />
-                    <MenuItem icon="briefcase-outline" text="Zostań Właścicielem" isLast onPress={handleGetOwner} />
+                    
+                    {isOwner ? (
+                        <MenuItem 
+                            icon="business-outline" 
+                            text="Panel Właściciela" 
+                            isLast 
+                            onPress={() => navigation.navigate('OwnerPanel')} 
+                        />
+                    ) : (
+                        <MenuItem 
+                            icon="briefcase-outline" 
+                            text="Zostań Właścicielem" 
+                            isLast 
+                            onPress={handleGetOwner} 
+                        />
+                    )}
             </View>
         </ScrollView>
     );
