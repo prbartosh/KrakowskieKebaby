@@ -71,18 +71,22 @@ const MainScreen = () => {
 const styles = StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: '#f8f8f8', // Light gray background to make white cards pop
     },
     headerContainer: {
-        padding: 20,
-        backgroundColor: '#fff',
+        paddingHorizontal: 24,
+        paddingVertical: 20,
+        paddingTop: 12,
+        borderBottomWidth: 1,
     },
     headerTitle: {
-        fontSize: 24,
-        fontWeight: 'bold',
+        fontSize: 28,
+        fontWeight: '700',
+        letterSpacing: -0.5,
+        lineHeight: 34,
     },
     listContent: {
-        padding: 20,
+        padding: 16,
+        gap: 12,
     },
     centered: {
         flex: 1,
@@ -93,10 +97,13 @@ const styles = StyleSheet.create({
     errorText: {
         fontSize: 16,
         textAlign: 'center',
+        fontWeight: '500',
+        lineHeight: 24,
     },
     emptyText: {
         fontSize: 16,
         textAlign: 'center',
+        fontWeight: '500',
     },
 });
 
