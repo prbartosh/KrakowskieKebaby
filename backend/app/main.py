@@ -88,9 +88,11 @@ async def lifespan(app: FastAPI):
      print("Seeding initial data: Users")
      user1 = await create_user("user")
      owner1 = await create_user("owner1")
+     owner2 = await create_user("owner2")
      admin = await create_admin("admin")
      # grand owner privilige to owner user
      print(await admin_api.grant_owner_privileges(owner1.id))
+     print(await admin_api.grant_owner_privileges(owner2.id))
 
      # seedowanie kebabów
      brands = {}
