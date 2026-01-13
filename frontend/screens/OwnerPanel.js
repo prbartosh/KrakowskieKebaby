@@ -9,16 +9,16 @@ import { useFocusEffect } from '@react-navigation/native';
 const OwnerPanel = ({ navigation }) => {
     const { colors } = useTheme();
     const { state } = useAuth();
-    const [restaurants, setRestaurants] = useState([]);
+    const [brands, setBrands] = useState([]);
     const [loading, setLoading] = useState(true);
 
-    const fetchMyRestaurants = async () => {
+    const fetchMyBrands = async () => {
         setLoading(true);
         try {
             const data = await brandAPI.getMyList(state.userToken);
-            setRestaurants(data);
+            setBrands(data);
         } catch (error) {
-            console.error("Failed to fetch my restaurants:", error);
+            console.error("Failed to fetch my brands:", error);
         } finally {
             setLoading(false);
         }
@@ -26,7 +26,7 @@ const OwnerPanel = ({ navigation }) => {
 
     useFocusEffect(
         useCallback(() => {
-            fetchMyRestaurants();
+            fetchMyBrands();
         }, [])
     );
 
@@ -56,7 +56,7 @@ const OwnerPanel = ({ navigation }) => {
                 </View>
             ) : (
                 <FlatList
-                    data={restaurants}
+                    data={brands}
                     keyExtractor={(item) => item.id.toString()}
                     renderItem={renderItem}
                     contentContainerStyle={styles.listContent}
@@ -64,7 +64,7 @@ const OwnerPanel = ({ navigation }) => {
                         <View style={styles.emptyContainer}>
                             <Ionicons name="fast-food-outline" size={64} color={colors.muted} />
                             <Text style={[styles.emptyText, { color: colors.muted }]}>
-                                Nie masz jeszcze żadnych restauracji.
+                                Nie masz jeszcze żadnych marek.
                             </Text>
                         </View>
                     }
@@ -73,10 +73,10 @@ const OwnerPanel = ({ navigation }) => {
 
             <TouchableOpacity 
                 style={[styles.fab, { backgroundColor: colors.primary }]}
-                onPress={() => navigation.navigate('AddRestaurant')}
+                onPress={() => navigation.navigate('AddBrand')}
             >
                 <Ionicons name="add" size={24} color="#fff" />
-                <Text style={styles.fabText}>Dodaj Restaurację</Text>
+                <Text style={styles.fabText}>Dodaj Markę</Text>
             </TouchableOpacity>
         </View>
     );

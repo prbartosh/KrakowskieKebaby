@@ -18,7 +18,7 @@ import { AuthProvider, useAuth } from './context/AuthContext';
 import { ThemeProvider } from './context/ThemeContext';
 import SettingsScreen from './screens/SettingsScreen';
 import OwnerPanel from './screens/OwnerPanel';
-import AddRestaurantScreen from './screens/AddRestaurantScreen';
+import AddBrandScreen from './screens/AddBrandScreen';
 import { useTheme } from './context/ThemeContext';
 
 const Tab = createBottomTabNavigator();
@@ -81,9 +81,9 @@ function AppStack() {
         options={{ title: 'Panel Właściciela' }}
       />
       <Stack.Screen
-        name="AddRestaurant"
-        component={AddRestaurantScreen}
-        options={{ title: 'Dodaj Restaurację' }}
+        name="AddBrand"
+        component={AddBrandScreen}
+        options={{ title: 'Dodaj Markę' }}
       />
     </Stack.Navigator>
   );
