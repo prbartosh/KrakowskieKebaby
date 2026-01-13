@@ -40,4 +40,5 @@ TORTOISE_ORM = {
             'default_connection': 'default',
         }
     },
+    "generate_schemas": True
 }

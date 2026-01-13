@@ -1,16 +1,21 @@
 
 services:
-  # frontend:
-  #   build: ./frontend
-  #   container_name: kebab_frontend
-  #   ports:
-  #     - "8081:8081"
-  #   volumes:
-  #     - ./frontend:/app
-  #     - /app/node_modules
-  #   restart: unless-stopped
-  #   depends_on:
-  #     - backend
+  frontend:
+    build: ./frontend
+    container_name: kebab_frontend
+    ports:
+      - "8081:8081"
+    volumes:
+      - ./frontend:/usr/src/app
+      - /usr/src/app/node_modules
+    restart: unless-stopped
+    depends_on:
+      - backend
+    networks:
+      - kebab-network
+    stdin_open: true
+    tty: true
+
   backend:
     build: ./backend
     container_name: kebab_backend
@@ -23,11 +28,14 @@ services:
     # należy zrobić skrypty, króre próbują połączyć się z DB
     # a nie czekać aż serwis DB będzie gotowy i wystawiony
     depends_on:
-      - db
+      db:
+        condition: service_healthy
     volumes:
       - ./backend:/app
       - /app/.venv
     restart: unless-stopped
+    networks:
+      - kebab-network
 
   db:
     image: postgres:15
@@ -39,6 +47,17 @@ services:
     volumes:
       - pg_data:/var/lib/postgresql/data
       # - ./backend/app/db/create_superuser.sql:/docker-entrypoint-initdb.d/create_superuser.sql:ro
+    networks:
+      - kebab-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
 
 volumes:
   pg_data:
+
+networks:
+  kebab-network:
+    driver: bridge
