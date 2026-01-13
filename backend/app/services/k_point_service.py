@@ -31,17 +31,27 @@ async def create_k_point(data: KebabPointCreate, current_user: User) -> KebabPoi
     return new_kebab_point
 
 async def get_all_k_points() -> list[KebabPoint]:
-    return await KebabPoint.all()
+    return await KebabPoint.all().prefetch_related("address")
 
-async def get_k_point_obj_by_id(id:  Annotated[int, Depends(check_user_owns_kebab_point)]) -> KebabPoint | None:
-    k_point = await KebabPoint.get_or_none(id=id)
+async def get_k_point_obj_by_id(id: int) -> KebabPoint | None:
+    k_point = await KebabPoint.get_or_none(id=id).prefetch_related("address")
+    if not k_point:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Kebab point not found")
+    return k_point
 
-async def update_k_point(k_point_data: KebabPointCreate, k_point_id: int) -> KebabPoint:
+
+async def update_k_point(k_point_id: int, k_point_data: KebabPointCreate) -> KebabPoint:
     k_point = await get_k_point_obj_by_id(k_point_id)
     if not k_point:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Kebab Point not found")
     
-    k_point.update_from_dict(k_point_data.model_dump(exclude_unset=True))
+    # Handle address update separately
+    if k_point_data.address:
+        await k_point.address.update_from_dict(k_point_data.address.model_dump())
+        await k_point.address.save()
+
+    # Update other fields
+    k_point.update_from_dict(k_point_data.model_dump(exclude={"address"}, exclude_unset=True))
     await k_point.save()
     return k_point
 
@@ -51,10 +61,16 @@ async def delete_k_point(k_point_id: int):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Kebab Point not found")
     await k_point.delete()
 
-async def get_k_point_menu(k_point_id: Annotated[int, Depends(check_user_owns_kebab_point)]) -> Menu:
+async def get_k_point_menu(k_point_id: int) -> Menu:
     k_point = await get_k_point_obj_by_id(k_point_id)
     if not k_point:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Kebab Point not found")
+    
+    k_point.fetch_related('menu')
+    if not k_point.menu:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Kebab points does not have menu")
+    
+        
     menu = k_point.menu
     return menu
 

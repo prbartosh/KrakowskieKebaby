@@ -26,7 +26,10 @@ class KebabPoint(Model):
         related_name="kebab_points"
     )
     # has one Address (composition)
-    address: fields.ReverseRelation["models.Address"]
+    address: fields.OneToOneRelation["models.Address"] = fields.OneToOneField(
+        "models.Address",
+        related_name="kebab_point"
+    )
     # has one Menu (aggregation/shared)
     menu: fields.ForeignKeyRelation["models.Menu"] = fields.ForeignKeyField(
         "models.Menu",
