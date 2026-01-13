@@ -11,7 +11,6 @@ class BrandOwnerSchema(BaseModel):
 
 class BrandCreate(BaseModel):
     name: str = Field(min_length=1, max_length=255)
-    logo_url: Optional[str] = None
     description: Optional[str] = None
 
 class BrandResponse(BaseModel):

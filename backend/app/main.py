@@ -3,6 +3,7 @@ from app.services import user_service
 from fastapi import FastAPI, Depends
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from fastapi.staticfiles import StaticFiles
+import json
 
 
 
@@ -20,6 +21,8 @@ from app.models.Role_Model import Role, Roles
 from .api.dependencies import oauth2_scheme
 from .api.endpoints import admin_api, brand_api, kebab_point_api, users, auth, secret, menu_item
 from .api.endpoints import products
+from app.schemas.brand import BrandCreate
+from app.services.brand_service import create_brand
 
 
 # ręcznie pisane przez pajora :)
@@ -34,7 +37,6 @@ async def lifespan(app: FastAPI):
           else:
                print(f"  - Role already exists: {role_name.name}")
      
-
      async def create_user(key: str):
           key_data = UserIn_Pydantic(
                username=f"{key}",
@@ -84,25 +86,34 @@ async def lifespan(app: FastAPI):
      
      # create user
      print("Seeding initial data: Users")
-     # users = []
      user1 = await create_user("user")
-     # users.append(user1)
-     # create owner-user
-     # owners = []
      owner1 = await create_user("owner1")
-     owner2 = await create_user("owner2")
-     # owners.append(owner1)
-     # owners.append(owner2)
-     # create admin
-     # admins = []
      admin = await create_admin("admin")
-     # admins.append(admin)
-
      # grand owner privilige to owner user
-     msg0 = await admin_api.grant_owner_privileges(owner1.id)
-     print(msg0)
-     msg1 = await admin_api.grant_owner_privileges(owner2.id)
-     print(msg1)
+     print(await admin_api.grant_owner_privileges(owner1.id))
+
+     # seedowanie kebabów
+     brands = {}
+     try:
+          with open("app/brands_seed.json", "r", encoding="utf-8") as f:
+               brands_list = json.load(f)
+               brands = {brand["name"]: brand for brand in brands_list}
+          print(f"  - Loaded {len(brands)} brands from JSON")
+          
+          for brand_name, brand_data in brands.items():
+               try:
+                    brand_in = BrandCreate(**brand_data)
+                    await admin_api.create_brand_for_user(owner1.id, brand_in)
+                    print(f"    + Created brand: {brand_name}")
+               except Exception as e:
+                    # Assuming 400 means already exists or similar
+                    print(f"  - Brand {brand_name} already exists")
+
+     except FileNotFoundError:
+          print("  - brands_seed.json not found, skipping brand seeding")
+     except Exception as e:
+          print(f"  - Error loading brands: {e}")
+     
 
      yield
 

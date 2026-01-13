@@ -12,9 +12,16 @@ async def create_brand(brand_data: BrandCreate, owner: User) -> Brand:
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Brand with this name already exists"
         ) 
+    
+    if not owner or not owner.id:
+        raise HTTPException(
+            status.HTTP_400_BAD_REQUEST, detail=f"User {owner} not found"
+        )
+    
     brand = await Brand.create(
         **brand_data.model_dump(),
     )
+    
     await brand.owners.add(owner)
     await brand.fetch_related('owners')
     return brand
