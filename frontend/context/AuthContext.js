@@ -91,6 +91,18 @@ export const AuthProvider = ({ children }) => {
       await AsyncStorage.removeItem('userToken');
       dispatch({ type: 'SIGN_OUT' });
     },
+    refreshUser: async () => {
+      if (state.userToken) {
+        try {
+          const user = await authAPI.getMe(state.userToken);
+          dispatch({ type: 'SIGN_IN', payload: { token: state.userToken, user } });
+        } catch (e) {
+          // If refresh fails, token might be invalid
+          await AsyncStorage.removeItem('userToken');
+          dispatch({ type: 'SIGN_OUT' });
+        }
+      }
+    },
   };
 
   return (
