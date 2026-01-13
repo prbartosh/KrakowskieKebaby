@@ -71,7 +71,15 @@ const RestaurantDetailsScreen = ({ route }) => {
 
   const imageUri = details?.image || details?.photo_url || 'https://via.placeholder.com/800x400?text=Kebab';
   const ratingValue = details?.rating ?? '—';
-  const address = details?.address || details?.phone_number || 'Adres nieznany';
+  const brandName = details?.brand?.name;
+  const brandLogo = details?.brand?.logo_url;
+  const phone = details?.phone_number;
+  const openingHours = details?.opening_hours || {};
+  
+  const addressString = details?.address
+    ? [details.address.street, details.address.city, details.address.postal_code].filter(Boolean).join(', ')
+    : 'Adres nieznany';
+  
   const menu = details?.menu || [];
 
   return (
@@ -88,14 +96,54 @@ const RestaurantDetailsScreen = ({ route }) => {
             </View>
           </View>
 
-          <Text style={[styles.address, { color: colors.muted }]}>{address}</Text>
+          <Text style={[styles.address, { color: colors.muted }]}>{addressString}</Text>
+
+          <View style={styles.divider} />
+
+          <Text style={[styles.sectionTitle, { color: colors.text }]}>Informacje</Text>
+          
+          {brandName && (
+            <View style={styles.infoRow}>
+              {brandLogo ? (
+                <Image source={{ uri: brandLogo }} style={styles.brandLogo} />
+              ) : (
+                <View style={[styles.brandLogoDummy, { backgroundColor: colors.muted }]} />
+              )}
+              <View style={styles.infoContent}>
+                <Text style={[styles.infoLabel, { color: colors.muted }]}>Marka</Text>
+                <Text style={[styles.infoValue, { color: colors.text }]}>{brandName}</Text>
+              </View>
+            </View>
+          )}
+
+          {phone && (
+            <View style={styles.infoRow}>
+              <Ionicons name="call" size={20} color={colors.muted} style={styles.infoIcon} />
+              <View style={styles.infoContent}>
+                <Text style={[styles.infoLabel, { color: colors.muted }]}>Telefon</Text>
+                <Text style={[styles.infoValue, { color: colors.text }]}>{phone}</Text>
+              </View>
+            </View>
+          )}
+
+          {Object.keys(openingHours).length > 0 && (
+            <View style={styles.infoRow}>
+              <Ionicons name="time" size={20} color={colors.muted} style={styles.infoIcon} />
+              <View style={styles.infoContent}>
+                <Text style={[styles.infoLabel, { color: colors.muted }]}>Godziny otwarcia</Text>
+                {Object.entries(openingHours).map(([day, hours]) => (
+                  <Text key={day} style={[styles.hoursText, { color: colors.text }]}>
+                    {day}: {hours}
+                  </Text>
+                ))}
+              </View>
+            </View>
+          )}
 
           <View style={styles.divider} />
 
           <Text style={[styles.sectionTitle, { color: colors.text }]}>Opis</Text>
           <Text style={[styles.description, { color: colors.muted }]}>{details?.description || 'Brak opisu.'}</Text>
-
-          <View style={styles.divider} />
 
           <Text style={[styles.sectionTitle, { color: colors.text }]}>Menu</Text>
           {menu.length === 0 ? (
@@ -170,91 +218,143 @@ const RestaurantDetailsScreen = ({ route }) => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#fff',
   },
   image: {
     width: '100%',
-    height: 250,
+    height: 280,
+    backgroundColor: '#e0e0e0',
   },
   contentContainer: {
-    padding: 20,
-    borderTopLeftRadius: 30,
-    borderTopRightRadius: 30,
-    marginTop: -30, // Pulls the white background up over the image slightly
-    backgroundColor: '#fff',
+    padding: 24,
+    borderTopLeftRadius: 32,
+    borderTopRightRadius: 32,
+    marginTop: -32,
   },
   headerRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'center',
+    alignItems: 'flex-start',
+    gap: 12,
   },
   title: {
-    fontSize: 26,
-    fontWeight: 'bold',
-    color: '#333',
+    fontSize: 28,
+    fontWeight: '700',
     flex: 1,
+    letterSpacing: -0.5,
+    lineHeight: 34,
   },
   ratingBox: {
-    backgroundColor: '#d32f2f',
     flexDirection: 'row',
-    paddingHorizontal: 10,
-    paddingVertical: 5,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
     borderRadius: 20,
     alignItems: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 2,
+    gap: 4,
   },
   ratingText: {
-    color: '#fff',
-    fontWeight: 'bold',
-    marginLeft: 5,
+    fontWeight: '700',
+    fontSize: 14,
   },
   address: {
-    color: '#666',
-    marginTop: 5,
-    fontSize: 16,
+    marginTop: 8,
+    fontSize: 14,
+    fontWeight: '500',
+    lineHeight: 20,
   },
   divider: {
     height: 1,
-    backgroundColor: '#eee',
-    marginVertical: 20,
+    marginVertical: 24,
   },
   sectionTitle: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    marginBottom: 10,
-    color: '#333',
+    fontSize: 18,
+    fontWeight: '700',
+    marginBottom: 16,
+    letterSpacing: -0.3,
   },
   description: {
-    fontSize: 16,
-    color: '#555',
+    fontSize: 15,
     lineHeight: 24,
+    fontWeight: '500',
+  },
+  infoRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    marginBottom: 20,
+    paddingBottom: 16,
+    borderBottomWidth: 1,
+  },
+  infoIcon: {
+    marginRight: 14,
+    marginTop: 2,
+  },
+  brandLogo: {
+    width: 44,
+    height: 44,
+    borderRadius: 10,
+    marginRight: 14,
+  },
+  brandLogoDummy: {
+    width: 44,
+    height: 44,
+    borderRadius: 10,
+    marginRight: 14,
+  },
+  infoContent: {
+    flex: 1,
+  },
+  infoLabel: {
+    fontSize: 12,
+    fontWeight: '600',
+    marginBottom: 4,
+    letterSpacing: 0.2,
+  },
+  infoValue: {
+    fontSize: 16,
+    fontWeight: '700',
+  },
+  hoursText: {
+    fontSize: 13,
+    marginTop: 4,
+    fontWeight: '500',
+    lineHeight: 18,
   },
   menuItem: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    paddingVertical: 10,
+    paddingVertical: 14,
     borderBottomWidth: 1,
-    borderBottomColor: '#f0f0f0',
-  },
-  menuName: {
-    fontSize: 16,
-    color: '#333',
-  },
-  menuPrice: {
-    fontSize: 16,
-    fontWeight: 'bold',
-    color: '#d32f2f',
-  },
-  addReviewButton: {
-    marginTop: 16,
-    backgroundColor: '#d32f2f',
-    paddingVertical: 12,
-    borderRadius: 10,
     alignItems: 'center',
   },
+  menuName: {
+    fontSize: 15,
+    flex: 1,
+    fontWeight: '500',
+  },
+  menuPrice: {
+    fontSize: 15,
+    fontWeight: '700',
+    marginLeft: 12,
+  },
+  addReviewButton: {
+    marginTop: 20,
+    paddingVertical: 14,
+    borderRadius: 12,
+    alignItems: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.15,
+    shadowRadius: 8,
+    elevation: 4,
+  },
   addReviewText: {
-    color: '#fff',
     fontWeight: '700',
     fontSize: 16,
+    letterSpacing: 0.5,
   },
   modalOverlay: {
     flex: 1,

@@ -35,48 +35,58 @@ const RestaurantCard = ({ item }) => {
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: 'white',
-    borderRadius: 15, // Rounded corners
-    marginBottom: 15,
-    overflow: 'hidden', // Ensures image doesn't bleed out of corners
+    borderRadius: 16,
+    marginBottom: 12,
+    overflow: 'hidden',
     
-    // Shadow for iOS
+    // Modern shadow for iOS
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.12,
+    shadowRadius: 6,
     
-    // Shadow for Android
-    elevation: 3,
+    // Modern shadow for Android
+    elevation: 4,
   },
   image: {
     width: '100%',
-    height: 150,
+    height: 160,
+    backgroundColor: '#e0e0e0',
   },
   infoContainer: {
-    padding: 15,
+    padding: 16,
   },
   headerRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 5,
+    alignItems: 'flex-start',
+    marginBottom: 8,
+    gap: 12,
   },
   name: {
-    fontSize: 18,
-    fontWeight: 'bold',
+    fontSize: 17,
+    fontWeight: '700',
+    flex: 1,
+    letterSpacing: -0.3,
+    lineHeight: 22,
   },
   ratingContainer: {
     flexDirection: 'row',
     alignItems: 'center',
+    gap: 4,
+    backgroundColor: 'rgba(0,0,0,0.03)',
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 8,
   },
   rating: {
-    marginLeft: 5,
-    fontWeight: 'bold',
+    fontWeight: '700',
+    fontSize: 14,
   },
   address: {
-    color: '#666',
-    fontSize: 14,
+    fontSize: 13,
+    fontWeight: '500',
+    lineHeight: 18,
   },
 });
 

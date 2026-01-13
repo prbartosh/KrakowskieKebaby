@@ -30,24 +30,31 @@ export const ThemeProvider = ({ children }) => {
   const toggleTheme = () => setTheme((t) => (t === 'light' ? 'dark' : 'light'));
 
   const colors = theme === 'light' ? {
-    background: '#f8f8f8',
-    screenBackground: '#fff',
-    text: '#333',
-    muted: '#666',
-    primary: '#d32f2f',
-    card: '#fff',
-    cardText: '#000',
-    rating: '#f1c40f',
-    selected: '#f0f0f0'
+    // Modern light palette with vibrant accent
+    background: '#f5f7fa',        // Soft light gray-blue background
+    screenBackground: '#ffffff',  // Pure white
+    text: '#1a202c',              // Dark text for contrast
+    muted: '#718096',             // Soft gray
+    primary: '#e63946',           // Modern vibrant red
+    secondary: '#ff6b6b',         // Lighter red accent
+    card: '#ffffff',              // White cards
+    cardText: '#1a202c',          // Dark text on cards
+    rating: '#ffd700',            // Gold for ratings
+    selected: '#e8eef5',          // Light blue-gray selection
+    border: '#e2e8f0',            // Subtle borders
   } : {
-    // Dark / navy palette (darker, very deep navy with blacker top feel)
-    background: '#01060a',        // almost-black navy background
-    screenBackground: '#07121a',  // slightly lighter very dark navy for cards/inputs
-    text: '#ffffff',              // pure white for main text in dark mode
-    muted: '#8ea0b0',             // subdued bluish-gray for secondary text
-    primary: '#1DA1F2',           // Twitter-like blue accent
-    card: '#07121a',              // card background slightly lighter than main bg
-    cardText: '#ffffff',
+    // Modern dark palette - sleek and sophisticated
+    background: '#0f172a',        // Deep blue-black background
+    screenBackground: '#1e293b',  // Slightly lighter for cards
+    text: '#f1f5f9',              // Soft white text
+    muted: '#94a3b8',             // Medium gray-blue
+    primary: '#f43f5e',           // Modern hot pink-red
+    secondary: '#ff6b6b',         // Lighter vibrant red
+    card: '#1e293b',              // Card background
+    cardText: '#f1f5f9',          // Light text
+    rating: '#fbbf24',            // Warm gold
+    selected: '#334155',          // Dark slate selection
+    border: '#334155',            // Subtle dark border
     rating: '#FFD700',
     selected: '#0b2433'
   };
