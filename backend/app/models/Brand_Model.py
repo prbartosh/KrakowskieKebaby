@@ -20,8 +20,10 @@ class Brand(Model):
         through="brands_owners",
     )
 
+    # can have many kebab points
     kebab_points: fields.ReverseRelation["models.KebabPoint"]
-
+    #  can have many menu
+    menu: fields.ReverseRelation["models.Menu"]
     
 
     # relations - has one or more KebabPoints = OnetoMany
