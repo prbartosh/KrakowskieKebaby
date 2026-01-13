@@ -14,9 +14,11 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../context/ThemeContext';
+import { useAuth } from '../context/AuthContext';
 
 const RegisterScreen = ({ navigation }) => {
   const { colors } = useTheme();
+  const { sign_up } = useAuth();
   const [formData, setFormData] = useState({
     username: '',
     email: '',
@@ -27,6 +29,7 @@ const RegisterScreen = ({ navigation }) => {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState({});
+  const [apiError, setApiError] = useState('');
 
   const validateForm = () => {
     const newErrors = {};
@@ -66,32 +69,14 @@ const RegisterScreen = ({ navigation }) => {
     if (!validateForm()) return;
 
     setLoading(true);
+    setApiError('');
     try {
-      // TODO: Replace with actual backend API call
-      // const response = await fetch('http://your-backend-url/users/create', {
-      //   method: 'POST',
-      //   headers: { 'Content-Type': 'application/json' },
-      //   body: JSON.stringify({
-      //     username: formData.username,
-      //     email: formData.email,
-      //     hashed_password: formData.password,
-      //   }),
-      // });
-      // const data = await response.json();
-
-      // Simulated delay
-      await new Promise(resolve => setTimeout(resolve, 1500));
-
-      Alert.alert('Sukces!', 'Konto zostało utworzone. Zaloguj się teraz.', [
-        {
-          text: 'OK',
-          onPress: () => {
-            navigation.replace('Login');
-          },
-        },
-      ]);
+      await sign_up(formData.username.trim(), formData.email.trim(), formData.password);
+      Alert.alert('Witaj!', 'Konto utworzone i zalogowano.');
     } catch (error) {
-      Alert.alert('Błąd rejestracji', 'Nie udało się utworzyć konta. Spróbuj ponownie.');
+      const message = error?.message || 'Nie udało się utworzyć konta. Spróbuj ponownie.';
+      setApiError(message);
+      Alert.alert('Błąd rejestracji', message);
     } finally {
       setLoading(false);
     }
@@ -273,6 +258,8 @@ const RegisterScreen = ({ navigation }) => {
                   <Text style={styles.errorText}>{errors.confirmPassword}</Text>
                 )}
               </View>
+
+              {apiError ? <Text style={styles.errorText}>{apiError}</Text> : null}
 
               {/* Register Button */}
               <TouchableOpacity

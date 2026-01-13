@@ -21,6 +21,7 @@ const LoginScreen = ({ navigation }) => {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState({});
+  const [apiError, setApiError] = useState('');
   const { sign_in } = useAuth();
 
   const validateForm = () => {
@@ -39,13 +40,13 @@ const LoginScreen = ({ navigation }) => {
     if (!validateForm()) return;
 
     setLoading(true);
+    setApiError('');
     try {
-      // Call auth context to sign in (will save token and update app state)
       await sign_in(username, password);
-      // After sign_in, RootNavigator will switch to the authenticated stack
-      // No explicit navigation needed here — the NavigationContainer will re-render
     } catch (error) {
-      Alert.alert('Błąd logowania', 'Nie udało się zalogować. Spróbuj ponownie.');
+      const message = error?.message || 'Nie udało się zalogować. Spróbuj ponownie.';
+      setApiError(message);
+      Alert.alert('Błąd logowania', message);
     } finally {
       setLoading(false);
     }
@@ -148,6 +149,8 @@ const LoginScreen = ({ navigation }) => {
                 <Text style={styles.errorText}>{errors.password}</Text>
               )}
             </View>
+
+            {apiError ? <Text style={styles.errorText}>{apiError}</Text> : null}
 
             {/* Login Button */}
             <TouchableOpacity

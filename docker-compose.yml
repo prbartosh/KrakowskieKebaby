@@ -5,6 +5,9 @@ services:
     container_name: kebab_frontend
     ports:
       - "8081:8081"
+    environment:
+      - EXPO_PUBLIC_API_URL=http://localhost:8000
+    command: ["npx", "expo", "start", "--web", "--host", "lan"]
     volumes:
       - ./frontend:/usr/src/app
       - /usr/src/app/node_modules
