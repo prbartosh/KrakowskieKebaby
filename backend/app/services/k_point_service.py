@@ -3,7 +3,7 @@ from app.schemas.kebab_point import KebabPointCreate
 from app.models.KebabPoint_Model import KebabPoint
 from app.models.Address_Model import Address
 from app.models import User, Brand, Menu
-from app.api.dependencies import check_user_owns_kebab_point
+from app.api.dependencies import check_user_owns_kebab_point, get_current_user_obj
 from fastapi import Depends, HTTPException, status
 
 async def create_k_point(data: KebabPointCreate, current_user: User) -> KebabPoint:
@@ -32,6 +32,11 @@ async def create_k_point(data: KebabPointCreate, current_user: User) -> KebabPoi
 
 async def get_all_k_points() -> list[KebabPoint]:
     return await KebabPoint.all().prefetch_related("address")
+
+async def get_all_users_k_points(
+    current_user: User) -> list[KebabPoint]:
+    k_points = await KebabPoint.filter(brand__owners__id=current_user.id)
+    return k_points
 
 async def get_k_point_obj_by_id(id: int) -> KebabPoint | None:
     k_point = await KebabPoint.get_or_none(id=id).prefetch_related('address')

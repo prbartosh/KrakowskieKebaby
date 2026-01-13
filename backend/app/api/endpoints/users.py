@@ -5,6 +5,7 @@ from fastapi import UploadFile, File
 from app.models.User_Model import User, User_Pydantic, UserIn_Pydantic, UserPublic_Pydantic
 from app.models.Role_Model import Role, Roles
 from app.api.dependencies import get_current_user_obj, get_current_user, oauth2_scheme, get_users_brands
+from app.api.dependencies import get_current_user_role
 from app.core.security import get_password_hash
 from app.core.validators import validate_email, validate_password
 from app.services.user_service import get_user_by_name, get_user_by_id
@@ -67,6 +68,12 @@ async def get_public_profile(user_id: UUID):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
     
     return user
+
+@router.get('/me/role')
+async def get_my_role(curr_user_role: Annotated[Role, Depends(get_current_user_role)]):
+    if not curr_user_role or not curr_user_role.role:
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="could not check user's role")
+    return {curr_user_role.role.name: curr_user_role.role}
 
 @router.patch("/me/avatar/upload", response_model=str, dependencies=[Depends(oauth2_scheme)])
 async def upload_avatar(
