@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { View, Text, StyleSheet, Image, TouchableOpacity, ScrollView, RefreshControl } from 'react-native';
+import { View, Text, StyleSheet, Image, TouchableOpacity, ScrollView, RefreshControl, Alert } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
@@ -14,6 +14,10 @@ const UserProfileScreen = ({ navigation }) => {
 
     const handleLogout = async () => {
         await sign_out();
+    };
+
+    const handleGetOwner = () => {
+        Alert.alert("Status zgłoszenia", "Request pending");
     };
 
     const onRefresh = async () => {
@@ -79,7 +83,8 @@ const UserProfileScreen = ({ navigation }) => {
                     <MenuItem icon="heart-outline" text="Ulubione Kebaby" onPress={() => navigation.navigate('HomeTabs', { screen: 'Profil' })} />
                     <MenuItem icon="settings-outline" text="Ustawienia" onPress={() => navigation.navigate('Settings')} />
                     <MenuItem icon="notifications-outline" text="Powiadomienia" />
-                    <MenuItem icon="log-out-outline" text="Wyloguj się" isLast onPress={handleLogout} />
+                    <MenuItem icon="log-out-outline" text="Wyloguj się" onPress={handleLogout} />
+                    <MenuItem icon="briefcase-outline" text="Zostań Właścicielem" isLast onPress={handleGetOwner} />
             </View>
         </ScrollView>
     );
