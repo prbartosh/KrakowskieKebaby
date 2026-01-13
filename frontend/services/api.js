@@ -179,6 +179,35 @@ export const brandAPI = {
 
     return handleResponse(response);
   },
+
+  // Update brand details
+  update: async (brandId, name, description, token) => {
+    const response = await fetch(`${BASE_URL}/brands/${brandId}`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        ...buildAuthHeaders(token),
+      },
+      body: JSON.stringify({
+        name,
+        description,
+      }),
+    });
+
+    return handleResponse(response);
+  },
+
+  // Delete a brand
+  delete: async (brandId, token) => {
+    const response = await fetch(`${BASE_URL}/brands/${brandId}`, {
+      method: 'DELETE',
+      headers: {
+        ...buildAuthHeaders(token),
+      },
+    });
+
+    return handleResponse(response);
+  },
 };
 
 // KebabPoint/Restaurant Endpoints
