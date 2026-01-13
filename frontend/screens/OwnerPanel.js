@@ -1,15 +1,39 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, TextInput, TouchableOpacity, ScrollView, Alert } from 'react-native';
+import { View, Text, StyleSheet, TextInput, TouchableOpacity, ScrollView, Alert, ActivityIndicator } from 'react-native';
 import { useTheme } from '../context/ThemeContext';
+import { useAuth } from '../context/AuthContext';
+import { brandAPI } from '../services/api';
 import { Ionicons } from '@expo/vector-icons';
 
 const OwnerPanel = () => {
     const { colors } = useTheme();
+    const { state } = useAuth();
     const [name, setName] = useState('');
     const [description, setDescription] = useState('');
+    const [loading, setLoading] = useState(false);
 
-    const handleAddRestaurant = () => {
-        Alert.alert("Dodawanie", "Na razie nic nie robię, ale dane są gotowe: " + name);
+    const handleAddRestaurant = async () => {
+        if (!name.trim()) {
+            Alert.alert("Błąd", "Nazwa restauracji jest wymagana.");
+            return;
+        }
+
+        setLoading(true);
+        try {
+            const response = await brandAPI.create(name, description, state.userToken);
+            console.log("Restaurant created:", response);
+            
+            Alert.alert("Sukces", `Restauracja "${name}" została dodana do bazy danych!`);
+            
+            // Clear form
+            setName('');
+            setDescription('');
+        } catch (error) {
+            console.error("Failed to add restaurant:", error);
+            Alert.alert("Błąd", "Nie udało się dodać restauracji: " + error.message);
+        } finally {
+            setLoading(false);
+        }
     };
 
     return (
@@ -46,10 +70,15 @@ const OwnerPanel = () => {
                     </TouchableOpacity>
 
                     <TouchableOpacity 
-                        style={[styles.button, { backgroundColor: colors.primary }]}
+                        style={[styles.button, { backgroundColor: colors.primary, opacity: loading ? 0.7 : 1 }]}
                         onPress={handleAddRestaurant}
+                        disabled={loading}
                     >
-                        <Text style={styles.buttonText}>Dodaj Restaurację</Text>
+                        {loading ? (
+                            <ActivityIndicator color="#fff" />
+                        ) : (
+                            <Text style={styles.buttonText}>Dodaj Restaurację</Text>
+                        )}
                     </TouchableOpacity>
                 </View>
 
