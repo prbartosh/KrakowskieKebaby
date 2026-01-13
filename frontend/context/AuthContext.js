@@ -1,5 +1,6 @@
-import React, { createContext, useState, useContext, useEffect } from 'react';
+import React, { createContext, useContext, useEffect } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { authAPI } from '../services/api';
 
 // Create the Auth Context
 const AuthContext = createContext();
@@ -12,10 +13,12 @@ export const AuthProvider = ({ children }) => {
         case 'RESTORE_TOKEN':
           return {
             ...prevState,
-            userToken: action.payload,
+            userToken: action.payload?.token || null,
+            user: action.payload?.user || null,
             isLoading: false,
           };
         case 'SIGN_IN':
+        case 'SIGN_UP':
           return {
             ...prevState,
             isSignout: false,
@@ -29,13 +32,8 @@ export const AuthProvider = ({ children }) => {
             userToken: null,
             user: null,
           };
-        case 'SIGN_UP':
-          return {
-            ...prevState,
-            isSignout: false,
-            userToken: action.payload.token,
-            user: action.payload.user,
-          };
+        default:
+          return prevState;
       }
     },
     {
@@ -49,60 +47,45 @@ export const AuthProvider = ({ children }) => {
   // Effect to restore token on app load
   useEffect(() => {
     const bootstrapAsync = async () => {
-      let userToken;
+      let userToken = null;
+      let user = null;
+
       try {
-        // Restore token stored in AsyncStorage
         userToken = await AsyncStorage.getItem('userToken');
+        if (userToken) {
+          user = await authAPI.getMe(userToken);
+        }
       } catch (e) {
-        // Restoring token failed
+        // If token is invalid, clean up and continue without auth
+        await AsyncStorage.removeItem('userToken');
+        userToken = null;
+        user = null;
       }
 
-      dispatch({ type: 'RESTORE_TOKEN', payload: userToken });
+      dispatch({ type: 'RESTORE_TOKEN', payload: { token: userToken, user } });
     };
 
     bootstrapAsync();
   }, []);
 
+  const performSignIn = async (username, password) => {
+    const { access_token: token } = await authAPI.login(username, password);
+    await AsyncStorage.setItem('userToken', token);
+    const user = await authAPI.getMe(token);
+
+    dispatch({ type: 'SIGN_IN', payload: { token, user } });
+    return { token, user };
+  };
+
+  const performSignUp = async (username, email, password) => {
+    await authAPI.register(username, email, password);
+    return performSignIn(username, password);
+  };
+
   const authContext = {
     state,
-    sign_in: async (username, password) => {
-      // TODO: Call your backend API
-      // const response = await authAPI.login(username, password);
-      // const token = response.access_token;
-      
-      // For now, mock implementation
-      const token = `${username}_token_${Date.now()}`;
-      const user = { username, id: '1' };
-
-      // Save token to AsyncStorage
-      await AsyncStorage.setItem('userToken', token);
-
-      dispatch({
-        type: 'SIGN_IN',
-        payload: { token, user },
-      });
-
-      return { token, user };
-    },
-    sign_up: async (username, email, password) => {
-      // TODO: Call your backend API
-      // const response = await authAPI.register(username, email, password);
-      // const token = response.access_token;
-      
-      // For now, mock implementation
-      const token = `${username}_token_${Date.now()}`;
-      const user = { username, email, id: '1' };
-
-      // Save token to AsyncStorage
-      await AsyncStorage.setItem('userToken', token);
-
-      dispatch({
-        type: 'SIGN_UP',
-        payload: { token, user },
-      });
-
-      return { token, user };
-    },
+    sign_in: performSignIn,
+    sign_up: performSignUp,
     sign_out: async () => {
       // Clear token from AsyncStorage
       await AsyncStorage.removeItem('userToken');

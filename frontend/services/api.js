@@ -1,59 +1,77 @@
 // API Service for backend communication
 // This file will handle all HTTP requests to the KebabFinder API
 
-const BASE_URL = 'http://localhost:8000'; // Update this with your backend URL
+// Allow overriding the backend URL via Expo env; default to local dev
+const BASE_URL = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:8000';
+
+const buildAuthHeaders = (token) => {
+  if (!token) return {};
+  return { Authorization: `Bearer ${token}` };
+};
+
+const parseJsonSafely = async (response) => {
+  const text = await response.text();
+  if (!text) return null;
+  try {
+    return JSON.parse(text);
+  } catch {
+    return null;
+  }
+};
+
+const handleResponse = async (response) => {
+  const data = await parseJsonSafely(response);
+  if (!response.ok) {
+    const detail = data?.detail || data?.message;
+    const fallback = `Request failed (${response.status})`;
+    throw new Error(detail || fallback);
+  }
+  return data;
+};
 
 // Auth Endpoints
 export const authAPI = {
   // Register a new user
   // POST /users/create
   register: async (username, email, password) => {
-    try {
-      const response = await fetch(`${BASE_URL}/users/create`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          username,
-          email,
-          hashed_password: password,
-        }),
-      });
+    const response = await fetch(`${BASE_URL}/users/create`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        username,
+        email,
+        hashed_password: password,
+      }),
+    });
 
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.detail || 'Registration failed');
-      }
-
-      return await response.json();
-    } catch (error) {
-      throw error;
-    }
+    return handleResponse(response);
   },
 
   // Login user
   // POST /token
   login: async (username, password) => {
-    try {
-      const formData = new FormData();
-      formData.append('username', username);
-      formData.append('password', password);
+    const formData = new FormData();
+    formData.append('username', username);
+    formData.append('password', password);
 
-      const response = await fetch(`${BASE_URL}/token`, {
-        method: 'POST',
-        body: formData,
-      });
+    const response = await fetch(`${BASE_URL}/token`, {
+      method: 'POST',
+      body: formData,
+    });
 
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.detail || 'Login failed');
-      }
+    return handleResponse(response);
+  },
 
-      return await response.json();
-    } catch (error) {
-      throw error;
-    }
+  getMe: async (token) => {
+    const response = await fetch(`${BASE_URL}/users/me`, {
+      headers: {
+        ...buildAuthHeaders(token),
+      },
+    });
+
+    return handleResponse(response);
   },
 };
 
@@ -62,7 +80,7 @@ export const restaurantAPI = {
   // Get all restaurants
   getAll: async () => {
     try {
-      const response = await fetch(`${BASE_URL}/kebab-points`);
+      const response = await fetch(`${BASE_URL}/kebab_points`);
       if (!response.ok) throw new Error('Failed to fetch restaurants');
       return await response.json();
     } catch (error) {
@@ -73,7 +91,7 @@ export const restaurantAPI = {
   // Get single restaurant by ID
   getById: async (id) => {
     try {
-      const response = await fetch(`${BASE_URL}/kebab-points/${id}`);
+      const response = await fetch(`${BASE_URL}/kebab_points/${id}`);
       if (!response.ok) throw new Error('Failed to fetch restaurant');
       return await response.json();
     } catch (error) {
