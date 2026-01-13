@@ -44,7 +44,7 @@ async def lifespan(app: FastAPI):
                created_key = await users.create_user(key_data)
                print(f"  - User created: {created_key.username}")
                print(f"  - with ID: {created_key.id}")
-               print(f'  - with role: {await created_key.role}')
+               # print(f'  - with role: {await created_key.role}')
                return created_key
           except Exception as e:
                print(f"exception: {e}")
@@ -68,9 +68,10 @@ async def lifespan(app: FastAPI):
                created_key = await secret.create_admin_user(key_data, "4b128a00cf42bc61c74a9013ecfa081e8d5e692e706db89b9af61dad39a8f3e1")
                print(f"  - User created: {created_key.username}")
                print(f"  - with ID: {created_key.id}")
-               print(f'  - with role: {await created_key.role}')
+               # print(f'  - with role: {await created_key.role}')
                return created_key
-          except Exception:
+          except Exception as e:
+               print(f"exception: {e}")
                created_key = await User.get_or_none(username=key)
                if created_key:
                     print(f'  - User already exists: "{created_key.username}"')
@@ -82,22 +83,26 @@ async def lifespan(app: FastAPI):
      
      # create user
      print("Seeding initial data: Users")
-     users = []
+     # users = []
      user1 = await create_user("user")
-     users.append(user1)
+     # users.append(user1)
      # create owner-user
-     owners = []
+     # owners = []
      owner1 = await create_user("owner1")
      owner2 = await create_user("owner2")
-     owners.append(owner1)
-     owners.append(owner2)
+     # owners.append(owner1)
+     # owners.append(owner2)
      # create admin
-     admins = []
+     # admins = []
      admin = await create_admin("admin")
-     admins.append(admin)
+     # admins.append(admin)
 
      # grand owner privilige to owner user
-     
+     msg0 = await admin_api.grant_owner_privileges(owner1.id)
+     print(msg0)
+     msg1 = await admin_api.grant_owner_privileges(owner2.id)
+     print(msg1)
+
      yield
 
 app = FastAPI(title="KebabFinder API", lifespan=lifespan)
