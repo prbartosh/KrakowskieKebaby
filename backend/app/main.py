@@ -22,6 +22,7 @@ from .api.dependencies import oauth2_scheme
 from .api.endpoints import admin_api, brand_api, kebab_point_api, users, auth, secret, menu_item
 from .api.endpoints import products, menu_api
 from app.schemas.brand import BrandCreate
+from app.schemas.kebab_point import KebabPointCreate
 from app.services.brand_service import create_brand
 
 
@@ -115,6 +116,25 @@ async def lifespan(app: FastAPI):
           print("  - brands_seed.json not found, skipping brand seeding")
      except Exception as e:
           print(f"  - Error loading brands: {e}")
+
+     k_points = {}
+     try:
+          with open("app/k_points.json", "r", encoding="utf-8") as f:
+               k_points_list = json.load(f)
+               k_points = {point["name"]: point for point in k_points_list}
+          print(f"  - Loaded {len(k_points)} kebab points from JSON")
+
+          for k_point_name, k_point_data in k_points.items():
+               try:
+                    k_point_in = KebabPointCreate(**k_point_data)
+                    await admin_api.create_k_point(k_point_in)
+                    print(f"  + Created kebab point: {k_point_name}")
+               except Exception as e:
+                    print(f"  - Kebab point {k_point_name} already exists")
+     except FileNotFoundError:
+          print("  - k_points.json not found, skipping kebab point seeding")
+     except Exception as e:
+          print(f"  = Error loading kebab points: {e}")
      
 
      yield

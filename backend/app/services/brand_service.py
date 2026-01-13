@@ -26,6 +26,9 @@ async def create_brand(brand_data: BrandCreate, owner: User) -> Brand:
     await brand.fetch_related('owners')
     return brand
 
+async def brand_exists(brand_id: int) -> bool:
+    return Brand.exists(id=brand_id)
+
 async def get_all_brands() -> list[Brand]:
     return await Brand.all().prefetch_related('owners')
 

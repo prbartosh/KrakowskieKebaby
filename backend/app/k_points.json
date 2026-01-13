@@ -1,0 +1,383 @@
+[
+  {
+    "name": "Kebab u Szwagra - Bronowice",
+    "brand_id": 1,
+    "address": {
+      "city": "Kraków",
+      "street": "Królewska 5",
+      "postal_code": "30-045",
+      "latitude": 50.0712,
+      "longitude": 19.9234
+    },
+    "opening_hours": {
+      "pon-pt": "10:00 - 02:00",
+      "sob-nd": "12:00 - 04:00"
+    },
+    "phone_number": "123456789"
+  },
+  {
+    "name": "Efes Kebab - Centrum",
+    "brand_id": 2,
+    "address": {
+      "city": "Kraków",
+      "street": "Basztowa 15",
+      "postal_code": "31-143",
+      "latitude": 50.0658,
+      "longitude": 19.9421
+    },
+    "opening_hours": {
+      "codziennie": "11:00 - 23:00"
+    },
+    "phone_number": "987654321"
+  },
+  {
+    "name": "13 Kebab - Kazimierz",
+    "brand_id": 3,
+    "address": {
+      "city": "Kraków",
+      "street": "Miodowa 13",
+      "postal_code": "31-055",
+      "latitude": 50.0523,
+      "longitude": 19.9467
+    },
+    "opening_hours": {
+      "nd-czw": "12:00 - 01:00",
+      "pt-sob": "12:00 - 03:00"
+    },
+    "phone_number": "555666777"
+  },
+  {
+    "name": "Sami Am Am - Rynek",
+    "brand_id": 4,
+    "address": {
+      "city": "Kraków",
+      "street": "Szczepańska 3",
+      "postal_code": "31-011",
+      "latitude": 50.0632,
+      "longitude": 19.9356
+    },
+    "opening_hours": {
+      "codziennie": "10:00 - 22:00"
+    },
+    "phone_number": "444555666"
+  },
+  {
+    "name": "Habiby Kebab - Podgórze",
+    "brand_id": 5,
+    "address": {
+      "city": "Kraków",
+      "street": "Kalwaryjska 20",
+      "postal_code": "30-504",
+      "latitude": 50.0435,
+      "longitude": 19.9489
+    },
+    "opening_hours": {
+      "pon-sob": "11:00 - 23:00",
+      "nd": "12:00 - 22:00"
+    },
+    "phone_number": "333444555"
+  },
+  {
+    "name": "Król Kebabu - Nowa Huta",
+    "brand_id": 6,
+    "address": {
+      "city": "Kraków",
+      "street": "Aleja Róż 10",
+      "postal_code": "31-925",
+      "latitude": 50.0765,
+      "longitude": 20.0345
+    },
+    "opening_hours": {
+      "codziennie": "09:00 - 21:00"
+    },
+    "phone_number": "222333444"
+  },
+  {
+    "name": "Sultan Kebab - Krowodrza",
+    "brand_id": 7,
+    "address": {
+      "city": "Kraków",
+      "street": "Wrocławska 45",
+      "postal_code": "30-011",
+      "latitude": 50.0812,
+      "longitude": 19.9123
+    },
+    "opening_hours": {
+      "pon-pt": "10:00 - 22:00",
+      "sob": "12:00 - 00:00"
+    },
+    "phone_number": "111222333"
+  },
+  {
+    "name": "Kebab King - Galeria",
+    "brand_id": 8,
+    "address": {
+      "city": "Kraków",
+      "street": "Pawia 5",
+      "postal_code": "31-154",
+      "latitude": 50.0689,
+      "longitude": 19.9478
+    },
+    "opening_hours": {
+      "codziennie": "09:00 - 22:00"
+    },
+    "phone_number": "999888777"
+  },
+  {
+    "name": "Mr. Kebab - Ruczaj",
+    "brand_id": 9,
+    "address": {
+      "city": "Kraków",
+      "street": "Bobrzyńskiego 33",
+      "postal_code": "30-348",
+      "latitude": 50.0123,
+      "longitude": 19.8976
+    },
+    "opening_hours": {
+      "codziennie": "11:00 - 23:00"
+    },
+    "phone_number": "888777666"
+  },
+  {
+    "name": "Kebab Station - Dworzec",
+    "brand_id": 10,
+    "address": {
+      "city": "Kraków",
+      "street": "Lubicz 1",
+      "postal_code": "31-504",
+      "latitude": 50.0654,
+      "longitude": 19.9498
+    },
+    "opening_hours": {
+      "24h": "Otwarte całą dobę"
+    },
+    "phone_number": "777666555"
+  },
+  {
+    "name": "Berlin Döner Kebap - Bonarka",
+    "brand_id": 11,
+    "address": {
+      "city": "Kraków",
+      "street": "Kamieńskiego 11",
+      "postal_code": "30-644",
+      "latitude": 50.0387,
+      "longitude": 19.9565
+    },
+    "opening_hours": {
+      "codziennie": "10:00 - 21:00"
+    },
+    "phone_number": "666555444"
+  },
+  {
+    "name": "Amrit Kebab - Grzegórzki",
+    "brand_id": 12,
+    "address": {
+      "city": "Kraków",
+      "street": "Grzegórzecka 20",
+      "postal_code": "31-532",
+      "latitude": 50.0567,
+      "longitude": 19.9543
+    },
+    "opening_hours": {
+      "codziennie": "11:00 - 00:00"
+    },
+    "phone_number": "555444333"
+  },
+  {
+    "name": "Kebab House - Prądnik",
+    "brand_id": 13,
+    "address": {
+      "city": "Kraków",
+      "street": "Dobrego Pasterza 100",
+      "postal_code": "31-416",
+      "latitude": 50.0890,
+      "longitude": 19.9765
+    },
+    "opening_hours": {
+      "pon-pt": "12:00 - 22:00",
+      "sob-nd": "12:00 - 23:00"
+    },
+    "phone_number": "444333222"
+  },
+  {
+    "name": "Alibaba Kebab - Czyżyny",
+    "brand_id": 14,
+    "address": {
+      "city": "Kraków",
+      "street": "Medweckiego 2",
+      "postal_code": "31-870",
+      "latitude": 50.0734,
+      "longitude": 20.0056
+    },
+    "opening_hours": {
+      "codziennie": "10:00 - 20:00"
+    },
+    "phone_number": "333222111"
+  },
+  {
+    "name": "Kebab Factory - Zabłocie",
+    "brand_id": 15,
+    "address": {
+      "city": "Kraków",
+      "street": "Lipowa 4",
+      "postal_code": "30-702",
+      "latitude": 50.0489,
+      "longitude": 19.9612
+    },
+    "opening_hours": {
+      "pon-pt": "11:00 - 19:00",
+      "sob": "12:00 - 20:00"
+    },
+    "phone_number": "222111000"
+  },
+  {
+    "name": "Złoty Róg - Salwator",
+    "brand_id": 16,
+    "address": {
+      "city": "Kraków",
+      "street": "Kościuszki 1",
+      "postal_code": "30-105",
+      "latitude": 50.0543,
+      "longitude": 19.9278
+    },
+    "opening_hours": {
+      "codziennie": "10:00 - 23:00"
+    },
+    "phone_number": "000111222"
+  },
+  {
+    "name": "Kebab u Prawdziwego Polaka - Bieżanów",
+    "brand_id": 17,
+    "address": {
+      "city": "Kraków",
+      "street": "Ćwiklińskiej 18",
+      "postal_code": "30-863",
+      "latitude": 50.0156,
+      "longitude": 20.0123
+    },
+    "opening_hours": {
+      "codziennie": "12:00 - 22:00"
+    },
+    "phone_number": "111000999"
+  },
+  {
+    "name": "Krakowski Kebab - Kleparz",
+    "brand_id": 18,
+    "address": {
+      "city": "Kraków",
+      "street": "Długa 40",
+      "postal_code": "31-146",
+      "latitude": 50.0701,
+      "longitude": 19.9398
+    },
+    "opening_hours": {
+      "codziennie": "09:00 - 20:00"
+    },
+    "phone_number": "222999888"
+  },
+  {
+    "name": "Smak Orientu - Łagiewniki",
+    "brand_id": 19,
+    "address": {
+      "city": "Kraków",
+      "street": "Zakopiańska 62",
+      "postal_code": "30-418",
+      "latitude": 50.0234,
+      "longitude": 19.9312
+    },
+    "opening_hours": {
+      "codziennie": "10:00 - 21:00"
+    },
+    "phone_number": "333888777"
+  },
+  {
+    "name": "Ostry Kebab - Azory",
+    "brand_id": 20,
+    "address": {
+      "city": "Kraków",
+      "street": "Różyckiego 5",
+      "postal_code": "31-324",
+      "latitude": 50.0845,
+      "longitude": 19.9256
+    },
+    "opening_hours": {
+      "codziennie": "11:00 - 22:00"
+    },
+    "phone_number": "444777666"
+  },
+  {
+    "name": "Mega Kebab - Mistrzejowice",
+    "brand_id": 21,
+    "address": {
+      "city": "Kraków",
+      "street": "Os. Oświecenia 30",
+      "postal_code": "31-636",
+      "latitude": 50.0912,
+      "longitude": 20.0012
+    },
+    "opening_hours": {
+      "pon-sob": "12:00 - 21:00"
+    },
+    "phone_number": "555666777"
+  },
+  {
+    "name": "Nocny Kebab - Miasteczko",
+    "brand_id": 22,
+    "address": {
+      "city": "Kraków",
+      "street": "Reymonta 17",
+      "postal_code": "30-059",
+      "latitude": 50.0654,
+      "longitude": 19.9145
+    },
+    "opening_hours": {
+      "codziennie": "18:00 - 05:00"
+    },
+    "phone_number": "666555444"
+  },
+  {
+    "name": "Express Kebab - Bronowice Małe",
+    "brand_id": 23,
+    "address": {
+      "city": "Kraków",
+      "street": "Balicka 10",
+      "postal_code": "30-149",
+      "latitude": 50.0789,
+      "longitude": 19.8923
+    },
+    "opening_hours": {
+      "codziennie": "10:00 - 23:00"
+    },
+    "phone_number": "777444333"
+  },
+  {
+    "name": "Kebab World - Dębniki",
+    "brand_id": 24,
+    "address": {
+      "city": "Kraków",
+      "street": "Monte Cassino 2",
+      "postal_code": "30-303",
+      "latitude": 50.0467,
+      "longitude": 19.9312
+    },
+    "opening_hours": {
+      "codziennie": "11:00 - 22:00"
+    },
+    "phone_number": "888333222"
+  },
+  {
+    "name": "Dara Kebab - Wola Justowska",
+    "brand_id": 25,
+    "address": {
+      "city": "Kraków",
+      "street": "Królowej Jadwigi 100",
+      "postal_code": "30-209",
+      "latitude": 50.0612,
+      "longitude": 19.8845
+    },
+    "opening_hours": {
+      "codziennie": "12:00 - 21:00"
+    },
+    "phone_number": "999222111"
+  }
+]
