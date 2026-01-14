@@ -1,11 +1,14 @@
 # endpoints for admin panel
+from typing import Annotated, Optional
 from fastapi import APIRouter, Depends, HTTPException, status
 from app.api.dependencies import oauth2_scheme, is_user_admin
 from app.services.user_service import get_user_by_id
 from uuid import UUID
 from app.models.Role_Model import Role, Roles
 from app.models.User_Model import User
+from app.models import KebabPoint, Brand, Address
 from app.schemas.brand import BrandCreate, BrandResponse
+from app.schemas.kebab_point import KebabPointResponse, KebabPointCreate
 from app.services import brand_service
 
 
@@ -56,7 +59,7 @@ async def grant_admin_privileges(user_id: UUID):
 async def create_brand_for_user(
     user_id: UUID,
     brand_data: BrandCreate
-):
+) -> Optional[Brand]:
     user = await get_user_by_id(user_id)
     if not user:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
@@ -66,3 +69,19 @@ async def create_brand_for_user(
          raise HTTPException(status_code=400, detail="User is not OWNER")
 
     return await brand_service.create_brand(brand_data, user)
+
+# KebabPointCreate przyjmuje w środku brand_id dlatego nie trzeba go podawać w API
+@router.post('/create-k-point/{brand_id}', response_model=KebabPointResponse)
+async def create_k_point(
+    k_point_data: Annotated[KebabPointCreate, ()]) -> Optional[KebabPoint]:
+    brand = await Brand.get_or_none(id=k_point_data.brand_id)
+    if not brand:
+        raise HTTPException(status_code=404, detail="Brand not found")
+    
+    new_address = await Address.create(**k_point_data.address.model_dump())
+    new_k_point_data = k_point_data.model_dump(exclude={"address"})
+    new_k_point = await KebabPoint.create(
+        **new_k_point_data,
+        address=new_address
+    )
+    return new_k_point

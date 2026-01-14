@@ -4,7 +4,9 @@ from app.models.KebabPoint_Model import KebabPoint
 from app.models.Address_Model import Address
 from app.models import User, Brand, Menu
 from app.api.dependencies import check_user_owns_kebab_point, get_current_user_obj
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, File, HTTPException, status
+
+from app.services import file_service
 
 async def create_k_point(data: KebabPointCreate, current_user: User) -> KebabPoint:
     # check if user is owner of 
@@ -83,4 +85,27 @@ async def get_k_point_menu(k_point_id: int) -> Menu:
     return menu
 
 # TODO: kebab_point photo add/update/delete
+async def update_photo(file: File, k_point_id: Annotated[int, Depends(check_user_owns_kebab_point)]) -> str:
+    current_k_point = await get_k_point_obj_by_id(k_point_id)
+    if not current_k_point:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="kebab point not found")
+    
+    new_photo_url = await file_service.save_k_point_photo(file)
 
+    if current_k_point.photo_url:
+        await file_service.delete_file(current_k_point.photo_url)
+    
+    current_k_point.photo_url = new_photo_url
+    await current_k_point.save()
+    return new_photo_url
+
+async def delete_logo(k_point_id: Annotated[int, ()]):
+    k_point = await get_k_point_obj_by_id(k_point_id)
+    if not k_point:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="kebab point doesn't exits")
+    if k_point.photo_url:
+        await file_service.delete_file(k_point.photo_url)
+        k_point.photo_url = None
+        await k_point.save()
+        return f"Deleted {k_point.name} photo"
+    return "No Kebab Point photo"

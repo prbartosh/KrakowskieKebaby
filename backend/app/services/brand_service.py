@@ -26,6 +26,9 @@ async def create_brand(brand_data: BrandCreate, owner: User) -> Brand:
     await brand.fetch_related('owners')
     return brand
 
+async def brand_exists(brand_id: int) -> bool:
+    return Brand.exists(id=brand_id)
+
 async def get_all_brands() -> list[Brand]:
     return await Brand.all().prefetch_related('owners')
 
@@ -70,6 +73,7 @@ async def update_logo(file: File, brand_id: int) -> str:
 
     current_brand.logo_url = new_logo_url
     await current_brand.save()
+    return new_logo_url
 
 async def delete_logo(brand_id: int):
     brand = await get_brand_obj_by_id(brand_id)
