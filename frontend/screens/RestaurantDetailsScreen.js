@@ -14,16 +14,24 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
-import { restaurantAPI } from '../services/api';
+import { restaurantAPI, reviewAPI } from '../services/api';
+import { DetailsSkeleton, SkeletonLoader } from '../components/SkeletonLoader';
+import EmptyState from '../components/EmptyState';
+import Toast from '../components/Toast';
+import { useToast } from '../hooks/useToast';
 
 const RestaurantDetailsScreen = ({ route }) => {
   const { item } = route.params;
   const { state } = useAuth();
   const { colors } = useTheme();
+  const { toast, showToast, hideToast, success, error: showError } = useToast();
 
   const [details, setDetails] = useState(item || null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [reviews, setReviews] = useState([]);
+  const [reviewsLoading, setReviewsLoading] = useState(true);
+  const [reviewsError, setReviewsError] = useState('');
 
   // Local-only state for the add-review modal
   const [modalVisible, setModalVisible] = useState(false);
@@ -38,15 +46,23 @@ const RestaurantDetailsScreen = ({ route }) => {
     setModalVisible(true);
   };
 
-  const submitReview = () => {
+  const submitReview = async () => {
     if (rating <= 0) {
-      Alert.alert('Uwaga', 'Wybierz ocenę (1-5 gwiazdek)');
+      showError('Wybierz ocenę (1-5 gwiazdek)');
       return;
     }
-    // Local-only: do not persist. Log and show confirmation.
-    console.log('Local review:', { rating, sizeToPrice, comment, kebab_point: details?.name });
-    Alert.alert('Dziękujemy!', 'Twoja opinia została utworzona (lokalnie).');
-    setModalVisible(false);
+    try {
+      if (!state?.userToken) {
+        showError('Zaloguj się, aby dodać opinię.');
+        return;
+      }
+      const created = await reviewAPI.create(item.id, rating, comment, state.userToken);
+      setReviews((prev) => [created, ...prev]);
+      success('Opinia została dodana!');
+      setModalVisible(false);
+    } catch (e) {
+      showError(e?.message || 'Nie udało się dodać opinii');
+    }
   };
 
   useEffect(() => {
@@ -56,7 +72,7 @@ const RestaurantDetailsScreen = ({ route }) => {
         return;
       }
       try {
-        const data = await restaurantAPI.getById(item.id);
+        const data = await restaurantAPI.getById(item.id, state?.userToken);
         setDetails(data || item);
       } catch (err) {
         setError(err?.message || 'Nie udało się pobrać szczegółów');
@@ -67,6 +83,26 @@ const RestaurantDetailsScreen = ({ route }) => {
     };
 
     fetchDetails();
+  }, [item?.id]);
+
+  // Fetch reviews for this restaurant
+  useEffect(() => {
+    const loadReviews = async () => {
+      if (!item?.id) {
+        setReviewsLoading(false);
+        return;
+      }
+      try {
+        const list = await reviewAPI.getByRestaurant(item.id);
+        setReviews(list || []);
+        setReviewsError('');
+      } catch (err) {
+        setReviewsError(err?.message || 'Nie udało się pobrać opinii');
+      } finally {
+        setReviewsLoading(false);
+      }
+    };
+    loadReviews();
   }, [item?.id]);
 
   const imageUri = details?.image || details?.photo_url || 'https://via.placeholder.com/800x400?text=Kebab';
@@ -81,6 +117,30 @@ const RestaurantDetailsScreen = ({ route }) => {
     : 'Adres nieznany';
   
   const menu = details?.menu || [];
+
+  if (loading) {
+    return (
+      <SafeAreaView style={[{ flex: 1, backgroundColor: colors.background }]}>
+        <ScrollView style={[styles.container, { backgroundColor: colors.background }]}>
+          <DetailsSkeleton />
+        </ScrollView>
+      </SafeAreaView>
+    );
+  }
+
+  if (error && !details) {
+    return (
+      <SafeAreaView style={[{ flex: 1, backgroundColor: colors.background }]}>
+        <EmptyState
+          icon="alert-circle-outline"
+          title="Wystąpił błąd"
+          message={error}
+          actionLabel="Spróbuj ponownie"
+          onAction={() => window.location.reload()}
+        />
+      </SafeAreaView>
+    );
+  }
 
   return (
     <SafeAreaView style={[{ flex: 1, backgroundColor: colors.background }]}>
@@ -157,6 +217,39 @@ const RestaurantDetailsScreen = ({ route }) => {
             ))
           )}
 
+          <View style={styles.divider} />
+          <Text style={[styles.sectionTitle, { color: colors.text }]}>Opinie</Text>
+          {reviewsLoading ? (
+            <View style={{ gap: 12, marginTop: 8 }}>
+              <SkeletonLoader width="100%" height={60} />
+              <SkeletonLoader width="100%" height={60} />
+            </View>
+          ) : reviewsError ? (
+            <View style={{ marginTop: 8, padding: 16, backgroundColor: colors.screenBackground, borderRadius: 12 }}>
+              <Text style={[styles.description, { color: colors.muted, textAlign: 'center' }]}>
+                {reviewsError}
+              </Text>
+            </View>
+          ) : reviews.length === 0 ? (
+            <View style={{ marginTop: 8, padding: 24, backgroundColor: colors.screenBackground, borderRadius: 12, alignItems: 'center' }}>
+              <Ionicons name="chatbubbles-outline" size={32} color={colors.muted} />
+              <Text style={[styles.description, { color: colors.muted, textAlign: 'center', marginTop: 8 }]}>
+                Brak opinii. Bądź pierwszy!
+              </Text>
+            </View>
+          ) : (
+            reviews.map((rev, idx) => (
+              <View key={idx} style={styles.menuItem}>
+                <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                  {[...Array(rev?.rating || 0)].map((_, i) => (
+                    <Ionicons key={i} name="star" size={16} color={colors.rating} />
+                  ))}
+                </View>
+                <Text style={[styles.menuName, { color: colors.text }]}>{rev?.text || ''}</Text>
+              </View>
+            ))
+          )}
+
           {/* Add Review button - visible only when logged in */}
           {state?.userToken ? (
             <TouchableOpacity style={[styles.addReviewButton, { backgroundColor: colors.screenBackground, borderColor: colors.cardText, borderWidth: 1 }]} onPress={openAddReview}>
@@ -211,6 +304,7 @@ const RestaurantDetailsScreen = ({ route }) => {
           </View>
         </Modal>
       </ScrollView>
+      <Toast {...toast} onDismiss={hideToast} />
     </SafeAreaView>
   );
 };

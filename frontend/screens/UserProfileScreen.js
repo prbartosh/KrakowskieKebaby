@@ -99,7 +99,7 @@ const UserProfileScreen = ({ navigation }) => {
 
             {/* Menu Options */}
             <View style={styles.menuWrapper}>
-                    <MenuItem icon="heart-outline" text="Ulubione Kebaby" onPress={() => navigation.navigate('HomeTabs', { screen: 'Profil' })} />
+                    <MenuItem icon="heart-outline" text="Ulubione Kebaby" onPress={() => navigation.navigate('Favorites')} />
                     <MenuItem icon="settings-outline" text="Ustawienia" onPress={() => navigation.navigate('Settings')} />
                     <MenuItem icon="notifications-outline" text="Powiadomienia" />
                     <MenuItem icon="log-out-outline" text="Wyloguj się" onPress={handleLogout} />

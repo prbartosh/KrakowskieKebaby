@@ -1,0 +1,112 @@
+import React, { useEffect, useState } from 'react';
+import { View, Text, StyleSheet, FlatList, RefreshControl } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { useTheme } from '../context/ThemeContext';
+import { useAuth } from '../context/AuthContext';
+import { useApi } from '../hooks/useApi';
+import { favoriteAPI } from '../services/api';
+import RestaurantCard from '../components/RestaurantCard';
+import { RestaurantCardSkeleton } from '../components/SkeletonLoader';
+import EmptyState from '../components/EmptyState';
+import Toast from '../components/Toast';
+import { useToast } from '../hooks/useToast';
+
+const FavoritesScreen = () => {
+  const { colors } = useTheme();
+  const { state } = useAuth();
+  const { toast, showToast, hideToast } = useToast();
+  const [refreshing, setRefreshing] = useState(false);
+
+  // Use the custom hook for API calls
+  const { data, loading, error, refetch } = useApi(
+    () => {
+      if (!state?.userToken) {
+        return Promise.reject(new Error('Zaloguj się, aby zobaczyć ulubione'));
+      }
+      return favoriteAPI.getAll(state.userToken);
+    },
+    [state?.userToken]
+  );
+
+  const onRefresh = async () => {
+    setRefreshing(true);
+    await refetch();
+    setRefreshing(false);
+  };
+
+  return (
+    <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}> 
+      <View style={[styles.headerContainer, { backgroundColor: colors.card, borderBottomColor: colors.border }] }>
+        <Text style={[styles.headerTitle, { color: colors.text }]}>Ulubione</Text>
+      </View>
+
+      {loading ? (
+        <View style={styles.listContent}>
+          <RestaurantCardSkeleton />
+          <RestaurantCardSkeleton />
+          <RestaurantCardSkeleton />
+        </View>
+      ) : error ? (
+        <EmptyState
+          icon={!state?.userToken ? "log-in-outline" : "alert-circle-outline"}
+          title={!state?.userToken ? "Wymagane logowanie" : "Wystąpił błąd"}
+          message={error}
+          actionLabel={!state?.userToken ? null : "Spróbuj ponownie"}
+          onAction={!state?.userToken ? null : loadData}
+        />
+      ) : (
+        <FlatList
+          data={data}
+          keyExtractor={(item) => String(item.id)}
+          renderItem={({ item }) => (
+            <RestaurantCard item={{...item, is_favorite: true}} onFavoriteToggle={(msg, type) => {
+              showToast(msg, type);
+              refetch();
+            }} />
+          )}
+          contentContainerStyle={styles.listContent}
+          refreshControl={
+            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[colors.primary]} />
+          }
+          ListEmptyComponent={
+            <EmptyState
+              icon="heart-outline"
+              title="Brak ulubionych"
+              message="Dodaj lokale do ulubionych klikając ikonę serca"
+            />
+          }
+        />
+      )}
+      <Toast {...toast} onDismiss={hideToast} />
+    </SafeAreaView>
+  );
+};
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+  },
+  headerContainer: {
+    paddingHorizontal: 24,
+    paddingVertical: 20,
+    borderBottomWidth: 1,
+  },
+  headerTitle: {
+    fontSize: 28,
+    fontWeight: '700',
+    letterSpacing: -0.5,
+  },
+  listContent: {
+    padding: 16,
+    gap: 12,
+  },
+  listContainer: {
+    minHeight: 300,
+    justifyContent: 'center',
+  },
+  errorContainer: {
+    flex: 1,
+  },
+});
+
+export default FavoritesScreen;
