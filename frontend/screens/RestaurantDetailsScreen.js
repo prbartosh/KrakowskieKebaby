@@ -15,11 +15,16 @@ import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { restaurantAPI, reviewAPI } from '../services/api';
+import { DetailsSkeleton, SkeletonLoader } from '../components/SkeletonLoader';
+import EmptyState from '../components/EmptyState';
+import Toast from '../components/Toast';
+import { useToast } from '../hooks/useToast';
 
 const RestaurantDetailsScreen = ({ route }) => {
   const { item } = route.params;
   const { state } = useAuth();
   const { colors } = useTheme();
+  const { toast, showToast, hideToast, success, error: showError } = useToast();
 
   const [details, setDetails] = useState(item || null);
   const [loading, setLoading] = useState(true);
@@ -43,20 +48,20 @@ const RestaurantDetailsScreen = ({ route }) => {
 
   const submitReview = async () => {
     if (rating <= 0) {
-      Alert.alert('Uwaga', 'Wybierz ocenę (1-5 gwiazdek)');
+      showError('Wybierz ocenę (1-5 gwiazdek)');
       return;
     }
     try {
       if (!state?.userToken) {
-        Alert.alert('Wymagane logowanie', 'Zaloguj się, aby dodać opinię.');
+        showError('Zaloguj się, aby dodać opinię.');
         return;
       }
       const created = await reviewAPI.create(item.id, rating, comment, state.userToken);
       setReviews((prev) => [created, ...prev]);
-      Alert.alert('Dziękujemy!', 'Twoja opinia została dodana.');
+      success('Opinia została dodana!');
       setModalVisible(false);
     } catch (e) {
-      Alert.alert('Błąd', e?.message || 'Nie udało się dodać opinii');
+      showError(e?.message || 'Nie udało się dodać opinii');
     }
   };
 
@@ -112,6 +117,30 @@ const RestaurantDetailsScreen = ({ route }) => {
     : 'Adres nieznany';
   
   const menu = details?.menu || [];
+
+  if (loading) {
+    return (
+      <SafeAreaView style={[{ flex: 1, backgroundColor: colors.background }]}>
+        <ScrollView style={[styles.container, { backgroundColor: colors.background }]}>
+          <DetailsSkeleton />
+        </ScrollView>
+      </SafeAreaView>
+    );
+  }
+
+  if (error && !details) {
+    return (
+      <SafeAreaView style={[{ flex: 1, backgroundColor: colors.background }]}>
+        <EmptyState
+          icon="alert-circle-outline"
+          title="Wystąpił błąd"
+          message={error}
+          actionLabel="Spróbuj ponownie"
+          onAction={() => window.location.reload()}
+        />
+      </SafeAreaView>
+    );
+  }
 
   return (
     <SafeAreaView style={[{ flex: 1, backgroundColor: colors.background }]}>
@@ -191,11 +220,23 @@ const RestaurantDetailsScreen = ({ route }) => {
           <View style={styles.divider} />
           <Text style={[styles.sectionTitle, { color: colors.text }]}>Opinie</Text>
           {reviewsLoading ? (
-            <Text style={[styles.description, { color: colors.muted }]}>Ładowanie opinii...</Text>
+            <View style={{ gap: 12, marginTop: 8 }}>
+              <SkeletonLoader width="100%" height={60} />
+              <SkeletonLoader width="100%" height={60} />
+            </View>
           ) : reviewsError ? (
-            <Text style={[styles.description, { color: colors.muted }]}>Nie udało się pobrać opinii</Text>
+            <View style={{ marginTop: 8, padding: 16, backgroundColor: colors.screenBackground, borderRadius: 12 }}>
+              <Text style={[styles.description, { color: colors.muted, textAlign: 'center' }]}>
+                {reviewsError}
+              </Text>
+            </View>
           ) : reviews.length === 0 ? (
-            <Text style={[styles.description, { color: colors.muted }]}>Brak opinii. Bądź pierwszy!</Text>
+            <View style={{ marginTop: 8, padding: 24, backgroundColor: colors.screenBackground, borderRadius: 12, alignItems: 'center' }}>
+              <Ionicons name="chatbubbles-outline" size={32} color={colors.muted} />
+              <Text style={[styles.description, { color: colors.muted, textAlign: 'center', marginTop: 8 }]}>
+                Brak opinii. Bądź pierwszy!
+              </Text>
+            </View>
           ) : (
             reviews.map((rev, idx) => (
               <View key={idx} style={styles.menuItem}>
@@ -263,6 +304,7 @@ const RestaurantDetailsScreen = ({ route }) => {
           </View>
         </Modal>
       </ScrollView>
+      <Toast {...toast} onDismiss={hideToast} />
     </SafeAreaView>
   );
 };

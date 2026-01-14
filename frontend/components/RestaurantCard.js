@@ -1,13 +1,13 @@
 import React, { useState } from 'react';
 import { View, Text, Image, StyleSheet, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { useNavigation } from '@react-navigation/native'; // Import hook
+import { useNavigation } from '@react-navigation/native';
 import { useTheme } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
 import { favoriteAPI } from '../services/api';
 
-const RestaurantCard = ({ item }) => {
-  const navigation = useNavigation(); // Access navigation
+const RestaurantCard = ({ item, onFavoriteToggle }) => {
+  const navigation = useNavigation();
   const { colors } = useTheme();
   const { state } = useAuth();
 
@@ -22,15 +22,18 @@ const RestaurantCard = ({ item }) => {
       return;
     }
     try {
+      const prevState = isFavorite;
       setIsFavorite(prev => !prev);
       if (!isFavorite) {
         await favoriteAPI.add(item.id, state.userToken);
+        if (onFavoriteToggle) onFavoriteToggle('Dodano do ulubionych', 'success');
       } else {
         await favoriteAPI.remove(item.id, state.userToken);
+        if (onFavoriteToggle) onFavoriteToggle('Usunięto z ulubionych', 'info');
       }
     } catch (e) {
-      // revert on error
       setIsFavorite(prev => !prev);
+      if (onFavoriteToggle) onFavoriteToggle(e?.message || 'Wystąpił błąd', 'error');
     }
   };
 

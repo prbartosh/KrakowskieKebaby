@@ -1,7 +1,11 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { View, Text, StyleSheet, FlatList, ActivityIndicator, RefreshControl, TextInput, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, FlatList, RefreshControl, TextInput, TouchableOpacity } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import RestaurantCard from '../components/RestaurantCard'; // Import component
+import RestaurantCard from '../components/RestaurantCard';
+import { RestaurantCardSkeleton } from '../components/SkeletonLoader';
+import EmptyState from '../components/EmptyState';
+import Toast from '../components/Toast';
+import { useToast } from '../hooks/useToast';
 import { useTheme } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
 import { restaurantAPI } from '../services/api';
@@ -9,6 +13,7 @@ import { restaurantAPI } from '../services/api';
 const MainScreen = () => {
     const { colors } = useTheme();
     const { state } = useAuth();
+    const { toast, showToast, hideToast } = useToast();
     const [data, setData] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
@@ -101,29 +106,46 @@ const MainScreen = () => {
             </View>
 
             {loading ? (
-                <View style={styles.centered}> 
-                    <ActivityIndicator size="large" color={colors.primary} />
+                <View style={styles.listContent}>
+                    <RestaurantCardSkeleton />
+                    <RestaurantCardSkeleton />
+                    <RestaurantCardSkeleton />
+                    <RestaurantCardSkeleton />
+                    <RestaurantCardSkeleton />
                 </View>
             ) : error ? (
-                <View style={styles.centered}>
-                    <Text style={[styles.errorText, { color: colors.text }]}>{error}</Text>
+                <View style={styles.errorContainer}>
+                    <EmptyState
+                        icon="alert-circle-outline"
+                        title="Wystąpił błąd"
+                        message={error}
+                        actionLabel="Spróbuj ponownie"
+                        onAction={loadData}
+                    />
                 </View>
             ) : (
                 <FlatList
                     data={filteredData}
                     keyExtractor={(item) => String(item.id)}
-                    renderItem={({ item }) => <RestaurantCard item={item} />}
+                    renderItem={({ item }) => (
+                        <RestaurantCard item={item} onFavoriteToggle={showToast} />
+                    )}
                     contentContainerStyle={styles.listContent}
                     refreshControl={
                         <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[colors.primary]} />
                     }
                     ListEmptyComponent={
-                        <View style={styles.centered}>
-                            <Text style={[styles.emptyText, { color: colors.muted }]}>Brak lokali do wyświetlenia</Text>
+                        <View style={styles.listContainer}>
+                            <EmptyState
+                                icon="search-outline"
+                                title="Nie znaleziono lokali"
+                                message="Spróbuj zmienić filtry lub wyszukaj inną nazwę"
+                            />
                         </View>
                     }
                 />
             )}
+            <Toast {...toast} onDismiss={hideToast} />
         </SafeAreaView>
     );
 };
@@ -207,16 +229,12 @@ const styles = StyleSheet.create({
         justifyContent: 'center',
         padding: 24,
     },
-    errorText: {
-        fontSize: 16,
-        textAlign: 'center',
-        fontWeight: '500',
-        lineHeight: 24,
+    listContainer: {
+        minHeight: 300,
+        justifyContent: 'center',
     },
-    emptyText: {
-        fontSize: 16,
-        textAlign: 'center',
-        fontWeight: '500',
+    errorContainer: {
+        flex: 1,
     },
 });
 

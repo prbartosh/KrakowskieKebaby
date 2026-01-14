@@ -1,24 +1,26 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import { View, Text, StyleSheet, FlatList, TextInput, TouchableOpacity, ActivityIndicator, RefreshControl } from 'react-native';
+import { View, Text, StyleSheet, FlatList, TextInput, TouchableOpacity, RefreshControl } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import RestaurantCard from '../components/RestaurantCard';
+import { RestaurantCardSkeleton } from '../components/SkeletonLoader';
+import EmptyState from '../components/EmptyState';
+import Toast from '../components/Toast';
+import { useToast } from '../hooks/useToast';
 import { useTheme } from '../context/ThemeContext';
 import { restaurantAPI } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 
 const LeaderboardScreen = () => {
-    // Backend data state
     const [data, setData] = useState([]);
     const [loading, setLoading] = useState(true);
     const [refreshing, setRefreshing] = useState(false);
     const [error, setError] = useState('');
-
-    // Local UI state for filters
-    const [minRating, setMinRating] = useState(0); // 0 = all, else 3,4 etc.
+    const [minRating, setMinRating] = useState(0);
     const [menuQuery, setMenuQuery] = useState('');
     const [sortDescending, setSortDescending] = useState(true);
     const { colors } = useTheme();
     const { state } = useAuth();
+    const { toast, showToast, hideToast } = useToast();
 
     const fetchData = async () => {
         try {
@@ -65,17 +67,21 @@ const LeaderboardScreen = () => {
     return (
         <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}> 
             {loading ? (
-                <View style={styles.centerContainer}>
-                    <ActivityIndicator size="large" color={colors.text} />
-                    <Text style={[styles.loadingText, { color: colors.muted }]}>Ładowanie kebabów...</Text>
+                <View style={styles.listContent}>
+                    <RestaurantCardSkeleton />
+                    <RestaurantCardSkeleton />
+                    <RestaurantCardSkeleton />
+                    <RestaurantCardSkeleton />
+                    <RestaurantCardSkeleton />
                 </View>
             ) : error ? (
-                <View style={styles.centerContainer}>
-                    <Text style={[styles.errorText, { color: colors.text }]}>❌ {error}</Text>
-                    <TouchableOpacity style={[styles.retryButton, { backgroundColor: colors.selected }]} onPress={handleRefresh}>
-                        <Text style={{ color: colors.cardText }}>Spróbuj ponownie</Text>
-                    </TouchableOpacity>
-                </View>
+                <EmptyState
+                    icon="alert-circle-outline"
+                    title="Wystąpił błąd"
+                    message={error}
+                    actionLabel="Spróbuj ponownie"
+                    onAction={handleRefresh}
+                />
             ) : (
                 <>
                     <View style={[styles.headerContainer, { backgroundColor: colors.card }] }>
@@ -133,7 +139,7 @@ const LeaderboardScreen = () => {
                         renderItem={({ item, index }) => (
                             <View>
                                 <Text style={[styles.rankNumber, { color: colors.text }]}>#{index + 1}</Text>
-                                <RestaurantCard item={item} />
+                                <RestaurantCard item={item} onFavoriteToggle={showToast} />
                             </View>
                         )}
                         ListEmptyComponent={() => (
@@ -153,6 +159,7 @@ const LeaderboardScreen = () => {
                     />
                 </>
             )}
+            <Toast {...toast} onDismiss={hideToast} />
         </SafeAreaView>
     );
 };
@@ -160,34 +167,6 @@ const LeaderboardScreen = () => {
 const styles = StyleSheet.create({
     container: {
         flex: 1,
-    },
-    centerContainer: {
-        flex: 1,
-        justifyContent: 'center',
-        alignItems: 'center',
-        paddingHorizontal: 20,
-    },
-    loadingText: {
-        marginTop: 14,
-        fontSize: 15,
-        fontWeight: '500',
-    },
-    errorText: {
-        marginBottom: 20,
-        fontSize: 15,
-        fontWeight: '500',
-        textAlign: 'center',
-        lineHeight: 22,
-    },
-    retryButton: {
-        paddingVertical: 12,
-        paddingHorizontal: 24,
-        borderRadius: 12,
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 3 },
-        shadowOpacity: 0.15,
-        shadowRadius: 6,
-        elevation: 3,
     },
     headerContainer: {
         paddingHorizontal: 24,
