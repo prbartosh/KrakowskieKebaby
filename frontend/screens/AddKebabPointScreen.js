@@ -17,10 +17,49 @@ const AddKebabPointScreen = ({ route, navigation }) => {
     const [postalCode, setPostalCode] = useState('');
     
     const [loading, setLoading] = useState(false);
+    const [errors, setErrors] = useState({});
+    const [formError, setFormError] = useState('');
+
+    const validate = () => {
+        let valid = true;
+        let newErrors = {};
+        setFormError('');
+
+        // Required fields
+        if (!name.trim()) { newErrors.name = true; valid = false; }
+        if (!city.trim()) { newErrors.city = true; valid = false; }
+        if (!street.trim()) { newErrors.street = true; valid = false; }
+        
+        // Phone validation (exactly 9 digits)
+        const phoneDigits = phone.replace(/\D/g, ''); // Remove non-digits
+        if (!phoneDigits) {
+             newErrors.phone = true; valid = false; 
+        } else if (phoneDigits.length !== 9) {
+             newErrors.phone = true; 
+             setFormError('Numer telefonu musi składać się z 9 cyfr.');
+             valid = false;
+        }
+
+        // Postal code validation (XX-XXX)
+        const postalRegex = /^[0-9]{2}-[0-9]{3}$/;
+        if (!postalCode.trim()) {
+            newErrors.postalCode = true; valid = false;
+        } else if (!postalRegex.test(postalCode)) {
+            newErrors.postalCode = true;
+            setFormError(prev => prev ? prev + '\nKod pocztowy musi być w formacie XX-XXX.' : 'Kod pocztowy musi być w formacie XX-XXX.');
+            valid = false;
+        }
+
+        if (!valid && !formError && !newErrors.phone && !newErrors.postalCode) {
+            setFormError('Proszę wypełnić wszystkie wymagane pola.');
+        }
+
+        setErrors(newErrors);
+        return valid;
+    };
 
     const handleAddPoint = async () => {
-        if (!name.trim() || !street.trim() || !city.trim()) {
-            Alert.alert("Błąd", "Wypełnij wymagane pola (Nazwa, Miasto, Ulica).");
+        if (!validate()) {
             return;
         }
 
@@ -29,29 +68,28 @@ const AddKebabPointScreen = ({ route, navigation }) => {
             const payload = {
                 name: name,
                 brand_id: brandId,
-                phone_number: phone || null,
+                phone_number: phone,
                 address: {
                     city: city,
                     street: street,
-                    postal_code: postalCode || "00-000", // Fallback if backend requires it strictly
+                    postal_code: postalCode,
                     latitude: 0.0,
                     longitude: 0.0
                 },
-                opening_hours: null // TODO: Add complex hour picker later
+                opening_hours: null
             };
 
             const response = await restaurantAPI.create(payload, state.userToken);
             console.log("Kebab Point created:", response);
             
-            // TODO: If photo selected, upload it here using restaurantAPI.uploadLogo(response.id, ...)
+            // Call the callback from previous screen to show success message
+            if (route.params?.onGoBack) {
+                route.params.onGoBack(`Lokal "${name}" został dodany pomyślnie!`);
+            }
+            
+            // Go back to the previous screen (OwnerPanel) directly
+            navigation.goBack();
 
-            Alert.alert(
-                "Sukces", 
-                `Lokal "${name}" został dodany do marki ${brandName}!`,
-                [
-                    { text: "OK", onPress: () => navigation.goBack() }
-                ]
-            );
         } catch (error) {
             console.error("Failed to add kebab point:", error);
             Alert.alert("Błąd", "Nie udało się dodać lokalu: " + error.message);
@@ -67,6 +105,14 @@ const AddKebabPointScreen = ({ route, navigation }) => {
                     Dodajesz lokal do: <Text style={{fontWeight: 'bold', color: colors.primary}}>{brandName}</Text>
                 </Text>
 
+                {/* Error Message Banner */}
+                {formError ? (
+                    <View style={styles.errorBanner}>
+                        <Ionicons name="alert-circle" size={20} color="#fff" />
+                        <Text style={styles.errorText}>{formError}</Text>
+                    </View>
+                ) : null}
+
                 <View style={[styles.card, { backgroundColor: colors.card }]}>
                     
                     {/* Basic Info */}
@@ -74,21 +120,28 @@ const AddKebabPointScreen = ({ route, navigation }) => {
                     
                     <Text style={[styles.label, { color: colors.text }]}>Nazwa Lokalu *</Text>
                     <TextInput
-                        style={[styles.input, { borderColor: colors.muted, color: colors.text }]}
+                        style={[
+                            styles.input, 
+                            { borderColor: errors.name ? '#d32f2f' : colors.muted, color: colors.text }
+                        ]}
                         placeholder="np. Dworzec Główny"
                         placeholderTextColor={colors.muted}
                         value={name}
                         onChangeText={setName}
                     />
 
-                    <Text style={[styles.label, { color: colors.text }]}>Telefon</Text>
+                    <Text style={[styles.label, { color: colors.text }]}>Telefon *</Text>
                     <TextInput
-                        style={[styles.input, { borderColor: colors.muted, color: colors.text }]}
-                        placeholder="np. 123 456 789"
+                        style={[
+                            styles.input, 
+                            { borderColor: errors.phone ? '#d32f2f' : colors.muted, color: colors.text }
+                        ]}
+                        placeholder="np. 123456789"
                         placeholderTextColor={colors.muted}
                         value={phone}
                         onChangeText={setPhone}
                         keyboardType="phone-pad"
+                        maxLength={9}
                     />
 
                     {/* Address Info */}
@@ -96,23 +149,32 @@ const AddKebabPointScreen = ({ route, navigation }) => {
 
                     <Text style={[styles.label, { color: colors.text }]}>Miasto *</Text>
                     <TextInput
-                        style={[styles.input, { borderColor: colors.muted, color: colors.text }]}
+                        style={[
+                            styles.input, 
+                            { borderColor: errors.city ? '#d32f2f' : colors.muted, color: colors.text }
+                        ]}
                         value={city}
                         onChangeText={setCity}
                     />
 
                     <Text style={[styles.label, { color: colors.text }]}>Ulica i numer *</Text>
                     <TextInput
-                        style={[styles.input, { borderColor: colors.muted, color: colors.text }]}
+                        style={[
+                            styles.input, 
+                            { borderColor: errors.street ? '#d32f2f' : colors.muted, color: colors.text }
+                        ]}
                         placeholder="np. Pawia 5"
                         placeholderTextColor={colors.muted}
                         value={street}
                         onChangeText={setStreet}
                     />
 
-                    <Text style={[styles.label, { color: colors.text }]}>Kod pocztowy</Text>
+                    <Text style={[styles.label, { color: colors.text }]}>Kod pocztowy (XX-XXX) *</Text>
                     <TextInput
-                        style={[styles.input, { borderColor: colors.muted, color: colors.text }]}
+                        style={[
+                            styles.input, 
+                            { borderColor: errors.postalCode ? '#d32f2f' : colors.muted, color: colors.text }
+                        ]}
                         placeholder="np. 31-154"
                         placeholderTextColor={colors.muted}
                         value={postalCode}
@@ -194,6 +256,20 @@ const styles = StyleSheet.create({
         color: '#fff',
         fontSize: 18,
         fontWeight: 'bold',
+    },
+    errorBanner: {
+        backgroundColor: '#d32f2f',
+        padding: 10,
+        borderRadius: 8,
+        marginBottom: 15,
+        flexDirection: 'row',
+        alignItems: 'center',
+    },
+    errorText: {
+        color: '#fff',
+        marginLeft: 10,
+        flex: 1,
+        fontSize: 14,
     },
 });
 
