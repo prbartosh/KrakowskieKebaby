@@ -35,6 +35,13 @@ async def get_brand_products(brand_id: int = Depends(check_user_owns_brand)):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Brand not found")
     return await brand.products
 
+@router.get('/{brand_id}/kebab_points')
+async def get_brand_kebab_points(brand_id: int = Depends(check_user_owns_brand)):
+    brand = await brand_service.get_brand_obj_by_id(brand_id)
+    if not brand:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Brand not found")
+    return await brand.kebab_points
+
 # for owners/admins
 
 @router.get('/me/list', dependencies=[Depends(is_user_owner)])
