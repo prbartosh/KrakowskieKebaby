@@ -3,6 +3,7 @@ import { View, Text, StyleSheet, FlatList, RefreshControl } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTheme } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
+import { useApi } from '../hooks/useApi';
 import { favoriteAPI } from '../services/api';
 import RestaurantCard from '../components/RestaurantCard';
 import { RestaurantCardSkeleton } from '../components/SkeletonLoader';
@@ -14,36 +15,23 @@ const FavoritesScreen = () => {
   const { colors } = useTheme();
   const { state } = useAuth();
   const { toast, showToast, hideToast } = useToast();
-  const [data, setData] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
   const [refreshing, setRefreshing] = useState(false);
 
-  const loadData = async () => {
-    setError('');
-    try {
+  // Use the custom hook for API calls
+  const { data, loading, error, refetch } = useApi(
+    () => {
       if (!state?.userToken) {
-        setError('Zaloguj się, aby zobaczyć ulubione');
-        setData([]);
-      } else {
-        const favorites = await favoriteAPI.getAll(state.userToken);
-        setData(favorites || []);
+        return Promise.reject(new Error('Zaloguj się, aby zobaczyć ulubione'));
       }
-    } catch (err) {
-      setError(err?.message || 'Nie udało się pobrać ulubionych');
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-    }
-  };
+      return favoriteAPI.getAll(state.userToken);
+    },
+    [state?.userToken]
+  );
 
-  useEffect(() => {
-    loadData();
-  }, [state?.userToken]);
-
-  const onRefresh = () => {
+  const onRefresh = async () => {
     setRefreshing(true);
-    loadData();
+    await refetch();
+    setRefreshing(false);
   };
 
   return (
@@ -73,7 +61,7 @@ const FavoritesScreen = () => {
           renderItem={({ item }) => (
             <RestaurantCard item={{...item, is_favorite: true}} onFavoriteToggle={(msg, type) => {
               showToast(msg, type);
-              loadData();
+              refetch();
             }} />
           )}
           contentContainerStyle={styles.listContent}

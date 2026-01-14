@@ -6,47 +6,35 @@ import { RestaurantCardSkeleton } from '../components/SkeletonLoader';
 import EmptyState from '../components/EmptyState';
 import Toast from '../components/Toast';
 import { useToast } from '../hooks/useToast';
+import { useApi } from '../hooks/useApi';
 import { useTheme } from '../context/ThemeContext';
 import { restaurantAPI } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 
 const LeaderboardScreen = () => {
-    const [data, setData] = useState([]);
-    const [loading, setLoading] = useState(true);
-    const [refreshing, setRefreshing] = useState(false);
-    const [error, setError] = useState('');
     const [minRating, setMinRating] = useState(0);
     const [menuQuery, setMenuQuery] = useState('');
     const [sortDescending, setSortDescending] = useState(true);
+    const [refreshing, setRefreshing] = useState(false);
     const { colors } = useTheme();
     const { state } = useAuth();
     const { toast, showToast, hideToast } = useToast();
 
-    const fetchData = async () => {
-        try {
-            const points = await restaurantAPI.getAll(state?.userToken);
-            setData(points || []);
-            setError('');
-        } catch (err) {
-            setError(err?.message || 'Nie udało się pobrać danych');
-        } finally {
-            setLoading(false);
-            setRefreshing(false);
-        }
-    };
+    // Use the custom hook for API calls
+    const { data, loading, error, refetch } = useApi(
+      () => restaurantAPI.getAll(state?.userToken),
+      [state?.userToken]
+    );
 
-    useEffect(() => {
-        fetchData();
-    }, []);
-
-    const handleRefresh = () => {
+    const handleRefresh = async () => {
         setRefreshing(true);
-        fetchData();
+        await refetch();
+        setRefreshing(false);
     };
 
     // Derived data: apply filter by rating and by menu item name, then sort
     const filteredData = useMemo(() => {
-        let filtered = [...data];
+        let filtered = [...(data || [])];
         if (minRating > 0) {
             filtered = filtered.filter(d => (d.rating ?? 0) >= minRating);
         }

@@ -6,6 +6,7 @@ import { RestaurantCardSkeleton } from '../components/SkeletonLoader';
 import EmptyState from '../components/EmptyState';
 import Toast from '../components/Toast';
 import { useToast } from '../hooks/useToast';
+import { useApi } from '../hooks/useApi';
 import { useTheme } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
 import { restaurantAPI } from '../services/api';
@@ -14,39 +15,26 @@ const MainScreen = () => {
     const { colors } = useTheme();
     const { state } = useAuth();
     const { toast, showToast, hideToast } = useToast();
-    const [data, setData] = useState([]);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState('');
     const [refreshing, setRefreshing] = useState(false);
     const [query, setQuery] = useState('');
     const [minRating, setMinRating] = useState(0);
     const [sortDescending, setSortDescending] = useState(true);
 
-    const loadData = async () => {
-        setError('');
-        try {
-            const points = await restaurantAPI.getAll(state?.userToken);
-            setData(points || []);
-        } catch (err) {
-            setError(err?.message || 'Nie udało się pobrać lokali');
-        } finally {
-            setLoading(false);
-            setRefreshing(false);
-        }
-    };
+    // Use the custom hook for API calls
+    const { data, loading, error, refetch } = useApi(
+      () => restaurantAPI.getAll(state?.userToken),
+      [state?.userToken]
+    );
 
-    useEffect(() => {
-        loadData();
-    }, []);
-
-    const onRefresh = () => {
+    const onRefresh = async () => {
         setRefreshing(true);
-        loadData();
+        await refetch();
+        setRefreshing(false);
     };
 
     // Derived filtered data
     const filteredData = useMemo(() => {
-        let items = [...data];
+        let items = [...(data || [])];
         if (query.trim()) {
             const q = query.trim().toLowerCase();
             items = items.filter(d => (d.name || '').toLowerCase().includes(q));
@@ -120,7 +108,7 @@ const MainScreen = () => {
                         title="Wystąpił błąd"
                         message={error}
                         actionLabel="Spróbuj ponownie"
-                        onAction={loadData}
+                        onAction={refetch}
                     />
                 </View>
             ) : (

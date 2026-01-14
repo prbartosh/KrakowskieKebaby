@@ -17,6 +17,7 @@ import FavoritesScreen from './screens/FavoritesScreen';
 
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { ThemeProvider } from './context/ThemeContext';
+import ErrorBoundary from './components/ErrorBoundary';
 import SettingsScreen from './screens/SettingsScreen';
 import OwnerPanel from './screens/OwnerPanel';
 import AddBrandScreen from './screens/AddBrandScreen';
@@ -155,9 +156,9 @@ export default function App() {
 function AppContent() {
   const { colors, theme } = useTheme();
   return (
-    <>
+    <ErrorBoundary>
       <StatusBar backgroundColor={colors.background} barStyle={theme === 'dark' ? 'light-content' : 'dark-content'} />
       <RootNavigator />
-    </>
+    </ErrorBoundary>
   );
 }
