@@ -263,6 +263,48 @@ export const restaurantAPI = {
 
     return handleResponse(response);
   },
+
+  // Create a new kebab point
+  create: async (data, token) => {
+    const response = await fetch(`${BASE_URL}/kebab_points/`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...buildAuthHeaders(token),
+      },
+      body: JSON.stringify(data),
+    });
+
+    return handleResponse(response);
+  },
+
+  // Upload logo for a kebab point
+  uploadLogo: async (kebabPointId, file, token) => {
+    const formData = new FormData();
+    if (file.uri) {
+        formData.append('file', {
+            uri: file.uri,
+            name: file.fileName || 'photo.jpg',
+            type: file.mimeType || 'image/jpeg',
+        });
+    } else {
+        formData.append('file', file);
+    }
+
+    const response = await fetch(`${BASE_URL}/kebab_points/${kebabPointId}/logo`, {
+      method: 'PATCH',
+      headers: {
+        ...buildAuthHeaders(token),
+      },
+      body: formData,
+    });
+    
+    if (!response.ok) {
+         const text = await response.text();
+         throw new Error(text || `Request failed (${response.status})`);
+    }
+    return await response.text();
+  },
 };
 
 // Review Endpoints

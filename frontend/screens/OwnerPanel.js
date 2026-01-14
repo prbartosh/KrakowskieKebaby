@@ -89,9 +89,15 @@ const BrandItem = ({ item, navigation, token, colors }) => {
                         ))
                     )}
                     
-                    {/* Add Point Button (Placeholder for future) */}
-                    <TouchableOpacity style={styles.addPointButton}>
-                         <Text style={{ color: colors.primary, fontSize: 12 }}>+ Dodaj Lokal (Wkrótce)</Text>
+                    {/* Add Point Button */}
+                    <TouchableOpacity 
+                        style={styles.addPointButton}
+                        onPress={() => navigation.navigate('AddKebabPoint', { 
+                            brandId: item.id, 
+                            brandName: item.name 
+                        })}
+                    >
+                         <Text style={{ color: colors.primary, fontSize: 14, fontWeight: 'bold' }}>+ Dodaj Lokal</Text>
                     </TouchableOpacity>
                 </View>
             )}
