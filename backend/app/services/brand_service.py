@@ -73,6 +73,7 @@ async def update_logo(file: File, brand_id: int) -> str:
 
     current_brand.logo_url = new_logo_url
     await current_brand.save()
+    return new_logo_url
 
 async def delete_logo(brand_id: int):
     brand = await get_brand_obj_by_id(brand_id)

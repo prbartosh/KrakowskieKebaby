@@ -91,8 +91,8 @@ async def upload_logo(
     file: UploadFile = File(...),
     brand_id: int = Depends(check_user_owns_brand)
 ):
-    await brand_service.update_logo(file, brand_id)
-    return "Logo updated"
+    return await brand_service.update_logo(file, brand_id)
+    
 
 @router.delete("/logo/delete", response_model=str)
 async def delete_logo(

@@ -8,11 +8,13 @@ from fastapi import UploadFile, HTTPException, status
 UPLOAD_ROOT = Path("storage")
 AVATAR_DIR = UPLOAD_ROOT / "profile"
 PRODUCT_DIR = UPLOAD_ROOT / "products"
-BRAND_LOGO = UPLOAD_ROOT / "brand_logo"
+BRAND_DIR = UPLOAD_ROOT / "brand_logo"
+K_POINT_DIR = UPLOAD_ROOT / "k_point_photo"
 
 AVATAR_DIR.mkdir(parents=True, exist_ok=True)
 PRODUCT_DIR.mkdir(parents=True, exist_ok=True)
-BRAND_LOGO.mkdir(parents=True, exist_ok=True)
+BRAND_DIR.mkdir(parents=True, exist_ok=True)
+K_POINT_DIR.mkdir(parents=True, exist_ok=True)
 
 ALLOWED_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp"}
 
@@ -43,7 +45,7 @@ async def save_avatar(file: UploadFile) -> str:
 async def save_brand_logo(file: UploadFile) -> str:
     file_ext = validate_image(file)
     new_filename = f"{uuid4()}{file_ext}"
-    file_path = BRAND_LOGO / new_filename
+    file_path = BRAND_DIR / new_filename
     try:
         with open(file_path, "wb") as buffer:
             shutil.copyfileobj(file.file, buffer)
@@ -61,6 +63,18 @@ async def save_product_photo(file: UploadFile) -> str:
     except Exception:
         raise HTTPException(status_code=500, detail="Could not save image")
     return f"/static/products/{new_filename}"
+
+async def save_k_point_photo(file: UploadFile) -> str:
+    file_ext = validate_image(file)
+    new_filename = f"{uuid4()}{file_ext}"
+    file_path = K_POINT_DIR / new_filename
+    try:
+        with open(file_path, "wb") as buffer:
+            shutil.copyfileobj(file.file, buffer)
+    except Exception as e:
+        print("error while opening kebab point photo directory: {e}")
+        raise HTTPException(status_code=500, detail="Could not save image")
+    return f"/static/k_point_photo/{new_filename}"
 
 async def delete_file(file_path: str):
     if not file_path:

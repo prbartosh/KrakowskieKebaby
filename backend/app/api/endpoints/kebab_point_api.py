@@ -1,5 +1,5 @@
 from typing import Annotated
-from fastapi import Depends, APIRouter
+from fastapi import Depends, APIRouter, File, UploadFile
 from app.api import dependencies
 from fastapi.security import OAuth2PasswordBearer
 from pwdlib import PasswordHash
@@ -13,7 +13,7 @@ from app.services import k_point_service
 router = APIRouter(
     prefix='/kebab_points',
     tags=['kebab_points'],
-    dependencies=[Depends(oauth2_scheme)]
+    dependencies=[]
 )
 
 @router.post('/', response_model=KebabPointResponse, dependencies=[Depends(is_user_owner)])
@@ -51,3 +51,17 @@ async def update_kebab_point(
 @router.delete('/{kebab_point_id}', status_code=204)
 async def delete_kebab_point(kebab_point_id: Annotated[int, Depends(check_user_owns_kebab_point)]):
     await k_point_service.delete_k_point(kebab_point_id)
+
+@router.patch('/{kebab_point}/logo', response_model=str)
+async def upload_photo(
+    file: UploadFile = File(...),
+    k_point_id: int = Depends(check_user_owns_kebab_point)
+):
+    await k_point_service.update_photo(file, k_point_id)
+    return "Photo updated"
+
+@router.delete('/photo/delete', response_model=str)
+async def delete_logo(
+    k_point_id: int = Depends(check_user_owns_kebab_point)
+):
+    return await k_point_service.delete_logo(k_point_id)
