@@ -1,31 +1,36 @@
-import React, { useCallback, useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, FlatList, ActivityIndicator, Image } from 'react-native';
+import React, { useCallback, useState, useEffect, useRef } from 'react';
+import { View, Text, StyleSheet, TouchableOpacity, FlatList, ActivityIndicator, Image, Animated } from 'react-native';
 import { useTheme } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
 import { brandAPI, restaurantAPI } from '../services/api';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
 
-const BrandItem = ({ item, navigation, token, colors }) => {
+const BrandItem = ({ item, navigation, token, colors, onPointAdded }) => {
     const [expanded, setExpanded] = useState(false);
     const [loadingPoints, setLoadingPoints] = useState(false);
     const [kebabPoints, setKebabPoints] = useState([]);
     const [pointsLoaded, setPointsLoaded] = useState(false);
 
+    // Refresh points if needed (e.g. after adding new one)
+    const fetchPoints = async () => {
+        setLoadingPoints(true);
+        try {
+            const allPoints = await restaurantAPI.getMyKebabPoints(token);
+            const filteredPoints = allPoints.filter(p => p.brand_id === item.id);
+            setKebabPoints(filteredPoints);
+            setPointsLoaded(true);
+        } catch (error) {
+            console.error("Failed to load points:", error);
+        } finally {
+            setLoadingPoints(false);
+        }
+    };
+
     const toggleExpand = async () => {
-        if (!expanded && !pointsLoaded) {
-            setLoadingPoints(true);
-            try {
-                // Fetch all user's points and filter them by brand ID on client side
-                const allPoints = await restaurantAPI.getMyKebabPoints(token);
-                const filteredPoints = allPoints.filter(p => p.brand_id === item.id);
-                setKebabPoints(filteredPoints);
-                setPointsLoaded(true);
-            } catch (error) {
-                console.error("Failed to load points:", error);
-            } finally {
-                setLoadingPoints(false);
-            }
+        if (!expanded) {
+             // Always fetch fresh data on expand to see new points
+             await fetchPoints();
         }
         setExpanded(!expanded);
     };
@@ -94,7 +99,8 @@ const BrandItem = ({ item, navigation, token, colors }) => {
                         style={styles.addPointButton}
                         onPress={() => navigation.navigate('AddKebabPoint', { 
                             brandId: item.id, 
-                            brandName: item.name 
+                            brandName: item.name,
+                            onGoBack: onPointAdded
                         })}
                     >
                          <Text style={{ color: colors.primary, fontSize: 14, fontWeight: 'bold' }}>+ Dodaj Lokal</Text>
@@ -105,11 +111,44 @@ const BrandItem = ({ item, navigation, token, colors }) => {
     );
 };
 
-const OwnerPanel = ({ navigation }) => {
+const OwnerPanel = ({ navigation, route }) => {
     const { colors } = useTheme();
     const { state } = useAuth();
     const [brands, setBrands] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [successMsg, setSuccessMsg] = useState('');
+
+    // Animation value (starts off-screen upwards)
+    const slideAnim = useRef(new Animated.Value(-100)).current;
+
+    const handleSuccess = (msg) => {
+        setSuccessMsg(msg);
+        fetchMyBrands();
+    };
+
+    useEffect(() => {
+        if (successMsg) {
+            // Slide Down
+            Animated.timing(slideAnim, {
+                toValue: 20, // Final position (top margin)
+                duration: 300,
+                useNativeDriver: true,
+            }).start();
+
+            // Wait 3 seconds then Slide Up
+            const timer = setTimeout(() => {
+                Animated.timing(slideAnim, {
+                    toValue: -100, // Hide off-screen
+                    duration: 300,
+                    useNativeDriver: true,
+                }).start(() => {
+                    setSuccessMsg(''); // Clear message after animation
+                });
+            }, 3000);
+
+            return () => clearTimeout(timer);
+        }
+    }, [successMsg]);
 
     const fetchMyBrands = async () => {
         setLoading(true);
@@ -131,6 +170,19 @@ const OwnerPanel = ({ navigation }) => {
 
     return (
         <View style={[styles.container, { backgroundColor: colors.background }]}>
+            {/* Animated Success Banner */}
+            {successMsg ? (
+                <Animated.View 
+                    style={[
+                        styles.successBanner, 
+                        { transform: [{ translateY: slideAnim }] }
+                    ]}
+                >
+                    <Ionicons name="checkmark-circle" size={24} color="#2e7d32" />
+                    <Text style={styles.successText}>{successMsg}</Text>
+                </Animated.View>
+            ) : null}
+
             {loading ? (
                 <View style={styles.center}>
                     <ActivityIndicator size="large" color={colors.primary} />
@@ -144,7 +196,8 @@ const OwnerPanel = ({ navigation }) => {
                             item={item} 
                             navigation={navigation} 
                             token={state.userToken} 
-                            colors={colors} 
+                            colors={colors}
+                            onPointAdded={handleSuccess} 
                         />
                     )}
                     contentContainerStyle={styles.listContent}
@@ -275,6 +328,32 @@ const styles = StyleSheet.create({
         fontWeight: 'bold',
         marginLeft: 8,
         fontSize: 16,
+    },
+    successBanner: {
+        position: 'absolute', // Float over content
+        top: 0, // Initial top (will be animated via translateY)
+        left: 20,
+        right: 20,
+        zIndex: 100, // Ensure it's on top
+        backgroundColor: '#e8f5e9',
+        borderColor: '#4caf50',
+        borderWidth: 1,
+        padding: 15,
+        flexDirection: 'row',
+        alignItems: 'center',
+        borderRadius: 10,
+        elevation: 6, // Higher shadow
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: 0.2,
+        shadowRadius: 4,
+    },
+    successText: {
+        color: '#2e7d32', // Darker green text
+        fontWeight: 'bold',
+        marginLeft: 10,
+        fontSize: 16,
+        flex: 1,
     },
 });
 
