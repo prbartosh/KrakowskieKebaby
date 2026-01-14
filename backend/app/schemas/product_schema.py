@@ -17,7 +17,9 @@ class Product(BaseModel):
     base_price: float
     photo_url: Optional[str]
     is_active: bool
-    brand: List[Brand_Pydantic]
-    
+    brand: Brand_Pydantic
+
+    model_config = ConfigDict(from_attributes=True)
+
 
     

@@ -2,9 +2,102 @@ import React, { useCallback, useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, FlatList, ActivityIndicator, Image } from 'react-native';
 import { useTheme } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
-import { brandAPI } from '../services/api';
+import { brandAPI, restaurantAPI } from '../services/api';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
+
+const BrandItem = ({ item, navigation, token, colors }) => {
+    const [expanded, setExpanded] = useState(false);
+    const [loadingPoints, setLoadingPoints] = useState(false);
+    const [kebabPoints, setKebabPoints] = useState([]);
+    const [pointsLoaded, setPointsLoaded] = useState(false);
+
+    const toggleExpand = async () => {
+        if (!expanded && !pointsLoaded) {
+            setLoadingPoints(true);
+            try {
+                // Fetch all user's points and filter them by brand ID on client side
+                const allPoints = await restaurantAPI.getMyKebabPoints(token);
+                const filteredPoints = allPoints.filter(p => p.brand_id === item.id);
+                setKebabPoints(filteredPoints);
+                setPointsLoaded(true);
+            } catch (error) {
+                console.error("Failed to load points:", error);
+            } finally {
+                setLoadingPoints(false);
+            }
+        }
+        setExpanded(!expanded);
+    };
+
+    return (
+        <View style={[styles.card, { backgroundColor: colors.card }]}>
+            {/* Main Header Row */}
+            <View style={styles.cardHeader}>
+                <View style={styles.imageContainer}>
+                    <Ionicons name="restaurant" size={24} color={colors.primary} />
+                </View>
+                
+                <View style={styles.textContainer}>
+                    <Text style={[styles.name, { color: colors.text }]}>{item.name}</Text>
+                    {item.description ? (
+                        <Text numberOfLines={1} style={[styles.description, { color: colors.muted }]}>
+                            {item.description}
+                        </Text>
+                    ) : null}
+                </View>
+
+                {/* Actions */}
+                <View style={styles.actions}>
+                    <TouchableOpacity 
+                        style={styles.iconButton}
+                        onPress={() => navigation.navigate('EditBrand', { brand: item })}
+                    >
+                        <Ionicons name="pencil" size={20} color={colors.primary} />
+                    </TouchableOpacity>
+
+                    <TouchableOpacity 
+                        style={[styles.iconButton, { marginLeft: 10 }]}
+                        onPress={toggleExpand}
+                    >
+                        <Ionicons 
+                            name={expanded ? "chevron-up" : "chevron-down"} 
+                            size={24} 
+                            color={colors.muted} 
+                        />
+                    </TouchableOpacity>
+                </View>
+            </View>
+
+            {/* Expanded Content (Kebab Points List) */}
+            {expanded && (
+                <View style={[styles.pointsList, { borderTopColor: colors.border || '#eee' }]}>
+                    {loadingPoints ? (
+                        <ActivityIndicator size="small" color={colors.primary} style={{ margin: 10 }} />
+                    ) : kebabPoints.length === 0 ? (
+                        <Text style={[styles.noPointsText, { color: colors.muted }]}>
+                            Brak lokali dla tej marki.
+                        </Text>
+                    ) : (
+                        kebabPoints.map((point) => (
+                            <View key={point.id} style={styles.pointItem}>
+                                <Ionicons name="location-outline" size={16} color={colors.muted} />
+                                <Text style={[styles.pointName, { color: colors.text }]}>
+                                    {point.address || `Lokal #${point.id}`}
+                                </Text>
+                            </View>
+                        ))
+                    )}
+                    
+                    {/* Add Point Button (Placeholder for future) */}
+                    <TouchableOpacity style={styles.addPointButton}>
+                         <Text style={{ color: colors.primary, fontSize: 12 }}>+ Dodaj Lokal (Wkrótce)</Text>
+                    </TouchableOpacity>
+                </View>
+            )}
+        </View>
+    );
+};
 
 const OwnerPanel = ({ navigation }) => {
     const { colors } = useTheme();
@@ -30,27 +123,6 @@ const OwnerPanel = ({ navigation }) => {
         }, [])
     );
 
-    const renderItem = ({ item }) => (
-        <TouchableOpacity 
-            style={[styles.card, { backgroundColor: colors.card }]}
-            onPress={() => navigation.navigate('EditBrand', { brand: item })}
-        >
-            <View style={styles.cardContent}>
-                <View style={styles.imageContainer}>
-                    {/* Placeholder for logo if needed */}
-                    <Ionicons name="restaurant" size={30} color={colors.primary} />
-                </View>
-                <View style={styles.textContainer}>
-                    <Text style={[styles.name, { color: colors.text }]}>{item.name}</Text>
-                    <Text numberOfLines={1} style={[styles.description, { color: colors.muted }]}>
-                        {item.description || "Brak opisu"}
-                    </Text>
-                </View>
-                <Ionicons name="chevron-forward" size={20} color={colors.muted} />
-            </View>
-        </TouchableOpacity>
-    );
-
     return (
         <View style={[styles.container, { backgroundColor: colors.background }]}>
             {loading ? (
@@ -61,7 +133,14 @@ const OwnerPanel = ({ navigation }) => {
                 <FlatList
                     data={brands}
                     keyExtractor={(item) => item.id.toString()}
-                    renderItem={renderItem}
+                    renderItem={({ item }) => (
+                        <BrandItem 
+                            item={item} 
+                            navigation={navigation} 
+                            token={state.userToken} 
+                            colors={colors} 
+                        />
+                    )}
                     contentContainerStyle={styles.listContent}
                     ListEmptyComponent={
                         <View style={styles.emptyContainer}>
@@ -102,16 +181,17 @@ const styles = StyleSheet.create({
         borderRadius: 12,
         marginBottom: 15,
         elevation: 2,
-        padding: 15,
+        overflow: 'hidden', // Ensure border radius clips content
     },
-    cardContent: {
+    cardHeader: {
         flexDirection: 'row',
         alignItems: 'center',
+        padding: 15,
     },
     imageContainer: {
-        width: 50,
-        height: 50,
-        borderRadius: 25,
+        width: 40,
+        height: 40,
+        borderRadius: 20,
         backgroundColor: '#f0f0f0',
         justifyContent: 'center',
         alignItems: 'center',
@@ -121,12 +201,45 @@ const styles = StyleSheet.create({
         flex: 1,
     },
     name: {
-        fontSize: 18,
+        fontSize: 16,
         fontWeight: 'bold',
     },
     description: {
-        fontSize: 14,
+        fontSize: 12,
         marginTop: 2,
+    },
+    actions: {
+        flexDirection: 'row',
+        alignItems: 'center',
+    },
+    iconButton: {
+        padding: 8,
+    },
+    pointsList: {
+        backgroundColor: '#fafafa', // Slightly different bg for expanded area
+        padding: 15,
+        borderTopWidth: 1,
+    },
+    pointItem: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        paddingVertical: 8,
+        borderBottomWidth: 1,
+        borderBottomColor: '#eee',
+    },
+    pointName: {
+        marginLeft: 10,
+        fontSize: 14,
+    },
+    noPointsText: {
+        fontStyle: 'italic',
+        textAlign: 'center',
+        padding: 10,
+    },
+    addPointButton: {
+        alignItems: 'center',
+        marginTop: 10,
+        padding: 5,
     },
     emptyContainer: {
         alignItems: 'center',

@@ -208,6 +208,17 @@ export const brandAPI = {
 
     return handleResponse(response);
   },
+
+  // Get kebab points for a brand
+  getKebabPoints: async (brandId, token) => {
+    const response = await fetch(`${BASE_URL}/brands/${brandId}/kebab_points`, {
+      headers: {
+        ...buildAuthHeaders(token),
+      },
+    });
+
+    return handleResponse(response);
+  },
 };
 
 // KebabPoint/Restaurant Endpoints
@@ -240,6 +251,17 @@ export const restaurantAPI = {
     } catch (error) {
       throw error;
     }
+  },
+
+  // Get all kebab points belonging to the current owner
+  getMyKebabPoints: async (token) => {
+    const response = await fetch(`${BASE_URL}/kebab_points/me/0`, {
+      headers: {
+        ...buildAuthHeaders(token),
+      },
+    });
+
+    return handleResponse(response);
   },
 };
 

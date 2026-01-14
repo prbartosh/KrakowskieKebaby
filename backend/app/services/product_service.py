@@ -24,6 +24,9 @@ async def get_products_obj_by_id(id: int) -> Product | None:
     product_obj = await Product.get_or_none(id=id)
     return product_obj
 
+async def get_products_by_brand(brand_id: int) -> List[Product]:
+    return await Product.filter(brand_id=brand_id).prefetch_related("brand")
+
 async def update_photo(product_id: Product, file: File):
     product_obj = await get_products_obj_by_id(id=product_id)
     if not product_obj:
