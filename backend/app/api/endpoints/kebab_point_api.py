@@ -52,7 +52,7 @@ async def update_kebab_point(
 async def delete_kebab_point(kebab_point_id: Annotated[int, Depends(check_user_owns_kebab_point)]):
     await k_point_service.delete_k_point(kebab_point_id)
 
-@router.patch('/{kebab_point}/logo', response_model=str)
+@router.patch('/{kebab_point}/photo', response_model=str)
 async def upload_photo(
     file: UploadFile = File(...),
     k_point_id: int = Depends(check_user_owns_kebab_point)

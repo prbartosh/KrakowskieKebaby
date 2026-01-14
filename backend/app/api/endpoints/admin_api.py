@@ -74,10 +74,11 @@ async def create_brand_for_user(
 @router.post('/create-k-point/{brand_id}', response_model=KebabPointResponse)
 async def create_k_point(
     k_point_data: Annotated[KebabPointCreate, ()]) -> Optional[KebabPoint]:
-    brand = await Brand.get_or_none(id=k_point_data.brand_id)
+    brand = await Brand.get_or_none(id=k_point_data.brand_id).prefetch_related("kebab_points")
     if not brand:
         raise HTTPException(status_code=404, detail="Brand not found")
-    if KebabPoint.exists(name=k_point_data.name):
+
+    if await KebabPoint.filter(name=k_point_data.name).exists():
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=f"Kebab Point {k_point_data.name} already exists")
     
     new_address = await Address.create(**k_point_data.address.model_dump())
