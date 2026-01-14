@@ -77,6 +77,8 @@ async def create_k_point(
     brand = await Brand.get_or_none(id=k_point_data.brand_id)
     if not brand:
         raise HTTPException(status_code=404, detail="Brand not found")
+    if KebabPoint.exists(name=k_point_data.name):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=f"Kebab Point {k_point_data.name} already exists")
     
     new_address = await Address.create(**k_point_data.address.model_dump())
     new_k_point_data = k_point_data.model_dump(exclude={"address"})

@@ -12,6 +12,7 @@ class Review(Model):
 
     general_stars = fields.IntField()
     size_to_price_stars = fields.IntField()
+    description = fields.CharField(max_length=255, null=True)
 
     author: fields.ForeignKeyRelation["models.User"] = fields.ForeignKeyField(
         "models.User",
@@ -28,12 +29,12 @@ class Review(Model):
         on_delete=fields.CASCADE
     )
     # OR menu_item
-    menu_item: fields.ForeignKeyRelation["models.MenuItem"] = fields.ForeignKeyField(
-        "models.MenuItem",
-        related_name="reviews",
-        null=True,
-        on_delete=fields.CASCADE
-    )
+    # menu_item: fields.ForeignKeyRelation["models.MenuItem"] = fields.ForeignKeyField(
+    #     "models.MenuItem",
+    #     related_name="reviews",
+    #     null=True,
+    #     on_delete=fields.CASCADE
+    # )
     # TO DO: add validation in application logic to only one from KEBABPOINT and MENUITEM
 
     # can have many Reactions
