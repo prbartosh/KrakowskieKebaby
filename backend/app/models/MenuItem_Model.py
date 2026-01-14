@@ -28,7 +28,7 @@ class MenuItem(Model):
     )
 
     def __str__(self):
-        return self.name
+        return f"MenuItem (ID: {self.id})"
     
 MenuItem_Pydantic = pydantic_model_creator(MenuItem, name='MenuItem')
-MenuItemIn_Pydantic = pydantic_model_creator(MenuItem, name='MenuItem', include=['name', 'description', 'price', 'photo_url', 'category'])
+MenuItemIn_Pydantic = pydantic_model_creator(MenuItem, name='MenuItem_In', include=['price', 'is_available'])

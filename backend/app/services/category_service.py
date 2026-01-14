@@ -22,3 +22,9 @@ async def create_category(
     )
 
     return new_category
+
+async def delete_category(category_id: int) -> None:
+    category = await Category.get_or_none(id=category_id)
+    if not category:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Category not found")
+    await category.delete()

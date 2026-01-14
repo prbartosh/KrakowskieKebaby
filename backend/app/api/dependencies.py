@@ -64,6 +64,28 @@ async def check_user_owns_product(
         )
     return product_id
 
+async def check_user_owns_menu(
+    menu_id: int,
+    current_user: Annotated[User, Depends(get_current_user_obj)]
+) -> int:
+    if not await current_user.brands.filter(menu__id=menu_id).exists():
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied: User does not own the brand this menu belongs to."
+        )
+    return menu_id
+
+async def check_user_owns_category(
+    category_id: int,
+    current_user: Annotated[User, Depends(get_current_user_obj)]
+) -> int:
+    if not await current_user.brands.filter(menu__categories__id=category_id).exists():
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied: User does not own the brand this category belongs to."
+        )
+    return category_id
+
 async def check_user_owns_kebab_point(
     kebab_point_id: int,
     current_user: Annotated[User, Depends(get_current_user_obj)]
