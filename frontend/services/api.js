@@ -2,7 +2,9 @@
 // This file will handle all HTTP requests to the KebabFinder API
 
 // Allow overriding the backend URL via Expo env; default to local dev
-const BASE_URL = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:8000';
+// For mobile testing: use your host machine IP (e.g., 192.168.x.x)
+// Get your IP: open PowerShell and run 'ipconfig', look for IPv4 Address
+const BASE_URL = process.env.EXPO_PUBLIC_API_URL || 'http://192.168.71.15:8000';
 
 const buildAuthHeaders = (token) => {
   if (!token) return {};

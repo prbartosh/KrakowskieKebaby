@@ -55,8 +55,6 @@ export const ThemeProvider = ({ children }) => {
     rating: '#fbbf24',            // Warm gold
     selected: '#334155',          // Dark slate selection
     border: '#334155',            // Subtle dark border
-    rating: '#FFD700',
-    selected: '#0b2433'
   };
 
   return (

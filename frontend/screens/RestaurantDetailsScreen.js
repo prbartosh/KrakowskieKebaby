@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import {
   View,
   Text,
@@ -9,6 +9,7 @@ import {
   TextInput,
   TouchableOpacity,
   Alert,
+  Animated,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -34,11 +35,68 @@ const RestaurantDetailsScreen = ({ route }) => {
   const [sizeToPrice, setSizeToPrice] = useState(0);
   const [comment, setComment] = useState('');
 
+  // Animation refs
+  const scrollY = useRef(new Animated.Value(0)).current;
+  const modalSlideAnim = useRef(new Animated.Value(0)).current;
+  const modalBackdropAnim = useRef(new Animated.Value(0)).current;
+  const starAnimations = useRef([...Array(5)].map(() => new Animated.Value(1))).current;
+  const contentFadeAnim = useRef(new Animated.Value(0)).current;
+  const fabScaleAnim = useRef(new Animated.Value(0)).current;
+
   const openAddReview = () => {
     setRating(0);
     setSizeToPrice(0);
     setComment('');
     setModalVisible(true);
+    
+    // Animate modal entrance
+    Animated.parallel([
+      Animated.spring(modalSlideAnim, {
+        toValue: 1,
+        friction: 8,
+        tension: 40,
+        useNativeDriver: true,
+      }),
+      Animated.timing(modalBackdropAnim, {
+        toValue: 1,
+        duration: 300,
+        useNativeDriver: true,
+      }),
+    ]).start();
+  };
+
+  const closeModal = () => {
+    Animated.parallel([
+      Animated.timing(modalSlideAnim, {
+        toValue: 0,
+        duration: 250,
+        useNativeDriver: true,
+      }),
+      Animated.timing(modalBackdropAnim, {
+        toValue: 0,
+        duration: 250,
+        useNativeDriver: true,
+      }),
+    ]).start(() => {
+      setModalVisible(false);
+      modalSlideAnim.setValue(0);
+      modalBackdropAnim.setValue(0);
+    });
+  };
+
+  const animateStarPress = (index) => {
+    Animated.sequence([
+      Animated.spring(starAnimations[index], {
+        toValue: 1.5,
+        friction: 3,
+        useNativeDriver: true,
+      }),
+      Animated.spring(starAnimations[index], {
+        toValue: 1,
+        friction: 3,
+        useNativeDriver: true,
+      }),
+    ]).start();
   };
 
   const submitReview = async () => {
@@ -54,7 +112,7 @@ const RestaurantDetailsScreen = ({ route }) => {
       const created = await reviewAPI.create(item.id, rating, comment, state.userToken);
       setReviews((prev) => [created, ...prev]);
       Alert.alert('Dziękujemy!', 'Twoja opinia została dodana.');
-      setModalVisible(false);
+      closeModal();
     } catch (e) {
       Alert.alert('Błąd', e?.message || 'Nie udało się dodać opinii');
     }
@@ -74,6 +132,20 @@ const RestaurantDetailsScreen = ({ route }) => {
         setDetails(item);
       } finally {
         setLoading(false);
+        // Animate content entrance
+        Animated.parallel([
+          Animated.timing(contentFadeAnim, {
+            toValue: 1,
+            duration: 600,
+            useNativeDriver: true,
+          }),
+          Animated.spring(fabScaleAnim, {
+            toValue: 1,
+            delay: 400,
+            friction: 6,
+            useNativeDriver: true,
+          }),
+        ]).start();
       }
     };
 
@@ -113,12 +185,61 @@ const RestaurantDetailsScreen = ({ route }) => {
   
   const menu = details?.menu || [];
 
+  // Parallax effect for header image
+  const imageScale = scrollY.interpolate({
+    inputRange: [-100, 0],
+    outputRange: [1.5, 1],
+    extrapolateRight: 'clamp',
+  });
+
+  const imageOpacity = scrollY.interpolate({
+    inputRange: [0, 200],
+    outputRange: [1, 0.3],
+    extrapolate: 'clamp',
+  });
+
+  const headerTranslate = scrollY.interpolate({
+    inputRange: [0, 280],
+    outputRange: [0, -50],
+    extrapolate: 'clamp',
+  });
+
+  const modalTranslateY = modalSlideAnim.interpolate({
+    inputRange: [0, 1],
+    outputRange: [600, 0],
+  });
+
+  const backdropOpacity = modalBackdropAnim.interpolate({
+    inputRange: [0, 1],
+    outputRange: [0, 1],
+  });
+
   return (
     <SafeAreaView style={[{ flex: 1, backgroundColor: colors.background }]}>
-      <ScrollView style={[styles.container, { backgroundColor: colors.background }]} contentContainerStyle={{ paddingBottom: 40 }}>
-        <Image source={{ uri: imageUri }} style={styles.image} />
+      <Animated.ScrollView 
+        style={[styles.container, { backgroundColor: colors.background }]} 
+        contentContainerStyle={{ paddingBottom: 40 }}
+        onScroll={Animated.event(
+          [{ nativeEvent: { contentOffset: { y: scrollY } } }],
+          { useNativeDriver: true }
+        )}
+        scrollEventThrottle={16}
+      >
+        <Animated.Image 
+          source={{ uri: imageUri }} 
+          style={[
+            styles.image,
+            {
+              transform: [{ scale: imageScale }, { translateY: headerTranslate }],
+              opacity: imageOpacity,
+            },
+          ]} 
+        />
 
-        <View style={[styles.contentContainer, { backgroundColor: colors.card }] }>
+        <Animated.View style={[
+          styles.contentContainer, 
+          { backgroundColor: colors.card, opacity: contentFadeAnim }
+        ]}>
           <View style={styles.headerRow}>
             <Text style={[styles.title, { color: colors.text }]}>{details?.name || 'Kebab Point'}</Text>
             <View style={[styles.ratingBox, { backgroundColor: colors.background }]}>
@@ -211,30 +332,52 @@ const RestaurantDetailsScreen = ({ route }) => {
 
           {/* Add Review button - visible only when logged in */}
           {state?.userToken ? (
-            <TouchableOpacity style={[styles.addReviewButton, { backgroundColor: colors.screenBackground, borderColor: colors.cardText, borderWidth: 1 }]} onPress={openAddReview}>
-              <Text style={[styles.addReviewText, { color: colors.cardText }]}>Dodaj opinię</Text>
-            </TouchableOpacity>
+            <Animated.View style={{ transform: [{ scale: fabScaleAnim }] }}>
+              <TouchableOpacity style={[styles.addReviewButton, { backgroundColor: colors.screenBackground, borderColor: colors.cardText, borderWidth: 1 }]} onPress={openAddReview}>
+                <Text style={[styles.addReviewText, { color: colors.cardText }]}>Dodaj opinię</Text>
+              </TouchableOpacity>
+            </Animated.View>
           ) : (
-            <View style={{ marginTop: 12 }} />
+            <Animated.View style={{ marginTop: 12 }} />
           )}
-        </View>
+        </Animated.View>
 
         {/* Modal (local only) */}
         <Modal
           visible={modalVisible}
-          animationType="slide"
+          animationType="none"
           transparent={true}
-          onRequestClose={() => setModalVisible(false)}
+          onRequestClose={closeModal}
         >
-          <View style={styles.modalOverlay}>
-            <View style={[styles.modalContent, { backgroundColor: colors.card }] }>
+          <Animated.View style={[styles.modalOverlay, { opacity: backdropOpacity }]}>
+            <TouchableOpacity 
+              style={StyleSheet.absoluteFill} 
+              activeOpacity={1} 
+              onPress={closeModal}
+            />
+            <Animated.View style={[
+              styles.modalContent, 
+              { 
+                backgroundColor: colors.card,
+                transform: [{ translateY: modalTranslateY }],
+              }
+            ]}>
               <Text style={[styles.modalTitle, { color: colors.text }]}>Dodaj opinię</Text>
 
               <Text style={[styles.modalLabel, { color: colors.text }]}>Ocena ogólna</Text>
               <View style={{ flexDirection: 'row', marginBottom: 12 }}>
-                {[1, 2, 3, 4, 5].map((s) => (
-                  <TouchableOpacity key={s} onPress={() => setRating(s)} style={{ marginRight: 8 }}>
-                    <Ionicons name={s <= rating ? 'star' : 'star-outline'} size={28} color={colors.rating} />
+                {[1, 2, 3, 4, 5].map((s, index) => (
+                  <TouchableOpacity 
+                    key={s} 
+                    onPress={() => {
+                      setRating(s);
+                      animateStarPress(index);
+                    }} 
+                    style={{ marginRight: 8 }}
+                  >
+                    <Animated.View style={{ transform: [{ scale: starAnimations[index] }] }}>
+                      <Ionicons name={s <= rating ? 'star' : 'star-outline'} size={28} color={colors.rating} />
+                    </Animated.View>
                   </TouchableOpacity>
                 ))}
               </View>
@@ -252,17 +395,17 @@ const RestaurantDetailsScreen = ({ route }) => {
               />
 
               <View style={styles.modalButtonsRow}>
-                <TouchableOpacity style={[styles.modalButton, { backgroundColor: colors.screenBackground, borderColor: colors.cardText, borderWidth: 1 }]} onPress={() => setModalVisible(false)}>
+                <TouchableOpacity style={[styles.modalButton, { backgroundColor: colors.screenBackground, borderColor: colors.cardText, borderWidth: 1 }]} onPress={closeModal}>
                   <Text style={[styles.modalButtonText, { color: colors.cardText }]}>Anuluj</Text>
                 </TouchableOpacity>
                 <TouchableOpacity style={[styles.modalButton, styles.modalButtonPrimary, { backgroundColor: colors.screenBackground, borderColor: colors.cardText, borderWidth: 1 }]} onPress={submitReview}>
                   <Text style={[styles.modalButtonText, { color: colors.cardText }]}>Wyślij</Text>
                 </TouchableOpacity>
               </View>
-            </View>
-          </View>
+            </Animated.View>
+          </Animated.View>
         </Modal>
-      </ScrollView>
+      </Animated.ScrollView>
     </SafeAreaView>
   );
 };

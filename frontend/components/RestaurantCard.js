@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { View, Text, Image, StyleSheet, TouchableOpacity } from 'react-native';
+import React, { useState, useRef, useEffect } from 'react';
+import { View, Text, Image, StyleSheet, TouchableOpacity, Animated } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native'; // Import hook
 import { useTheme } from '../context/ThemeContext';
@@ -15,12 +15,69 @@ const RestaurantCard = ({ item }) => {
   const rating = item.rating ?? '—';
   const address = item.address || item.phone_number || 'Adres nieznany';
   const [isFavorite, setIsFavorite] = useState(!!item.is_favorite);
+  const [imageLoaded, setImageLoaded] = useState(false);
+
+  // Animation values
+  const scaleAnim = useRef(new Animated.Value(1)).current;
+  const heartScaleAnim = useRef(new Animated.Value(1)).current;
+  const shimmerAnim = useRef(new Animated.Value(0)).current;
+
+  // Shimmer animation for loading images
+  useEffect(() => {
+    if (!imageLoaded) {
+      Animated.loop(
+        Animated.sequence([
+          Animated.timing(shimmerAnim, {
+            toValue: 1,
+            duration: 1200,
+            useNativeDriver: true,
+          }),
+          Animated.timing(shimmerAnim, {
+            toValue: 0,
+            duration: 1200,
+            useNativeDriver: true,
+          }),
+        ])
+      ).start();
+    }
+  }, [imageLoaded]);
+
+  const handlePressIn = () => {
+    Animated.spring(scaleAnim, {
+      toValue: 0.96,
+      useNativeDriver: true,
+    }).start();
+  };
+
+  const handlePressOut = () => {
+    Animated.spring(scaleAnim, {
+      toValue: 1,
+      friction: 3,
+      tension: 40,
+      useNativeDriver: true,
+    }).start();
+  };
 
   const toggleFavorite = async () => {
     if (!state?.userToken) {
       navigation.navigate('Login');
       return;
     }
+
+    // Heart animation
+    Animated.sequence([
+      Animated.spring(heartScaleAnim, {
+        toValue: 1.4,
+        friction: 3,
+        useNativeDriver: true,
+      }),
+      Animated.spring(heartScaleAnim, {
+        toValue: 1,
+        friction: 3,
+        useNativeDriver: true,
+      }),
+    ]).start();
+
     try {
       setIsFavorite(prev => !prev);
       if (!isFavorite) {
@@ -34,27 +91,60 @@ const RestaurantCard = ({ item }) => {
     }
   };
 
-  return (
-    <TouchableOpacity
-      style={[styles.card, { backgroundColor: colors.card }]}
-      onPress={() => navigation.navigate('Details', { item })}
-    >
-      <Image source={{ uri: imageUri }} style={styles.image} />
-      <TouchableOpacity style={styles.favoriteButton} onPress={toggleFavorite}>
-        <Ionicons name={isFavorite ? 'heart' : 'heart-outline'} size={22} color={isFavorite ? colors.primary : colors.text} />
-      </TouchableOpacity>
+  const shimmerTranslate = shimmerAnim.interpolate({
+    inputRange: [0, 1],
+    outputRange: [-300, 300],
+  });
 
-      <View style={styles.infoContainer}>
-        <View style={styles.headerRow}>
-            <Text style={[styles.name, { color: colors.text }]}>{item.name}</Text>
-            <View style={styles.ratingContainer}>
-              <Ionicons name="star" size={16} color={colors.rating} />
-              <Text style={[styles.rating, { color: colors.rating }]}>{rating}</Text>
-            </View>
+  return (
+    <Animated.View style={{ transform: [{ scale: scaleAnim }] }}>
+      <TouchableOpacity
+        style={[styles.card, { backgroundColor: colors.card }]}
+        onPress={() => navigation.navigate('Details', { item })}
+        onPressIn={handlePressIn}
+        onPressOut={handlePressOut}
+        activeOpacity={0.9}
+      >
+        <View style={styles.imageContainer}>
+          <Image 
+            source={{ uri: imageUri }} 
+            style={styles.image}
+            onLoad={() => setImageLoaded(true)}
+          />
+          {!imageLoaded && (
+            <Animated.View
+              style={[
+                styles.shimmerOverlay,
+                {
+                  transform: [{ translateX: shimmerTranslate }],
+                },
+              ]}
+            />
+          )}
         </View>
-        <Text style={[styles.address, { color: colors.muted }]}>{address}</Text>
-      </View>
-    </TouchableOpacity>
+
+        <TouchableOpacity style={styles.favoriteButton} onPress={toggleFavorite}>
+          <Animated.View style={{ transform: [{ scale: heartScaleAnim }] }}>
+            <Ionicons 
+              name={isFavorite ? 'heart' : 'heart-outline'} 
+              size={22} 
+              color={isFavorite ? colors.primary : colors.text} 
+            />
+          </Animated.View>
+        </TouchableOpacity>
+
+        <View style={styles.infoContainer}>
+          <View style={styles.headerRow}>
+              <Text style={[styles.name, { color: colors.text }]}>{item.name}</Text>
+              <View style={styles.ratingContainer}>
+                <Ionicons name="star" size={16} color={colors.rating} />
+                <Text style={[styles.rating, { color: colors.rating }]}>{rating}</Text>
+              </View>
+          </View>
+          <Text style={[styles.address, { color: colors.muted }]}>{address}</Text>
+        </View>
+      </TouchableOpacity>
+    </Animated.View>
   );
 };
 
@@ -73,10 +163,25 @@ const styles = StyleSheet.create({
     // Modern shadow for Android
     elevation: 4,
   },
+  imageContainer: {
+    width: '100%',
+    height: 160,
+    backgroundColor: '#e0e0e0',
+    overflow: 'hidden',
+  },
   image: {
     width: '100%',
     height: 160,
     backgroundColor: '#e0e0e0',
+  },
+  shimmerOverlay: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: 'rgba(255, 255, 255, 0.3)',
+    width: 100,
   },
   favoriteButton: {
     position: 'absolute',
