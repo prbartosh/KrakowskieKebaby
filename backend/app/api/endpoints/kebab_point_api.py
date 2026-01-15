@@ -65,3 +65,13 @@ async def delete_photo(
     kebab_point_id: int = Depends(check_user_owns_kebab_point)
 ):
     await k_point_service.delete_photo(kebab_point_id, photo_id)
+
+@router.post(
+        '/{kebab_point_id}/favorite/add', 
+        dependencies=[Depends(is_user_user)],
+        response_model=str)
+async def add_k_point_to_favorite(
+    kebab_point_id: Annotated[int, ()], 
+    curr_user: Annotated[User, Depends(get_current_user_obj)]
+    ):
+    return await k_point_service.add_k_point_to_favorite(kebab_point_id, curr_user)
