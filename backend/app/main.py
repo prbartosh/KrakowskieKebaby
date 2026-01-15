@@ -130,7 +130,7 @@ async def lifespan(app: FastAPI):
                     await admin_api.create_k_point(k_point_in)
                     print(f"  + Created kebab point: {k_point_name}")
                except Exception as e:
-                    print(f"  - Error while adding kebab point {e}")
+                    print(f"  {e}")
      except FileNotFoundError:
           print("  - k_points.json not found, skipping kebab point seeding")
      except Exception as e:
