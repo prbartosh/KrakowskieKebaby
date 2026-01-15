@@ -18,7 +18,7 @@ class KebabPoint(Model):
         null=True,
         default=None
     )
-    photo_url = fields.CharField(2048, null=True)
+    
     # relations
     # belongs to one Brand
     brand: fields.ForeignKeyRelation['models.Brand'] = fields.ForeignKeyField(
@@ -41,6 +41,9 @@ class KebabPoint(Model):
     reviews: fields.ReverseRelation["models.Review"]
     # can be favorited by many Users (many-to-many)
     favorited_by: fields.ManyToManyRelation["models.User"]
+
+    # has many Photos
+    photos: fields.ReverseRelation["models.KebabPointPhoto"]
 
     def __str__(self):
         return self.name

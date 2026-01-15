@@ -23,6 +23,7 @@ TORTOISE_ORM = {
                 # "app.models.Favorite_Model",
                 # "app.models.FilterStrategy_Model",
                 "app.models.KebabPoint_Model",
+                "app.models.KebabPointPhoto_Model",
                 "app.models.Menu_Model",
                 "app.models.MenuItem_Model",
                 "app.models.Notification_Model",

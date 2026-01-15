@@ -2,6 +2,7 @@ from .Address_Model import Address
 from .Brand_Model import Brand
 from .Category_Model import Category
 from .KebabPoint_Model import KebabPoint
+from .KebabPointPhoto_Model import KebabPointPhoto
 from .Menu_Model import Menu
 from .MenuItem_Model import MenuItem
 from .Notification_Model import Notification

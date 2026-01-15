@@ -8,6 +8,13 @@ class AddressCreate(BaseModel):
     latitude: Optional[float] = None
     longitude: Optional[float] = None
 
+class AddressResponse(BaseModel):
+    id: int
+    city: str
+    street: str
+    postal_code: str
+    latitude: Optional[float] = None
+    longitude: Optional[float] = None
 
 
-    
+

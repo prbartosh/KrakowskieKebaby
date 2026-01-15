@@ -126,9 +126,17 @@ async def lifespan(app: FastAPI):
 
           for k_point_name, k_point_data in k_points.items():
                try:
+                    photos_urls = k_point_data.pop("photos", [])
                     k_point_in = KebabPointCreate(**k_point_data)
-                    await admin_api.create_k_point(k_point_in)
+                    created_point = await admin_api.create_k_point(k_point_in)
                     print(f"  + Created kebab point: {k_point_name}")
+
+                    if photos_urls and created_point:
+                        from app.models.KebabPointPhoto_Model import KebabPointPhoto
+                        for url in photos_urls:
+                             await KebabPointPhoto.create(url=url, kebab_point=created_point)
+                        print(f"    + Added {len(photos_urls)} photos")
+
                except Exception as e:
                     print(f"  {e}")
      except FileNotFoundError:

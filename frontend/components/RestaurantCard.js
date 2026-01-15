@@ -11,9 +11,13 @@ const RestaurantCard = ({ item, onFavoriteToggle }) => {
   const { colors } = useTheme();
   const { state } = useAuth();
 
-  const imageUri = item.image || item.photo_url || 'https://via.placeholder.com/600x400?text=Kebab';
+  const imageUri = (item.photos && item.photos.length > 0) 
+    ? item.photos[0].url 
+    : (item.image || item.photo_url || 'https://via.placeholder.com/600x400?text=Kebab');
   const rating = item.rating ?? '—';
-  const address = item.address || item.phone_number || 'Adres nieznany';
+  const address = (typeof item.address === 'object' && item.address !== null)
+    ? `${item.address.street || ''}, ${item.address.city || ''}`
+    : (item.address || item.phone_number || 'Adres nieznany');
   const [isFavorite, setIsFavorite] = useState(!!item.is_favorite);
 
   const toggleFavorite = async () => {

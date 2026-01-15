@@ -7,7 +7,7 @@ from app.models.User_Model import User
 from app.models.KebabPoint_Model import KebabPoint # New import
 from ..dependencies import oauth2_scheme, is_user_admin, is_user_owner, is_user_user, get_current_user
 from ..dependencies import check_user_owns_kebab_point, get_current_user_obj
-from app.schemas.kebab_point import KebabPointCreate, KebabPointResponse
+from app.schemas.kebab_point import KebabPointCreate, KebabPointResponse, KebabPointPhotoResponse
 from app.services import k_point_service
 
 router = APIRouter(
@@ -52,16 +52,16 @@ async def update_kebab_point(
 async def delete_kebab_point(kebab_point_id: Annotated[int, Depends(check_user_owns_kebab_point)]):
     await k_point_service.delete_k_point(kebab_point_id)
 
-@router.patch('/{kebab_point}/photo', response_model=str)
-async def upload_photo(
+@router.post('/{kebab_point_id}/photos', response_model=KebabPointPhotoResponse)
+async def add_photo(
     file: UploadFile = File(...),
-    k_point_id: int = Depends(check_user_owns_kebab_point)
+    kebab_point_id: int = Depends(check_user_owns_kebab_point)
 ):
-    await k_point_service.update_photo(file, k_point_id)
-    return "Photo updated"
+    return await k_point_service.add_photo(kebab_point_id, file)
 
-@router.delete('/photo/delete', response_model=str)
-async def delete_logo(
-    k_point_id: int = Depends(check_user_owns_kebab_point)
+@router.delete('/{kebab_point_id}/photos/{photo_id}', status_code=204)
+async def delete_photo(
+    photo_id: int,
+    kebab_point_id: int = Depends(check_user_owns_kebab_point)
 ):
-    return await k_point_service.delete_logo(k_point_id)
+    await k_point_service.delete_photo(kebab_point_id, photo_id)
