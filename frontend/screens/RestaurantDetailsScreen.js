@@ -105,16 +105,18 @@ const RestaurantDetailsScreen = ({ route }) => {
     loadReviews();
   }, [item?.id]);
 
-  const imageUri = details?.image || details?.photo_url || 'https://via.placeholder.com/800x400?text=Kebab';
+  const imageUri = (details?.photos && details.photos.length > 0) 
+    ? details.photos[0].url 
+    : (details?.image || details?.photo_url || 'https://via.placeholder.com/800x400?text=Kebab');
   const ratingValue = details?.rating ?? '—';
   const brandName = details?.brand?.name;
   const brandLogo = details?.brand?.logo_url;
   const phone = details?.phone_number;
   const openingHours = details?.opening_hours || {};
   
-  const addressString = details?.address
+  const addressString = (details?.address && typeof details.address === 'object')
     ? [details.address.street, details.address.city, details.address.postal_code].filter(Boolean).join(', ')
-    : 'Adres nieznany';
+    : (details?.address || 'Adres nieznany');
   
   const menu = details?.menu || [];
 

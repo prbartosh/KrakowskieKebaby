@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, TextInput, TouchableOpacity, ScrollView, Alert, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet, TextInput, TouchableOpacity, ScrollView, Alert, ActivityIndicator, Image } from 'react-native';
+import * as ImagePicker from 'expo-image-picker';
 import { useTheme } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
 import { restaurantAPI } from '../services/api';
@@ -15,6 +16,7 @@ const AddKebabPointScreen = ({ route, navigation }) => {
     const [city, setCity] = useState('Kraków');
     const [street, setStreet] = useState('');
     const [postalCode, setPostalCode] = useState('');
+    const [image, setImage] = useState(null);
     
     const [loading, setLoading] = useState(false);
     const [errors, setErrors] = useState({});
@@ -26,9 +28,9 @@ const AddKebabPointScreen = ({ route, navigation }) => {
         setFormError('');
 
         // Required fields
-        if (!name.trim()) { newErrors.name = true; valid = false; }
-        if (!city.trim()) { newErrors.city = true; valid = false; }
-        if (!street.trim()) { newErrors.street = true; valid = false; }
+        if (!name.trim()) { newErrors.name = true; valid = false; } 
+        if (!city.trim()) { newErrors.city = true; valid = false; } 
+        if (!street.trim()) { newErrors.street = true; valid = false; } 
         
         // Phone validation (exactly 9 digits)
         const phoneDigits = phone.replace(/\D/g, ''); // Remove non-digits
@@ -58,6 +60,20 @@ const AddKebabPointScreen = ({ route, navigation }) => {
         return valid;
     };
 
+    const pickImage = async () => {
+        // No permissions request is necessary for launching the image library
+        let result = await ImagePicker.launchImageLibraryAsync({
+            mediaTypes: ImagePicker.MediaTypeOptions.Images,
+            allowsEditing: true,
+            aspect: [4, 3],
+            quality: 1,
+        });
+
+        if (!result.canceled) {
+            setImage(result.assets[0]);
+        }
+    };
+
     const handleAddPoint = async () => {
         if (!validate()) {
             return;
@@ -81,6 +97,16 @@ const AddKebabPointScreen = ({ route, navigation }) => {
 
             const response = await restaurantAPI.create(payload, state.userToken);
             console.log("Kebab Point created:", response);
+            
+            // Upload photo if selected
+            if (image) {
+                try {
+                     await restaurantAPI.addPhoto(response.id, image, state.userToken);
+                } catch (photoError) {
+                    console.error("Failed to upload photo:", photoError);
+                    Alert.alert("Uwaga", "Lokal dodany, ale nie udało się wgrać zdjęcia.");
+                }
+            }
             
             // Call the callback from previous screen to show success message
             if (route.params?.onGoBack) {
@@ -181,11 +207,20 @@ const AddKebabPointScreen = ({ route, navigation }) => {
                         onChangeText={setPostalCode}
                     />
 
-                    {/* Photo Placeholder */}
+                    {/* Photo Picker */}
                     <Text style={[styles.label, { color: colors.text, marginTop: 20 }]}>Zdjęcie Lokalu</Text>
-                    <TouchableOpacity style={[styles.logoPicker, { borderColor: colors.muted, borderStyle: 'dashed' }]}>
-                        <Ionicons name="camera-outline" size={32} color={colors.muted} />
-                        <Text style={{ color: colors.muted }}>Dodaj zdjęcie (wkrótce)</Text>
+                    <TouchableOpacity 
+                        style={[styles.logoPicker, { borderColor: colors.muted, borderStyle: 'dashed' }]}
+                        onPress={pickImage}
+                    >
+                         {image ? (
+                            <Image source={{ uri: image.uri }} style={{ width: '100%', height: '100%', borderRadius: 8 }} />
+                        ) : (
+                            <>
+                                <Ionicons name="camera-outline" size={32} color={colors.muted} />
+                                <Text style={{ color: colors.muted }}>Dodaj zdjęcie</Text>
+                            </>
+                        )}
                     </TouchableOpacity>
 
                     <TouchableOpacity 
@@ -239,7 +274,7 @@ const styles = StyleSheet.create({
         fontSize: 16,
     },
     logoPicker: {
-        height: 100,
+        height: 150,
         borderWidth: 2,
         borderRadius: 8,
         justifyContent: 'center',

@@ -88,7 +88,7 @@ const BrandItem = ({ item, navigation, token, colors, onPointAdded }) => {
                             <View key={point.id} style={styles.pointItem}>
                                 <Ionicons name="location-outline" size={16} color={colors.muted} />
                                 <Text style={[styles.pointName, { color: colors.text }]}>
-                                    {point.address || `Lokal #${point.id}`}
+                                    {point.address ? (typeof point.address === 'string' ? point.address : `${point.address.street}, ${point.address.city}`) : `Lokal #${point.id}`}
                                 </Text>
                             </View>
                         ))

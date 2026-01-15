@@ -13,7 +13,11 @@
       "pon-pt": "10:00 - 02:00",
       "sob-nd": "12:00 - 04:00"
     },
-    "phone_number": "123456789"
+    "phone_number": "123456789",
+    "photos": [
+      "https://rybyswiata.pl/wp-content/uploads/2013/07/kebab-przepis-rybyswiata-pl.png",
+      "https://images.unsplash.com/photo-1561651823-34feb02250e4?q=80&w=1000&auto=format&fit=crop"
+    ]
   },
   {
     "name": "Efes Kebab - Centrum",
@@ -28,7 +32,11 @@
     "opening_hours": {
       "codziennie": "11:00 - 23:00"
     },
-    "phone_number": "987654321"
+    "phone_number": "987654321",
+    "photos": [
+      "https://images.unsplash.com/photo-1529006557810-274b9b2fc783?q=80&w=1000&auto=format&fit=crop",
+      "https://przeglad-gastronomiczny.pl/wp-content/uploads/2025/07/Dzien-Kebaba.jpg"
+    ]
   },
   {
     "name": "13 Kebab - Kazimierz",
@@ -44,7 +52,11 @@
       "nd-czw": "12:00 - 01:00",
       "pt-sob": "12:00 - 03:00"
     },
-    "phone_number": "555666777"
+    "phone_number": "555666777",
+    "photos": [
+      "https://izmir.pl/wp-content/uploads/2025/07/jak-kroic-mieso-do-kebaba-1.jpg",
+      "https://images.unsplash.com/photo-1561651823-34feb02250e4?q=80&w=1000&auto=format&fit=crop"
+    ]
   },
   {
     "name": "Sami Am Am - Rynek",
@@ -59,7 +71,10 @@
     "opening_hours": {
       "codziennie": "10:00 - 22:00"
     },
-    "phone_number": "444555666"
+    "phone_number": "444555666",
+    "photos": [
+      "https://przeglad-gastronomiczny.pl/wp-content/uploads/2025/07/Dzien-Kebaba.jpg"
+    ]
   },
   {
     "name": "Habiby Kebab - Podgórze",
@@ -75,7 +90,10 @@
       "pon-sob": "11:00 - 23:00",
       "nd": "12:00 - 22:00"
     },
-    "phone_number": "333444555"
+    "phone_number": "333444555",
+    "photos": [
+      "https://images.unsplash.com/photo-1529006557810-274b9b2fc783?q=80&w=1000&auto=format&fit=crop"
+    ]
   },
   {
     "name": "Król Kebabu - Nowa Huta",
@@ -90,7 +108,10 @@
     "opening_hours": {
       "codziennie": "09:00 - 21:00"
     },
-    "phone_number": "222333444"
+    "phone_number": "222333444",
+    "photos": [
+      "https://rybyswiata.pl/wp-content/uploads/2013/07/kebab-przepis-rybyswiata-pl.png"
+    ]
   },
   {
     "name": "Sultan Kebab - Krowodrza",
@@ -106,7 +127,10 @@
       "pon-pt": "10:00 - 22:00",
       "sob": "12:00 - 00:00"
     },
-    "phone_number": "111222333"
+    "phone_number": "111222333",
+    "photos": [
+      "https://przeglad-gastronomiczny.pl/wp-content/uploads/2025/07/Dzien-Kebaba.jpg"
+    ]
   },
   {
     "name": "Kebab King - Galeria",
@@ -121,7 +145,10 @@
     "opening_hours": {
       "codziennie": "09:00 - 22:00"
     },
-    "phone_number": "999888777"
+    "phone_number": "999888777",
+    "photos": [
+      "https://images.unsplash.com/photo-1561651823-34feb02250e4?q=80&w=1000&auto=format&fit=crop"
+    ]
   },
   {
     "name": "Mr. Kebab - Ruczaj",
@@ -136,7 +163,10 @@
     "opening_hours": {
       "codziennie": "11:00 - 23:00"
     },
-    "phone_number": "888777666"
+    "phone_number": "888777666",
+    "photos": [
+       "https://izmir.pl/wp-content/uploads/2025/07/jak-kroic-mieso-do-kebaba-1.jpg"
+    ]
   },
   {
     "name": "Kebab Station - Dworzec",
@@ -151,7 +181,10 @@
     "opening_hours": {
       "24h": "Otwarte całą dobę"
     },
-    "phone_number": "777666555"
+    "phone_number": "777666555",
+    "photos": [
+      "https://rybyswiata.pl/wp-content/uploads/2013/07/kebab-przepis-rybyswiata-pl.png"
+    ]
   },
   {
     "name": "Berlin Döner Kebap - Bonarka",
@@ -166,7 +199,10 @@
     "opening_hours": {
       "codziennie": "10:00 - 21:00"
     },
-    "phone_number": "666555444"
+    "phone_number": "666555444",
+    "photos": [
+       "https://images.unsplash.com/photo-1529006557810-274b9b2fc783?q=80&w=1000&auto=format&fit=crop"
+    ]
   },
   {
     "name": "Amrit Kebab - Grzegórzki",
@@ -181,7 +217,10 @@
     "opening_hours": {
       "codziennie": "11:00 - 00:00"
     },
-    "phone_number": "555444333"
+    "phone_number": "555444333",
+    "photos": [
+       "https://rybyswiata.pl/wp-content/uploads/2013/07/kebab-przepis-rybyswiata-pl.png"
+    ]
   },
   {
     "name": "Kebab House - Prądnik",
@@ -197,7 +236,10 @@
       "pon-pt": "12:00 - 22:00",
       "sob-nd": "12:00 - 23:00"
     },
-    "phone_number": "444333222"
+    "phone_number": "444333222",
+    "photos": [
+       "https://images.unsplash.com/photo-1529006557810-274b9b2fc783?q=80&w=1000&auto=format&fit=crop"
+    ]
   },
   {
     "name": "Alibaba Kebab - Czyżyny",
@@ -212,7 +254,10 @@
     "opening_hours": {
       "codziennie": "10:00 - 20:00"
     },
-    "phone_number": "333222111"
+    "phone_number": "333222111",
+    "photos": [
+      "https://przeglad-gastronomiczny.pl/wp-content/uploads/2025/07/Dzien-Kebaba.jpg"
+    ]
   },
   {
     "name": "Kebab Factory - Zabłocie",
@@ -228,7 +273,10 @@
       "pon-pt": "11:00 - 19:00",
       "sob": "12:00 - 20:00"
     },
-    "phone_number": "222111000"
+    "phone_number": "222111000",
+    "photos": [
+      "https://izmir.pl/wp-content/uploads/2025/07/jak-kroic-mieso-do-kebaba-1.jpg"
+    ]
   },
   {
     "name": "Złoty Róg - Salwator",
@@ -243,7 +291,10 @@
     "opening_hours": {
       "codziennie": "10:00 - 23:00"
     },
-    "phone_number": "000111222"
+    "phone_number": "000111222",
+    "photos": [
+      "https://images.unsplash.com/photo-1561651823-34feb02250e4?q=80&w=1000&auto=format&fit=crop"
+    ]
   },
   {
     "name": "Kebab u Prawdziwego Polaka - Bieżanów",
@@ -258,7 +309,10 @@
     "opening_hours": {
       "codziennie": "12:00 - 22:00"
     },
-    "phone_number": "111000999"
+    "phone_number": "111000999",
+    "photos": [
+      "https://rybyswiata.pl/wp-content/uploads/2013/07/kebab-przepis-rybyswiata-pl.png"
+    ]
   },
   {
     "name": "Krakowski Kebab - Kleparz",
@@ -273,7 +327,10 @@
     "opening_hours": {
       "codziennie": "09:00 - 20:00"
     },
-    "phone_number": "222999888"
+    "phone_number": "222999888",
+    "photos": [
+       "https://images.unsplash.com/photo-1529006557810-274b9b2fc783?q=80&w=1000&auto=format&fit=crop"
+    ]
   },
   {
     "name": "Smak Orientu - Łagiewniki",
@@ -288,7 +345,10 @@
     "opening_hours": {
       "codziennie": "10:00 - 21:00"
     },
-    "phone_number": "333888777"
+    "phone_number": "333888777",
+    "photos": [
+      "https://przeglad-gastronomiczny.pl/wp-content/uploads/2025/07/Dzien-Kebaba.jpg"
+    ]
   },
   {
     "name": "Ostry Kebab - Azory",
@@ -303,7 +363,10 @@
     "opening_hours": {
       "codziennie": "11:00 - 22:00"
     },
-    "phone_number": "444777666"
+    "phone_number": "444777666",
+    "photos": [
+       "https://izmir.pl/wp-content/uploads/2025/07/jak-kroic-mieso-do-kebaba-1.jpg"
+    ]
   },
   {
     "name": "Mega Kebab - Mistrzejowice",
@@ -318,7 +381,10 @@
     "opening_hours": {
       "pon-sob": "12:00 - 21:00"
     },
-    "phone_number": "555666777"
+    "phone_number": "555666777",
+    "photos": [
+      "https://images.unsplash.com/photo-1561651823-34feb02250e4?q=80&w=1000&auto=format&fit=crop"
+    ]
   },
   {
     "name": "Nocny Kebab - Miasteczko",
@@ -333,7 +399,10 @@
     "opening_hours": {
       "codziennie": "18:00 - 05:00"
     },
-    "phone_number": "666555444"
+    "phone_number": "666555444",
+    "photos": [
+      "https://rybyswiata.pl/wp-content/uploads/2013/07/kebab-przepis-rybyswiata-pl.png"
+    ]
   },
   {
     "name": "Express Kebab - Bronowice Małe",
@@ -348,7 +417,10 @@
     "opening_hours": {
       "codziennie": "10:00 - 23:00"
     },
-    "phone_number": "777444333"
+    "phone_number": "777444333",
+    "photos": [
+      "https://images.unsplash.com/photo-1561651823-34feb02250e4?q=80&w=1000&auto=format&fit=crop"
+    ]
   },
   {
     "name": "Kebab World - Dębniki",
@@ -363,7 +435,10 @@
     "opening_hours": {
       "codziennie": "11:00 - 22:00"
     },
-    "phone_number": "888333222"
+    "phone_number": "888333222",
+    "photos": [
+       "https://izmir.pl/wp-content/uploads/2025/07/jak-kroic-mieso-do-kebaba-1.jpg"
+    ]
   },
   {
     "name": "Dara Kebab - Wola Justowska",
@@ -378,6 +453,9 @@
     "opening_hours": {
       "codziennie": "12:00 - 21:00"
     },
-    "phone_number": "999222111"
+    "phone_number": "999222111",
+    "photos": [
+      "https://rybyswiata.pl/wp-content/uploads/2013/07/kebab-przepis-rybyswiata-pl.png"
+    ]
   }
 ]

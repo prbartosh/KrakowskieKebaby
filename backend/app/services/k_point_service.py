@@ -33,15 +33,15 @@ async def create_k_point(data: KebabPointCreate, current_user: User) -> KebabPoi
     return new_kebab_point
 
 async def get_all_k_points() -> list[KebabPoint]:
-    return await KebabPoint.all().prefetch_related("address")
+    return await KebabPoint.all().prefetch_related("address", "photos")
 
 async def get_all_users_k_points(
     current_user: User) -> list[KebabPoint]:
-    k_points = await KebabPoint.filter(brand__owners__id=current_user.id)
+    k_points = await KebabPoint.filter(brand__owners__id=current_user.id).prefetch_related("address", "photos")
     return k_points
 
 async def get_k_point_obj_by_id(id: int) -> KebabPoint | None:
-    k_point = await KebabPoint.get_or_none(id=id).prefetch_related('address')
+    k_point = await KebabPoint.get_or_none(id=id).prefetch_related('address', 'photos')
     return k_point
 
 async def get_k_point_by_id(id: int) -> KebabPoint:
@@ -84,28 +84,21 @@ async def get_k_point_menu(k_point_id: int) -> Menu:
     menu = k_point.menu
     return menu
 
-# TODO: kebab_point photo add/update/delete
-async def update_photo(file: File, k_point_id: Annotated[int, Depends(check_user_owns_kebab_point)]) -> str:
-    current_k_point = await get_k_point_obj_by_id(k_point_id)
-    if not current_k_point:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="kebab point not found")
-    
-    new_photo_url = await file_service.save_k_point_photo(file)
+from app.models.KebabPointPhoto_Model import KebabPointPhoto
 
-    if current_k_point.photo_url:
-        await file_service.delete_file(current_k_point.photo_url)
-    
-    current_k_point.photo_url = new_photo_url
-    await current_k_point.save()
-    return new_photo_url
-
-async def delete_logo(k_point_id: Annotated[int, ()]):
+async def add_photo(k_point_id: int, file: File) -> KebabPointPhoto:
     k_point = await get_k_point_obj_by_id(k_point_id)
     if not k_point:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="kebab point doesn't exits")
-    if k_point.photo_url:
-        await file_service.delete_file(k_point.photo_url)
-        k_point.photo_url = None
-        await k_point.save()
-        return f"Deleted {k_point.name} photo"
-    return "No Kebab Point photo"
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Kebab Point not found")
+    
+    photo_url = await file_service.save_k_point_photo(file)
+    photo = await KebabPointPhoto.create(url=photo_url, kebab_point=k_point)
+    return photo
+
+async def delete_photo(k_point_id: int, photo_id: int):
+    photo = await KebabPointPhoto.get_or_none(id=photo_id, kebab_point_id=k_point_id)
+    if not photo:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Photo not found")
+    
+    await file_service.delete_file(photo.url)
+    await photo.delete()
