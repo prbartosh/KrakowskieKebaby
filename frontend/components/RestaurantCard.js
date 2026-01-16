@@ -5,6 +5,7 @@ import { useNavigation } from '@react-navigation/native';
 import { useTheme } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
 import { favoriteAPI } from '../services/api';
+import { localFavorites } from '../services/localFavorites';
 
 const RestaurantCard = ({ item, onFavoriteToggle }) => {
   const navigation = useNavigation();
@@ -20,20 +21,32 @@ const RestaurantCard = ({ item, onFavoriteToggle }) => {
     : (item.address || item.phone_number || 'Adres nieznany');
   const [isFavorite, setIsFavorite] = useState(!!item.is_favorite);
 
+  React.useEffect(() => {
+    let mounted = true;
+    const check = async () => {
+      try {
+        const fav = await localFavorites.isFavorite(item.id, state?.userToken);
+        if (mounted) setIsFavorite(fav);
+      } catch {}
+    };
+    check();
+    return () => { mounted = false; };
+  }, [item.id, state?.userToken]);
+
   const toggleFavorite = async () => {
     if (!state?.userToken) {
       navigation.navigate('Login');
       return;
     }
     try {
-      const prevState = isFavorite;
       setIsFavorite(prev => !prev);
       if (!isFavorite) {
         await favoriteAPI.add(item.id, state.userToken);
+        await localFavorites.add(item, state.userToken);
         if (onFavoriteToggle) onFavoriteToggle('Dodano do ulubionych', 'success');
       } else {
-        await favoriteAPI.remove(item.id, state.userToken);
-        if (onFavoriteToggle) onFavoriteToggle('Usunięto z ulubionych', 'info');
+        await localFavorites.remove(item.id, state.userToken);
+        if (onFavoriteToggle) onFavoriteToggle('Usunięto z ulubionych (lokalnie)', 'info');
       }
     } catch (e) {
       setIsFavorite(prev => !prev);
@@ -47,7 +60,12 @@ const RestaurantCard = ({ item, onFavoriteToggle }) => {
       onPress={() => navigation.navigate('Details', { item })}
     >
       <Image source={{ uri: imageUri }} style={styles.image} />
-      <TouchableOpacity style={styles.favoriteButton} onPress={toggleFavorite}>
+      <TouchableOpacity
+        style={styles.favoriteButton}
+        onPress={toggleFavorite}
+        accessibilityRole="button"
+        accessibilityLabel={isFavorite ? 'Usuń z ulubionych' : 'Dodaj do ulubionych'}
+      >
         <Ionicons name={isFavorite ? 'heart' : 'heart-outline'} size={22} color={isFavorite ? colors.primary : colors.text} />
       </TouchableOpacity>
 

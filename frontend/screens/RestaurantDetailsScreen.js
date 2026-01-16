@@ -17,6 +17,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { restaurantAPI, reviewAPI, favoriteAPI } from '../services/api';
+import { localFavorites } from '../services/localFavorites';
 import { DetailsSkeleton, SkeletonLoader } from '../components/SkeletonLoader';
 import EmptyState from '../components/EmptyState';
 import Toast from '../components/Toast';
@@ -57,11 +58,12 @@ const RestaurantDetailsScreen = ({ route }) => {
     }
     try {
       if (isFavorite) {
-        await favoriteAPI.remove(item.id, state.userToken);
+        await localFavorites.remove(item.id, state.userToken);
         setIsFavorite(false);
-        success('Usunięto z ulubionych');
+        success('Usunięto z ulubionych (lokalnie)');
       } else {
         await favoriteAPI.add(item.id, state.userToken);
+        await localFavorites.add(details || item, state.userToken);
         setIsFavorite(true);
         success('Dodano do ulubionych');
       }
@@ -116,11 +118,7 @@ const RestaurantDetailsScreen = ({ route }) => {
         return;
       }
       try {
-        const favorites = await favoriteAPI.getAll(state.userToken);
-        const isFav = favorites.some(fav => {
-          const favId = fav?.id ?? fav?.kebab_point_id ?? fav?.kebab_point?.id;
-          return favId != null && String(favId) === String(item.id);
-        });
+        const isFav = await localFavorites.isFavorite(item.id, state.userToken);
         setIsFavorite(isFav);
       } catch (err) {
         setIsFavorite(false);
@@ -214,9 +212,15 @@ const RestaurantDetailsScreen = ({ route }) => {
               )}
               showsHorizontalScrollIndicator={false}
             />
+
+            {/* Overlays for contrast */}
+            <View pointerEvents="none" style={styles.photoOverlayTop} />
+            <View pointerEvents="none" style={styles.photoOverlayBottom} />
             
             {/* Favorite Button */}
             <TouchableOpacity 
+              accessibilityRole="button"
+              accessibilityLabel={isFavorite ? 'Usuń z ulubionych' : 'Dodaj do ulubionych'}
               style={[styles.favoriteButton, { backgroundColor: isFavorite ? colors.rating : 'rgba(0,0,0,0.3)' }]}
               onPress={toggleFavorite}
             >
@@ -433,6 +437,22 @@ const styles = StyleSheet.create({
     width: 8,
     height: 8,
     borderRadius: 4,
+  },
+  photoOverlayTop: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 60,
+    backgroundColor: 'rgba(0,0,0,0.18)',
+  },
+  photoOverlayBottom: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    height: 80,
+    backgroundColor: 'rgba(0,0,0,0.18)',
   },
   favoriteButton: {
     position: 'absolute',
