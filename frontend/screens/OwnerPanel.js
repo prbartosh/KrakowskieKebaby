@@ -35,6 +35,11 @@ const BrandItem = ({ item, navigation, token, colors, onPointAdded }) => {
         setExpanded(!expanded);
     };
 
+    const handlePointAction = (msg) => {
+        if (onPointAdded) onPointAdded(msg); // Notify parent to show toast
+        fetchPoints(); // Refresh local list
+    };
+
     return (
         <View style={[styles.card, { backgroundColor: colors.card }]}>
             {/* Main Header Row */}
@@ -85,12 +90,20 @@ const BrandItem = ({ item, navigation, token, colors, onPointAdded }) => {
                         </Text>
                     ) : (
                         kebabPoints.map((point) => (
-                            <View key={point.id} style={styles.pointItem}>
+                            <TouchableOpacity 
+                                key={point.id} 
+                                style={styles.pointItem}
+                                onPress={() => navigation.navigate('EditKebabPoint', {
+                                    kebabPoint: point,
+                                    onGoBack: handlePointAction // Use local handler to refresh list
+                                })}
+                            >
                                 <Ionicons name="location-outline" size={16} color={colors.muted} />
                                 <Text style={[styles.pointName, { color: colors.text }]}>
-                                    {point.address ? (typeof point.address === 'string' ? point.address : `${point.address.street}, ${point.address.city}`) : `Lokal #${point.id}`}
+                                    {point.address?.street || point.address?.city || point.name}
                                 </Text>
-                            </View>
+                                <Ionicons name="chevron-forward" size={16} color={colors.muted} style={{ marginLeft: 'auto' }} />
+                            </TouchableOpacity>
                         ))
                     )}
                     
@@ -100,7 +113,7 @@ const BrandItem = ({ item, navigation, token, colors, onPointAdded }) => {
                         onPress={() => navigation.navigate('AddKebabPoint', { 
                             brandId: item.id, 
                             brandName: item.name,
-                            onGoBack: onPointAdded
+                            onGoBack: handlePointAction // Use local handler
                         })}
                     >
                          <Text style={{ color: colors.primary, fontSize: 14, fontWeight: 'bold' }}>+ Dodaj Lokal</Text>

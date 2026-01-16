@@ -302,18 +302,59 @@ export const restaurantAPI = {
     return handleResponse(response);
   },
 
-  // Delete photo from a kebab point
-  deletePhoto: async (kebabPointId, photoId, token) => {
-    const response = await fetch(`${BASE_URL}/kebab_points/${kebabPointId}/photos/${photoId}`, {
+  // Upload logo for a kebab point
+  uploadLogo: async (kebabPointId, file, token) => {
+    const formData = new FormData();
+    if (file.uri) {
+        formData.append('file', {
+            uri: file.uri,
+            name: file.fileName || 'photo.jpg',
+            type: file.mimeType || 'image/jpeg',
+        });
+    } else {
+        formData.append('file', file);
+    }
+
+    const response = await fetch(`${BASE_URL}/kebab_points/${kebabPointId}/logo`, {
+      method: 'PATCH',
+      headers: {
+        ...buildAuthHeaders(token),
+      },
+      body: formData,
+    });
+    
+    if (!response.ok) {
+         const text = await response.text();
+         throw new Error(text || `Request failed (${response.status})`);
+    }
+    return await response.text();
+  },
+
+  // Update kebab point
+  update: async (kebabPointId, data, token) => {
+    const response = await fetch(`${BASE_URL}/kebab_points/${kebabPointId}`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        ...buildAuthHeaders(token),
+      },
+      body: JSON.stringify(data),
+    });
+
+    return handleResponse(response);
+  },
+
+  // Delete kebab point
+  delete: async (kebabPointId, token) => {
+    const response = await fetch(`${BASE_URL}/kebab_points/${kebabPointId}`, {
       method: 'DELETE',
       headers: {
         ...buildAuthHeaders(token),
       },
     });
 
-    if (response.status === 204) {
-      return true;
-    }
+    // 204 No Content handling or empty JSON
+    if (response.status === 204) return true;
     return handleResponse(response);
   },
 };

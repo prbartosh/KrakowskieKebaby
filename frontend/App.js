@@ -23,6 +23,7 @@ import OwnerPanel from './screens/OwnerPanel';
 import AddBrandScreen from './screens/AddBrandScreen';
 import EditBrandScreen from './screens/EditBrandScreen';
 import AddKebabPointScreen from './screens/AddKebabPointScreen';
+import EditKebabPointScreen from './screens/EditKebabPointScreen';
 import { useTheme } from './context/ThemeContext';
 
 const Tab = createBottomTabNavigator();
@@ -98,6 +99,11 @@ function AppStack() {
         name="AddKebabPoint"
         component={AddKebabPointScreen}
         options={{ title: 'Dodaj Lokal' }}
+      />
+      <Stack.Screen
+        name="EditKebabPoint"
+        component={EditKebabPointScreen}
+        options={{ title: 'Edytuj Lokal' }}
       />
     </Stack.Navigator>
   );
