@@ -75,6 +75,11 @@ function AppStack() {
         options={{ title: 'Szczegóły Restauracji' }}
       />
       <Stack.Screen
+        name="Favorites"
+        component={FavoritesScreen}
+        options={{ title: 'Ulubione Kebaby' }}
+      />
+      <Stack.Screen
         name="Settings"
         component={SettingsScreen}
         options={{ title: 'Ustawienia' }}

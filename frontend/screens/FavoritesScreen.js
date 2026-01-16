@@ -52,7 +52,7 @@ const FavoritesScreen = () => {
           title={!state?.userToken ? "Wymagane logowanie" : "Wystąpił błąd"}
           message={error}
           actionLabel={!state?.userToken ? null : "Spróbuj ponownie"}
-          onAction={!state?.userToken ? null : loadData}
+          onAction={!state?.userToken ? null : refetch}
         />
       ) : (
         <FlatList

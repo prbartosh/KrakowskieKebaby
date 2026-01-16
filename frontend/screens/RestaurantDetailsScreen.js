@@ -9,12 +9,14 @@ import {
   TextInput,
   TouchableOpacity,
   Alert,
+  FlatList,
+  Dimensions,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
-import { restaurantAPI, reviewAPI } from '../services/api';
+import { restaurantAPI, reviewAPI, favoriteAPI } from '../services/api';
 import { DetailsSkeleton, SkeletonLoader } from '../components/SkeletonLoader';
 import EmptyState from '../components/EmptyState';
 import Toast from '../components/Toast';
@@ -32,6 +34,8 @@ const RestaurantDetailsScreen = ({ route }) => {
   const [reviews, setReviews] = useState([]);
   const [reviewsLoading, setReviewsLoading] = useState(true);
   const [reviewsError, setReviewsError] = useState('');
+  const [currentPhotoIndex, setCurrentPhotoIndex] = useState(0);
+  const [isFavorite, setIsFavorite] = useState(false);
 
   // Local-only state for the add-review modal
   const [modalVisible, setModalVisible] = useState(false);
@@ -44,6 +48,26 @@ const RestaurantDetailsScreen = ({ route }) => {
     setSizeToPrice(0);
     setComment('');
     setModalVisible(true);
+  };
+
+  const toggleFavorite = async () => {
+    if (!state?.userToken) {
+      showError('Zaloguj się, aby dodać do ulubionych');
+      return;
+    }
+    try {
+      if (isFavorite) {
+        await favoriteAPI.remove(item.id, state.userToken);
+        setIsFavorite(false);
+        success('Usunięto z ulubionych');
+      } else {
+        await favoriteAPI.add(item.id, state.userToken);
+        setIsFavorite(true);
+        success('Dodano do ulubionych');
+      }
+    } catch (e) {
+      showError(e?.message || 'Nie udało się zaktualizować ulubionych');
+    }
   };
 
   const submitReview = async () => {
@@ -84,6 +108,27 @@ const RestaurantDetailsScreen = ({ route }) => {
 
     fetchDetails();
   }, [item?.id]);
+  // Check if current restaurant is in user's favorites
+  useEffect(() => {
+    const checkIfFavorite = async () => {
+      if (!state?.userToken || !item?.id) {
+        setIsFavorite(false);
+        return;
+      }
+      try {
+        const favorites = await favoriteAPI.getAll(state.userToken);
+        const isFav = favorites.some(fav => {
+          const favId = fav?.id ?? fav?.kebab_point_id ?? fav?.kebab_point?.id;
+          return favId != null && String(favId) === String(item.id);
+        });
+        setIsFavorite(isFav);
+      } catch (err) {
+        setIsFavorite(false);
+      }
+    };
+
+    checkIfFavorite();
+  }, [state?.userToken, item?.id]);
 
   // Fetch reviews for this restaurant
   useEffect(() => {
@@ -147,7 +192,55 @@ const RestaurantDetailsScreen = ({ route }) => {
   return (
     <SafeAreaView style={[{ flex: 1, backgroundColor: colors.background }]}>
       <ScrollView style={[styles.container, { backgroundColor: colors.background }]} contentContainerStyle={{ paddingBottom: 40 }}>
-        <Image source={{ uri: imageUri }} style={styles.image} />
+        {/* Photo Gallery */}
+        {details?.photos && details.photos.length > 0 ? (
+          <View style={styles.photoGalleryContainer}>
+            <FlatList
+              data={details.photos}
+              keyExtractor={(_, idx) => idx.toString()}
+              horizontal
+              pagingEnabled
+              scrollEventThrottle={16}
+              onScroll={(e) => {
+                const contentOffsetX = e.nativeEvent.contentOffset.x;
+                const currentIndex = Math.round(contentOffsetX / Dimensions.get('window').width);
+                setCurrentPhotoIndex(currentIndex);
+              }}
+              renderItem={({ item }) => (
+                <Image 
+                  source={{ uri: item.url }} 
+                  style={[styles.image, { width: Dimensions.get('window').width }]} 
+                />
+              )}
+              showsHorizontalScrollIndicator={false}
+            />
+            
+            {/* Favorite Button */}
+            <TouchableOpacity 
+              style={[styles.favoriteButton, { backgroundColor: isFavorite ? colors.rating : 'rgba(0,0,0,0.3)' }]}
+              onPress={toggleFavorite}
+            >
+              <Ionicons name={isFavorite ? 'heart' : 'heart-outline'} size={24} color="#fff" />
+            </TouchableOpacity>
+            
+            {/* Dot Indicators */}
+            {details.photos.length > 1 && (
+              <View style={[styles.photoIndicators, { backgroundColor: 'rgba(0,0,0,0.5)' }]}>
+                {details.photos.map((_, idx) => (
+                  <View
+                    key={idx}
+                    style={[
+                      styles.dot,
+                      { backgroundColor: idx === currentPhotoIndex ? colors.cardText : 'rgba(255,255,255,0.4)' }
+                    ]}
+                  />
+                ))}
+              </View>
+            )}
+          </View>
+        ) : (
+          <Image source={{ uri: 'https://via.placeholder.com/800x400?text=Kebab' }} style={styles.image} />
+        )}
 
         <View style={[styles.contentContainer, { backgroundColor: colors.card }] }>
           <View style={styles.headerRow}>
@@ -319,6 +412,38 @@ const styles = StyleSheet.create({
     width: '100%',
     height: 280,
     backgroundColor: '#e0e0e0',
+  },
+  photoGalleryContainer: {
+    position: 'relative',
+    width: '100%',
+    height: 280,
+  },
+  photoIndicators: {
+    position: 'absolute',
+    bottom: 12,
+    left: 0,
+    right: 0,
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: 6,
+    paddingVertical: 8,
+  },
+  dot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+  },
+  favoriteButton: {
+    position: 'absolute',
+    top: 12,
+    right: 12,
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    justifyContent: 'center',
+    alignItems: 'center',
+    zIndex: 10,
   },
   contentContainer: {
     padding: 24,

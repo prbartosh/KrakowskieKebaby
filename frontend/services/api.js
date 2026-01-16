@@ -374,18 +374,15 @@ export const favoriteAPI = {
     }
   },
 
-  // Add to favorites
+  // Add to favorites - uses backend endpoint
   add: async (restaurantId, token) => {
     try {
-      const response = await fetch(`${BASE_URL}/favorites`, {
+      const response = await fetch(`${BASE_URL}/kebab_points/${restaurantId}/favorite/add`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify({
-          kebab_point_id: restaurantId,
-        }),
       });
 
       if (!response.ok) throw new Error('Failed to add favorite');
