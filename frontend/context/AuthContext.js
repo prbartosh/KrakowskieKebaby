@@ -44,6 +44,25 @@ export const AuthProvider = ({ children }) => {
     }
   );
 
+  // Helper to fetch user and role
+  const fetchUserAndRole = async (token) => {
+    try {
+      const userData = await authAPI.getMe(token);
+      try {
+        // Try to fetch detailed role info
+        const roleData = await authAPI.getRole(token);
+        // Merge role data into user object. 
+        // Assuming roleData is like {"OWNER": 3} or just an ID
+        return { ...userData, roleDetails: roleData };
+      } catch (roleError) {
+        console.warn("Could not fetch extra role details:", roleError);
+        return userData;
+      }
+    } catch (error) {
+      throw error;
+    }
+  };
+
   // Effect to restore token on app load
   useEffect(() => {
     const bootstrapAsync = async () => {
@@ -53,7 +72,7 @@ export const AuthProvider = ({ children }) => {
       try {
         userToken = await AsyncStorage.getItem('userToken');
         if (userToken) {
-          user = await authAPI.getMe(userToken);
+          user = await fetchUserAndRole(userToken);
         }
       } catch (e) {
         // If token is invalid, clean up and continue without auth
@@ -71,7 +90,8 @@ export const AuthProvider = ({ children }) => {
   const performSignIn = async (username, password) => {
     const { access_token: token } = await authAPI.login(username, password);
     await AsyncStorage.setItem('userToken', token);
-    const user = await authAPI.getMe(token);
+    
+    const user = await fetchUserAndRole(token);
 
     dispatch({ type: 'SIGN_IN', payload: { token, user } });
     return { token, user };
@@ -94,7 +114,7 @@ export const AuthProvider = ({ children }) => {
     refreshUser: async () => {
       if (state.userToken) {
         try {
-          const user = await authAPI.getMe(state.userToken);
+          const user = await fetchUserAndRole(state.userToken);
           dispatch({ type: 'SIGN_IN', payload: { token: state.userToken, user } });
         } catch (e) {
           // If refresh fails, token might be invalid
