@@ -2,6 +2,8 @@
 // This file will handle all HTTP requests to the KebabFinder API
 
 // Allow overriding the backend URL via Expo env; default to local dev
+// NOTE: For Android Emulator use 'http://10.0.2.2:8000'
+// NOTE: For Physical Device use your LAN IP 'http://192.168.x.x:8000'
 const BASE_URL = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:8000';
 
 const buildAuthHeaders = (token) => {
@@ -302,8 +304,8 @@ export const restaurantAPI = {
     return handleResponse(response);
   },
 
-  // Upload logo for a kebab point
-  uploadLogo: async (kebabPointId, file, token) => {
+  // Add photo for a kebab point
+  addPhoto: async (kebabPointId, file, token) => {
     const formData = new FormData();
     if (file.uri) {
         formData.append('file', {
@@ -315,19 +317,15 @@ export const restaurantAPI = {
         formData.append('file', file);
     }
 
-    const response = await fetch(`${BASE_URL}/kebab_points/${kebabPointId}/logo`, {
-      method: 'PATCH',
+    const response = await fetch(`${BASE_URL}/kebab_points/${kebabPointId}/photos`, {
+      method: 'POST',
       headers: {
         ...buildAuthHeaders(token),
       },
       body: formData,
     });
     
-    if (!response.ok) {
-         const text = await response.text();
-         throw new Error(text || `Request failed (${response.status})`);
-    }
-    return await response.text();
+    return handleResponse(response);
   },
 
   // Update kebab point

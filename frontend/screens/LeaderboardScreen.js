@@ -1,7 +1,7 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import { View, Text, StyleSheet, FlatList, TextInput, TouchableOpacity, RefreshControl, Image } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import RestaurantCard from '../components/RestaurantCard';
 import { RestaurantCardSkeleton } from '../components/SkeletonLoader';
 import EmptyState from '../components/EmptyState';
@@ -31,6 +31,18 @@ const LeaderboardScreen = () => {
       () => restaurantAPI.getAll(state?.userToken),
       [state?.userToken]
     );
+
+    useFocusEffect(
+        useCallback(() => {
+            refetch();
+        }, [])
+    );
+
+    useEffect(() => {
+        if (data) {
+            console.log("LEADERBOARD DATA FETCHED:", JSON.stringify(data, null, 2));
+        }
+    }, [data]);
 
     const handleRefresh = async () => {
         setRefreshing(true);

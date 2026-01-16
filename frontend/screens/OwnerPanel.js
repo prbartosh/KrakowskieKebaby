@@ -17,7 +17,12 @@ const BrandItem = ({ item, navigation, token, colors, onPointAdded }) => {
         setLoadingPoints(true);
         try {
             const allPoints = await restaurantAPI.getMyKebabPoints(token);
+            // Log raw data to inspect structure and content
+            console.log("OWNER PANEL POINTS RAW:", JSON.stringify(allPoints.slice(0, 3), null, 2)); 
+            
             const filteredPoints = allPoints.filter(p => p.brand_id === item.id);
+            // Sort by ID to keep order stable
+            filteredPoints.sort((a, b) => a.id - b.id);
             setKebabPoints(filteredPoints);
             setPointsLoaded(true);
         } catch (error) {
@@ -61,7 +66,10 @@ const BrandItem = ({ item, navigation, token, colors, onPointAdded }) => {
                 <View style={styles.actions}>
                     <TouchableOpacity 
                         style={styles.iconButton}
-                        onPress={() => navigation.navigate('EditBrand', { brand: item })}
+                        onPress={() => navigation.navigate('EditBrand', { 
+                            brand: item,
+                            onGoBack: handlePointAction // Reuse handler to show toast and refresh
+                        })}
                     >
                         <Ionicons name="pencil" size={20} color={colors.primary} />
                     </TouchableOpacity>
@@ -167,6 +175,8 @@ const OwnerPanel = ({ navigation, route }) => {
         setLoading(true);
         try {
             const data = await brandAPI.getMyList(state.userToken);
+            // Sort by ID to keep order stable after updates
+            data.sort((a, b) => a.id - b.id);
             setBrands(data);
         } catch (error) {
             console.error("Failed to fetch my brands:", error);

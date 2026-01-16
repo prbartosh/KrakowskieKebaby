@@ -7,14 +7,30 @@ import { useAuth } from '../context/AuthContext';
 import { favoriteAPI } from '../services/api';
 import { localFavorites } from '../services/localFavorites';
 
+const BASE_URL = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:8000';
+
+const getFullImageUrl = (url) => {
+  if (!url) return null;
+  if (url.startsWith('http')) return url;
+  // If relative path, prepend backend URL
+  // Remove leading slash if strictly needed, but browsers handle double slashes // okay usually.
+  // Backend likely returns 'uploads/...' or '/uploads/...'
+  const cleanPath = url.startsWith('/') ? url : `/${url}`;
+  return `${BASE_URL}${cleanPath}`;
+};
+
 const RestaurantCard = ({ item, onFavoriteToggle }) => {
   const navigation = useNavigation();
   const { colors } = useTheme();
   const { state } = useAuth();
 
-  const imageUri = (item.photos && item.photos.length > 0) 
-    ? item.photos[0].url 
-    : (item.image || item.photo_url || 'https://via.placeholder.com/600x400?text=Kebab');
+  // Get the LAST photo from the array (most recently added)
+  const rawImageUri = (item.photos && item.photos.length > 0) 
+    ? item.photos[item.photos.length - 1].url 
+    : (item.image || item.photo_url);
+
+  const imageUri = getFullImageUrl(rawImageUri) || 'https://via.placeholder.com/600x400?text=Kebab';
+
   const rating = item.rating ?? '—';
   const address = (typeof item.address === 'object' && item.address !== null)
     ? `${item.address.street || ''}, ${item.address.city || ''}`

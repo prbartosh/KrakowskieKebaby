@@ -24,11 +24,12 @@ const EditBrandScreen = ({ route, navigation }) => {
         setLoading(true);
         try {
             await brandAPI.update(brand.id, name, description, state.userToken);
-            Alert.alert(
-                "Sukces", 
-                "Dane marki zostały zaktualizowane.",
-                [{ text: "OK", onPress: () => navigation.goBack() }]
-            );
+            
+            if (route.params?.onGoBack) {
+                route.params.onGoBack("Marka została zaktualizowana!");
+            }
+            navigation.goBack();
+
         } catch (error) {
             Alert.alert("Błąd", "Nie udało się zaktualizować: " + error.message);
         } finally {
@@ -62,11 +63,12 @@ const EditBrandScreen = ({ route, navigation }) => {
         setDeleteLoading(true);
         try {
             await brandAPI.delete(brand.id, state.userToken);
-            Alert.alert(
-                "Usunięto", 
-                "Marka została usunięta pomyślnie.",
-                [{ text: "OK", onPress: () => navigation.goBack() }]
-            );
+            
+            if (route.params?.onGoBack) {
+                route.params.onGoBack("Marka została usunięta.");
+            }
+            navigation.goBack();
+
         } catch (error) {
             Alert.alert("Błąd", "Nie udało się usunąć: " + error.message);
             setDeleteLoading(false);

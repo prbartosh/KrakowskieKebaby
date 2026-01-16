@@ -1,9 +1,19 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, TextInput, TouchableOpacity, ScrollView, Alert, ActivityIndicator, Platform } from 'react-native';
+import { View, Text, StyleSheet, TextInput, TouchableOpacity, ScrollView, Alert, ActivityIndicator, Platform, Image } from 'react-native';
 import { useTheme } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
 import { restaurantAPI } from '../services/api';
 import { Ionicons } from '@expo/vector-icons';
+import * as ImagePicker from 'expo-image-picker';
+
+const BASE_URL = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:8000';
+
+const getFullImageUrl = (url) => {
+  if (!url) return null;
+  if (url.startsWith('http')) return url;
+  const cleanPath = url.startsWith('/') ? url : `/${url}`;
+  return `${BASE_URL}${cleanPath}`;
+};
 
 const EditKebabPointScreen = ({ route, navigation }) => {
     const { kebabPoint } = route.params;
@@ -15,15 +25,43 @@ const EditKebabPointScreen = ({ route, navigation }) => {
     const [phone, setPhone] = useState(kebabPoint.phone_number || '');
     
     // Address might be nested or flat depending on how it was fetched. 
-    // Usually backend returns nested address object.
     const initialAddress = kebabPoint.address || {};
     const [city, setCity] = useState(initialAddress.city || 'Kraków');
     const [street, setStreet] = useState(initialAddress.street || '');
     const [postalCode, setPostalCode] = useState(initialAddress.postal_code || '');
 
+    // Get the LAST photo URL if exists (most recent)
+    const lastPhotoUrl = kebabPoint.photos && kebabPoint.photos.length > 0 
+        ? kebabPoint.photos[kebabPoint.photos.length - 1].url 
+        : null;
+        
+    const [photo, setPhoto] = useState(getFullImageUrl(lastPhotoUrl));
+    const [newPhotoFile, setNewPhotoFile] = useState(null); // File object to upload
+
     const [loading, setLoading] = useState(false);
     const [deleteLoading, setDeleteLoading] = useState(false);
     const [errors, setErrors] = useState({});
+
+    const pickImage = async () => {
+        // Request permissions first
+        const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+        if (status !== 'granted') {
+            Alert.alert('Błąd', 'Potrzebujemy dostępu do galerii, aby dodać zdjęcie.');
+            return;
+        }
+
+        let result = await ImagePicker.launchImageLibraryAsync({
+            mediaTypes: ImagePicker.MediaTypeOptions.Images,
+            allowsEditing: true,
+            aspect: [4, 3],
+            quality: 0.8,
+        });
+
+        if (!result.canceled) {
+            setPhoto(result.assets[0].uri);
+            setNewPhotoFile(result.assets[0]); // Store for upload
+        }
+    };
 
     const validate = () => {
         let valid = true;
@@ -55,9 +93,10 @@ const EditKebabPointScreen = ({ route, navigation }) => {
 
         setLoading(true);
         try {
+            // 1. Update text data
             const payload = {
                 name: name,
-                brand_id: kebabPoint.brand_id, // Ensure this exists!
+                brand_id: kebabPoint.brand_id,
                 phone_number: phone || null,
                 address: {
                     city: city,
@@ -66,13 +105,25 @@ const EditKebabPointScreen = ({ route, navigation }) => {
                     latitude: initialAddress.latitude || 0.0,
                     longitude: initialAddress.longitude || 0.0
                 },
-                opening_hours: kebabPoint.opening_hours // Keep existing hours or null
+                opening_hours: kebabPoint.opening_hours
             };
 
-            console.log("Updating Kebab Point with payload:", JSON.stringify(payload, null, 2));
-            console.log("Original Kebab Point:", JSON.stringify(kebabPoint, null, 2));
-
             await restaurantAPI.update(kebabPoint.id, payload, state.userToken);
+
+            // 2. Upload photo if selected
+            if (newPhotoFile) {
+                // Prepare file object for web vs native
+                let fileToUpload = newPhotoFile;
+                if (Platform.OS === 'web') {
+                    // On web, fetching blob might be needed or ImagePicker handles it
+                    // Usually uri is enough for fetch, but if we need a File object:
+                    const res = await fetch(newPhotoFile.uri);
+                    const blob = await res.blob();
+                    fileToUpload = new File([blob], "photo.jpg", { type: "image/jpeg" });
+                }
+
+                await restaurantAPI.addPhoto(kebabPoint.id, fileToUpload, state.userToken);
+            }
             
             // Success callback
             if (route.params?.onGoBack) {
@@ -87,6 +138,7 @@ const EditKebabPointScreen = ({ route, navigation }) => {
             setLoading(false);
         }
     };
+
 
     const confirmDelete = () => {
         if (Platform.OS === 'web') {
@@ -163,6 +215,29 @@ const EditKebabPointScreen = ({ route, navigation }) => {
                         onChangeText={setPostalCode}
                     />
 
+                    {/* Image Picker */}
+                    <Text style={[styles.label, { color: colors.text, marginTop: 20 }]}>Zdjęcie Lokalu</Text>
+                    <TouchableOpacity 
+                        style={[
+                            styles.logoPicker, 
+                            { borderColor: colors.muted, borderStyle: 'dashed', overflow: 'hidden' }
+                        ]}
+                        onPress={pickImage}
+                    >
+                        {photo ? (
+                            <Image 
+                                source={{ uri: photo }} 
+                                style={{ width: '100%', height: '100%' }} 
+                                resizeMode="cover"
+                            />
+                        ) : (
+                            <View style={{ alignItems: 'center' }}>
+                                <Ionicons name="camera-outline" size={32} color={colors.muted} />
+                                <Text style={{ color: colors.muted, marginTop: 5 }}>Dodaj/Zmień zdjęcie</Text>
+                            </View>
+                        )}
+                    </TouchableOpacity>
+
                     {/* Buttons */}
                     <TouchableOpacity 
                         style={[styles.button, { backgroundColor: colors.primary, opacity: loading ? 0.7 : 1 }]}
@@ -220,6 +295,14 @@ const styles = StyleSheet.create({
         borderRadius: 8,
         padding: 10,
         fontSize: 16,
+    },
+    logoPicker: {
+        height: 150,
+        borderWidth: 2,
+        borderRadius: 8,
+        justifyContent: 'center',
+        alignItems: 'center',
+        marginBottom: 20,
     },
     button: {
         padding: 15,
