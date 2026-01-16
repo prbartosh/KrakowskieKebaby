@@ -21,6 +21,22 @@ const RestaurantCard = ({ item, onFavoriteToggle }) => {
     : (item.address || item.phone_number || 'Adres nieznany');
   const [isFavorite, setIsFavorite] = useState(!!item.is_favorite);
 
+  // Auto-assign tags based on name/description
+  const tags = React.useMemo(() => {
+    const tagList = [];
+    const name = (item.name || '').toLowerCase();
+    const desc = (item.description || '').toLowerCase();
+    const combined = name + ' ' + desc;
+    
+    if (combined.includes('halal')) tagList.push({ emoji: '🕋', label: 'Halal' });
+    if (combined.includes('vege') || combined.includes('vegan')) tagList.push({ emoji: '🥬', label: 'Vege' });
+    if (combined.includes('ostre') || combined.includes('spicy')) tagList.push({ emoji: '🌶️', label: 'Ostre' });
+    if (combined.includes('xxl') || combined.includes('duży')) tagList.push({ emoji: '🍖', label: 'XXL' });
+    if ((item.rating ?? 0) >= 4.5) tagList.push({ emoji: '⭐', label: 'Premium' });
+    
+    return tagList.slice(0, 3); // Show max 3 tags
+  }, [item]);
+
   React.useEffect(() => {
     let mounted = true;
     const check = async () => {
@@ -78,6 +94,18 @@ const RestaurantCard = ({ item, onFavoriteToggle }) => {
             </View>
         </View>
         <Text style={[styles.address, { color: colors.muted }]}>{address}</Text>
+        
+        {/* Tag Badges */}
+        {tags.length > 0 && (
+          <View style={styles.tagContainer}>
+            {tags.map((tag, index) => (
+              <View key={index} style={[styles.tagBadge, { backgroundColor: colors.border }]}>
+                <Text style={styles.tagBadgeEmoji}>{tag.emoji}</Text>
+                <Text style={[styles.tagBadgeText, { color: colors.text }]}>{tag.label}</Text>
+              </View>
+            ))}
+          </View>
+        )}
       </View>
     </TouchableOpacity>
   );
@@ -145,6 +173,27 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '500',
     lineHeight: 18,
+  },
+  tagContainer: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+    marginTop: 8,
+  },
+  tagBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 12,
+    gap: 4,
+  },
+  tagBadgeEmoji: {
+    fontSize: 10,
+  },
+  tagBadgeText: {
+    fontSize: 10,
+    fontWeight: '600',
   },
 });
 

@@ -1,6 +1,7 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import { View, Text, StyleSheet, FlatList, TextInput, TouchableOpacity, RefreshControl } from 'react-native';
+import { View, Text, StyleSheet, FlatList, TextInput, TouchableOpacity, RefreshControl, Image } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useNavigation } from '@react-navigation/native';
 import RestaurantCard from '../components/RestaurantCard';
 import { RestaurantCardSkeleton } from '../components/SkeletonLoader';
 import EmptyState from '../components/EmptyState';
@@ -12,13 +13,18 @@ import { restaurantAPI } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 
 const LeaderboardScreen = () => {
-    const [minRating, setMinRating] = useState(0);
-    const [menuQuery, setMenuQuery] = useState('');
-    const [sortDescending, setSortDescending] = useState(true);
+    const [category, setCategory] = useState('overall');
     const [refreshing, setRefreshing] = useState(false);
     const { colors } = useTheme();
     const { state } = useAuth();
+    const navigation = useNavigation();
     const { toast, showToast, hideToast } = useToast();
+
+    const categories = [
+        { id: 'overall', label: 'Ogólnie', emoji: '🏆' },
+        { id: 'value', label: 'Cena/Jakość', emoji: '💰' },
+        { id: 'late', label: 'Nocne', emoji: '🌙' },
+    ];
 
     // Use the custom hook for API calls
     const { data, loading, error, refetch } = useApi(
@@ -32,25 +38,32 @@ const LeaderboardScreen = () => {
         setRefreshing(false);
     };
 
-    // Derived data: apply filter by rating and by menu item name, then sort
-    const filteredData = useMemo(() => {
-        let filtered = [...(data || [])];
-        if (minRating > 0) {
-            filtered = filtered.filter(d => (d.rating ?? 0) >= minRating);
+    const getMedalEmoji = (rank) => {
+        if (rank === 1) return '🥇';
+        if (rank === 2) return '🥈';
+        if (rank === 3) return '🥉';
+        return `#${rank}`;
+    };
+
+    // Top 10 ranked by category
+    const topTen = useMemo(() => {
+        let items = [...(data || [])];
+        
+        // Sort by category logic (simplified)
+        if (category === 'overall') {
+            items.sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0));
+        } else if (category === 'value') {
+            // Simulate value score (would need price data)
+            items.sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0));
+        } else if (category === 'late') {
+            // Simulate late-night filtering
+            items.sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0));
         }
-        if (menuQuery && menuQuery.trim().length > 0) {
-            const q = menuQuery.trim().toLowerCase();
-            filtered = filtered.filter(d => (
-                d.menu && d.menu.some(mi => mi.name.toLowerCase().includes(q))
-            ));
-        }
-        filtered.sort((a, b) => {
-            const ratingA = a.rating ?? 0;
-            const ratingB = b.rating ?? 0;
-            return sortDescending ? (ratingB - ratingA) : (ratingA - ratingB);
-        });
-        return filtered;
-    }, [data, minRating, menuQuery, sortDescending]);
+        
+        return items.slice(0, 10);
+    }, [data, category]);
+
+    // Remove old filteredData - no longer needed
 
     return (
         <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}> 
@@ -72,75 +85,78 @@ const LeaderboardScreen = () => {
                 />
             ) : (
                 <>
-                    <View style={[styles.headerContainer, { backgroundColor: colors.card }] }>
-                        <Text style={[styles.headerTitle, { color: colors.text }]}>🏆 Top Kebabów w Krakowie</Text>
-                        <Text style={[styles.subTitle, { color: colors.muted }]}>Według opinii użytkowników</Text>
-                        <View style={styles.filtersRow}>
-                            <View style={styles.ratingFilters}>
+                    <View style={[styles.headerContainer, { backgroundColor: colors.card, borderBottomColor: colors.border }]}>
+                        <Text style={[styles.headerTitle, { color: colors.text }]}>🏆 Top 10 Kebabów</Text>
+                        <Text style={[styles.subTitle, { color: colors.muted }]}>Najlepsze lokale w Krakowie</Text>
+                        
+                        {/* Category Tabs */}
+                        <View style={styles.categoryTabs}>
+                            {categories.map(cat => (
                                 <TouchableOpacity
-                                    style={[styles.filterButton, { backgroundColor: colors.card, borderColor: '#eee' }, minRating === 0 && { backgroundColor: colors.selected, borderColor: colors.cardText, borderWidth: 1 }]}
-                                    onPress={() => setMinRating(0)}
+                                    key={cat.id}
+                                    style={[
+                                        styles.categoryTab,
+                                        { backgroundColor: colors.card, borderColor: colors.border },
+                                        category === cat.id && { backgroundColor: colors.primary, borderColor: colors.primary }
+                                    ]}
+                                    onPress={() => setCategory(cat.id)}
                                 >
-                                    <Text style={[styles.filterText, minRating === 0 ? { color: colors.cardText } : { color: colors.text }]}>Wszystkie</Text>
+                                    <Text style={styles.categoryEmoji}>{cat.emoji}</Text>
+                                    <Text style={[
+                                        styles.categoryLabel,
+                                        { color: colors.text },
+                                        category === cat.id && { color: '#fff' }
+                                    ]}>{cat.label}</Text>
                                 </TouchableOpacity>
-                                <TouchableOpacity
-                                    style={[styles.filterButton, { backgroundColor: colors.card, borderColor: '#eee' }, minRating === 4 && { backgroundColor: colors.selected, borderColor: colors.cardText, borderWidth: 1 }]}
-                                    onPress={() => setMinRating(4)}
-                                >
-                                    <Text style={[styles.filterText, minRating === 4 ? { color: colors.cardText } : { color: colors.text }]}>Ocena ≥ 4</Text>
-                                </TouchableOpacity>
-                                <TouchableOpacity
-                                    style={[styles.filterButton, { backgroundColor: colors.card, borderColor: '#eee' }, minRating === 3 && { backgroundColor: colors.selected, borderColor: colors.cardText, borderWidth: 1 }]}
-                                    onPress={() => setMinRating(3)}
-                                >
-                                    <Text style={[styles.filterText, minRating === 3 ? { color: colors.cardText } : { color: colors.text }]}>Ocena ≥ 3</Text>
-                                </TouchableOpacity>
-                            </View>
-
-                            <TouchableOpacity
-                                style={[
-                                    styles.sortButton,
-                                    sortDescending
-                                        ? { backgroundColor: colors.selected, borderColor: colors.cardText, borderWidth: 1 }
-                                        : { backgroundColor: colors.card, borderColor: '#eee' }
-                                ]}
-                                onPress={() => setSortDescending(sd => !sd)}
-                            >
-                                <Text style={[styles.sortText, sortDescending ? { color: colors.cardText } : { color: colors.text }]}>{sortDescending ? 'Sort: ↓' : 'Sort: ↑'}</Text>
-                            </TouchableOpacity>
-                        </View>
-
-                        <View style={styles.searchRow}>
-                            <TextInput
-                                placeholder="Szukaj po pozycji w menu (np. kebab, frytki)"
-                                placeholderTextColor={colors.muted}
-                                value={menuQuery}
-                                onChangeText={setMenuQuery}
-                                style={[styles.searchInput, { backgroundColor: colors.card, color: colors.text, borderColor: '#333' }]} 
-                            />
+                            ))}
                         </View>
                     </View>
 
                     <FlatList
-                        data={filteredData}
-                        keyExtractor={(item) => item.id}
+                        data={topTen}
+                        keyExtractor={(item) => String(item.id)}
                         renderItem={({ item, index }) => (
-                            <View>
-                                <Text style={[styles.rankNumber, { color: colors.text }]}>#{index + 1}</Text>
-                                <RestaurantCard item={item} onFavoriteToggle={showToast} />
-                            </View>
+                            <TouchableOpacity
+                                style={[styles.leaderboardRow, { backgroundColor: colors.card, borderBottomColor: colors.border }]}
+                                onPress={() => navigation.navigate('Details', { item })}
+                                activeOpacity={0.7}
+                            >
+                                <View style={styles.rankBadge}>
+                                    <Text style={styles.rankText}>{getMedalEmoji(index + 1)}</Text>
+                                </View>
+                                <Image
+                                    source={{ uri: item.photos?.[0]?.url || 'https://via.placeholder.com/60' }}
+                                    style={styles.rowImage}
+                                />
+                                <View style={styles.rowContent}>
+                                    <Text style={[styles.rowName, { color: colors.text }]} numberOfLines={1}>{item.name}</Text>
+                                    <Text style={[styles.rowAddress, { color: colors.muted }]} numberOfLines={1}>
+                                        {item.address?.street || 'Kraków'}
+                                    </Text>
+                                </View>
+                                <View style={styles.rowRating}>
+                                    <Text style={styles.ratingValue}>⭐ {item.rating?.toFixed(1) || 'N/A'}</Text>
+                                    {item.reviewsCount > 0 && (
+                                        <Text style={[styles.reviewCount, { color: colors.muted }]}>
+                                            {item.reviewsCount} opinii
+                                        </Text>
+                                    )}
+                                </View>
+                            </TouchableOpacity>
                         )}
                         ListEmptyComponent={() => (
-                            <View style={{ padding: 20 }}>
-                                <Text style={{ color: colors.muted }}>Brak wyników dla wybranych filtrów.</Text>
-                            </View>
+                            <EmptyState
+                                icon="trophy-outline"
+                                title="Brak wyników"
+                                message="Nie znaleziono kebabów dla tej kategorii"
+                            />
                         )}
                         contentContainerStyle={styles.listContent}
                         refreshControl={
                             <RefreshControl
                                 refreshing={refreshing}
                                 onRefresh={handleRefresh}
-                                colors={[colors.selected]}
+                                colors={[colors.primary]}
                                 tintColor={colors.text}
                             />
                         }
@@ -159,88 +175,97 @@ const styles = StyleSheet.create({
     headerContainer: {
         paddingHorizontal: 24,
         paddingVertical: 20,
+        paddingTop: 12,
         borderBottomWidth: 1,
-        alignItems: 'center',
     },
     headerTitle: {
-        fontSize: 26,
-        fontWeight: '700',
+        fontSize: 28,
+        fontWeight: '800',
         letterSpacing: -0.5,
-        marginBottom: 4,
+        textAlign: 'center',
     },
     subTitle: {
         fontSize: 14,
         fontWeight: '500',
-        marginBottom: 18,
+        marginTop: 4,
+        marginBottom: 16,
+        textAlign: 'center',
+    },
+    categoryTabs: {
+        flexDirection: 'row',
+        gap: 8,
+        marginTop: 8,
+    },
+    categoryTab: {
+        flex: 1,
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'center',
+        paddingVertical: 10,
+        paddingHorizontal: 12,
+        borderRadius: 12,
+        borderWidth: 1.5,
+        gap: 6,
+    },
+    categoryEmoji: {
+        fontSize: 16,
+    },
+    categoryLabel: {
+        fontSize: 13,
+        fontWeight: '600',
+        letterSpacing: 0.2,
     },
     listContent: {
-        padding: 16,
+        padding: 0,
+    },
+    leaderboardRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        paddingVertical: 14,
+        paddingHorizontal: 16,
+        borderBottomWidth: 1,
         gap: 12,
     },
-    rankNumber: {
-        fontSize: 18,
-        fontWeight: '700',
-        marginBottom: 8,
-        marginLeft: 4,
-        letterSpacing: -0.3,
-    },
-    filtersRow: {
-        width: '100%',
-        marginTop: 14,
-        flexDirection: 'row',
-        justifyContent: 'space-between',
+    rankBadge: {
+        width: 40,
         alignItems: 'center',
-        gap: 8,
     },
-    ratingFilters: {
-        flexDirection: 'row',
-        gap: 8,
-        flex: 1,
+    rankText: {
+        fontSize: 22,
+        fontWeight: '800',
     },
-    filterButton: {
-        paddingVertical: 8,
-        paddingHorizontal: 12,
+    rowImage: {
+        width: 60,
+        height: 60,
         borderRadius: 10,
-        borderWidth: 1.5,
+        backgroundColor: '#f0f0f0',
+    },
+    rowContent: {
         flex: 1,
+        gap: 4,
     },
-    filterButtonActive: {
-        borderWidth: 2,
-    },
-    filterText: {
-        fontSize: 12,
-        fontWeight: '600',
-        textAlign: 'center',
-        letterSpacing: 0.2,
-    },
-    sortButton: {
-        paddingVertical: 8,
-        paddingHorizontal: 10,
-        borderRadius: 10,
-        borderWidth: 1.5,
-    },
-    sortText: {
-        fontSize: 12,
+    rowName: {
+        fontSize: 16,
         fontWeight: '700',
-        letterSpacing: 0.2,
+        letterSpacing: -0.2,
     },
-    searchRow: {
-        width: '100%',
-        marginTop: 12,
-    },
-    searchInput: {
-        borderRadius: 12,
-        height: 48,
-        paddingHorizontal: 14,
-        borderWidth: 1.5,
-        fontSize: 14,
+    rowAddress: {
+        fontSize: 13,
         fontWeight: '500',
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.05,
-        shadowRadius: 4,
-        elevation: 2,
-    }
+    },
+    rowRating: {
+        alignItems: 'flex-end',
+        gap: 2,
+    },
+    ratingValue: {
+        fontSize: 15,
+        fontWeight: '700',
+        color: '#FFD700',
+    },
+    reviewCount: {
+        fontSize: 11,
+        fontWeight: '500',
+    },
 });
 
 export default LeaderboardScreen;
