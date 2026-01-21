@@ -6,6 +6,7 @@ from app.models import User, Brand, Menu
 from app.api.dependencies import check_user_owns_kebab_point, get_current_user_obj
 from fastapi import Depends, File, HTTPException, status
 
+
 from app.services import file_service
 
 kebab_not_fount = HTTPException(
@@ -38,7 +39,7 @@ async def create_k_point(data: KebabPointCreate, current_user: User) -> KebabPoi
     return new_kebab_point
 
 async def get_all_k_points() -> list[KebabPoint]:
-    return await KebabPoint.all().prefetch_related("address", "photos")
+    return await KebabPoint.all().prefetch_related("address", "photos", "reviews")
 
 async def get_all_users_k_points(
     current_user: User) -> list[KebabPoint]:
@@ -46,7 +47,7 @@ async def get_all_users_k_points(
     return k_points
 
 async def get_k_point_obj_by_id(id: int) -> KebabPoint | None:
-    k_point = await KebabPoint.get_or_none(id=id).prefetch_related('address', 'photos')
+    k_point = await KebabPoint.get_or_none(id=id).prefetch_related('address', 'photos', 'reviews')
     return k_point
 
 async def get_k_point_by_id(id: int) -> KebabPoint:
@@ -117,6 +118,14 @@ async def add_k_point_to_favorite(
          raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Kebab Point not found")
     curr_user.favourites.add(k_point)
     return f"Kebab point {k_point.name} added to favorites"
+
+# async def get_k_point_reviews(
+#         k_point_id: Annotated[int, ()],
+# ) -> Optional[List[Review]]:
+#     k_point = await KebabPoint.get_or_none(id=k_point_id).prefetch_related('reviews')
+#     if not k_point:
+#         raise kebab_not_fount
+#     return
 
 async def remove_k_point_from_favorite(
         kebab_point_id: Annotated[int, ()],
