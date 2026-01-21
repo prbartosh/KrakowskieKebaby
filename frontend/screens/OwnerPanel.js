@@ -18,15 +18,19 @@ const BrandItem = ({ item, navigation, token, colors, onPointAdded }) => {
         try {
             const allPoints = await restaurantAPI.getMyKebabPoints(token);
             // Log raw data to inspect structure and content
-            console.log("OWNER PANEL POINTS RAW:", JSON.stringify(allPoints.slice(0, 3), null, 2)); 
+            console.log("OWNER PANEL POINTS RAW:", JSON.stringify(allPoints, null, 2)); 
             
-            const filteredPoints = allPoints.filter(p => p.brand_id === item.id);
+            // Ensure we have an array
+            const pointsArray = Array.isArray(allPoints) ? allPoints : [];
+
+            const filteredPoints = pointsArray.filter(p => p.brand_id === item.id);
             // Sort by ID to keep order stable
             filteredPoints.sort((a, b) => a.id - b.id);
             setKebabPoints(filteredPoints);
             setPointsLoaded(true);
         } catch (error) {
             console.error("Failed to load points:", error);
+            setKebabPoints([]);
         } finally {
             setLoadingPoints(false);
         }
@@ -237,7 +241,7 @@ const OwnerPanel = ({ navigation, route }) => {
 
             <TouchableOpacity 
                 style={[styles.fab, { backgroundColor: colors.primary }]}
-                onPress={() => navigation.navigate('AddBrand')}
+                onPress={() => navigation.navigate('AddBrand', { onGoBack: handleSuccess })}
             >
                 <Ionicons name="add" size={24} color="#fff" />
                 <Text style={styles.fabText}>Dodaj Markę</Text>

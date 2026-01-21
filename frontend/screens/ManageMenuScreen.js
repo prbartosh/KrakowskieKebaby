@@ -1,0 +1,599 @@
+import React, { useState, useEffect, useCallback } from 'react';
+import { 
+    View, Text, StyleSheet, ScrollView, TouchableOpacity, 
+    ActivityIndicator, Modal, TextInput, FlatList, Alert 
+} from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useTheme } from '../context/ThemeContext';
+import { useAuth } from '../context/AuthContext';
+import { restaurantAPI, menuAPI } from '../services/api';
+import { Ionicons } from '@expo/vector-icons';
+import { useFocusEffect } from '@react-navigation/native';
+
+const STORAGE_KEY_PREFIX = 'local_menu_v1_';
+
+const ManageMenuScreen = ({ route, navigation }) => {
+    const { kebabPoint } = route.params;
+    const { colors } = useTheme();
+    const { state } = useAuth();
+
+    const [loading, setLoading] = useState(true);
+    const [menuId, setMenuId] = useState(null);
+    const [categories, setCategories] = useState([]);
+    
+    // Add Item Modal State
+    const [modalVisible, setModalVisible] = useState(false);
+    const [isNewProduct, setIsNewProduct] = useState(false);
+    const [selectedCategory, setSelectedCategory] = useState(null);
+    
+    // Form Data
+    const [productName, setProductName] = useState('');
+    const [productDesc, setProductDesc] = useState('');
+    const [price, setPrice] = useState('');
+    const [selectedProduct, setSelectedProduct] = useState(null);
+    
+    // Brand Products (for selection)
+    const [brandProducts, setBrandProducts] = useState([]);
+    const [showProductPicker, setShowProductPicker] = useState(false);
+
+    // New Category State
+    const [showAddCategory, setShowAddCategory] = useState(false);
+    const [newCategoryName, setNewCategoryName] = useState('');
+
+    // --- INITIALIZATION ---
+
+    const initMenu = async () => {
+        setLoading(true);
+        try {
+            const storageKey = `${STORAGE_KEY_PREFIX}${kebabPoint.id}`;
+            const storedData = await AsyncStorage.getItem(storageKey);
+
+            if (storedData) {
+                // Load from local storage if available
+                const parsed = JSON.parse(storedData);
+                setMenuId(parsed.menuId);
+                setCategories(parsed.categories || []);
+            } else {
+                // First time? Create menu on backend to get an ID
+                console.log("Creating fresh menu for point...");
+                const createdMenu = await menuAPI.createMenu(
+                    kebabPoint.brand_id, 
+                    `Menu ${kebabPoint.name}`, 
+                    state.userToken
+                );
+                
+                setMenuId(createdMenu.id);
+                setCategories([]);
+                
+                // Save initial state
+                await saveToStorage(createdMenu.id, []);
+            }
+        } catch (error) {
+            console.error("Init Menu Error:", error);
+            // Fallback: try to act as if we have a dummy ID just to allow UI to work, 
+            // but saving to backend will fail.
+            Alert.alert("Błąd", "Problem z inicjalizacją menu.");
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const saveToStorage = async (currMenuId, currCats) => {
+        try {
+            const storageKey = `${STORAGE_KEY_PREFIX}${kebabPoint.id}`;
+            const data = {
+                menuId: currMenuId,
+                categories: currCats,
+                timestamp: Date.now()
+            };
+            await AsyncStorage.setItem(storageKey, JSON.stringify(data));
+        } catch (e) {
+            console.error("Failed to save local menu:", e);
+        }
+    };
+
+    useFocusEffect(
+        useCallback(() => {
+            initMenu();
+        }, [])
+    );
+
+    const fetchBrandProducts = async () => {
+        try {
+            const products = await menuAPI.getBrandProducts(kebabPoint.brand_id, state.userToken);
+            setBrandProducts(products || []);
+        } catch (error) {
+            console.error("Failed to fetch products:", error);
+        }
+    };
+
+    // --- ACTIONS ---
+
+    const handleAddCategory = async () => {
+        if (!newCategoryName.trim()) return;
+        if (!menuId) return;
+        
+        try {
+            const newCat = await menuAPI.createCategory(menuId, newCategoryName, state.userToken);
+            
+            const newCatObj = { ...newCat, menu_items: [] };
+            const updatedCategories = [...categories, newCatObj];
+            
+            // Update state and THEN save to storage
+            setCategories(updatedCategories);
+            await saveToStorage(menuId, updatedCategories);
+
+            setNewCategoryName('');
+            setShowAddCategory(false);
+        } catch (error) {
+            console.error("Add Category Error:", error);
+            if (error.message && error.message.includes("already exists")) {
+                 Alert.alert("Info", "Kategoria o tej nazwie już istnieje.");
+            } else {
+                 Alert.alert("Błąd", `Nie udało się dodać kategorii: ${error.message}`);
+            }
+        }
+    };
+
+    const handleDeleteCategory = async (categoryId) => {
+        Alert.alert(
+            "Usuń Kategorię", 
+            "Czy na pewno chcesz usunąć tę kategorię wraz z zawartością?",
+            [
+                { text: "Anuluj", style: "cancel" },
+                { 
+                    text: "Usuń", 
+                    style: "destructive", 
+                    onPress: async () => {
+                        const updatedCategories = categories.filter(c => c.id !== categoryId);
+                        setCategories(updatedCategories);
+                        await saveToStorage(menuId, updatedCategories);
+
+                        try {
+                            await menuAPI.deleteCategory(categoryId, state.userToken);
+                        } catch (error) {
+                            console.error("Delete cat failed remotely:", error);
+                        }
+                    } 
+                }
+            ]
+        );
+    };
+
+    const handleAddItem = async () => {
+        if (!price) {
+            Alert.alert("Błąd", "Podaj cenę.");
+            return;
+        }
+
+        let finalProductId = selectedProduct?.id;
+
+        try {
+            if (isNewProduct) {
+                if (!productName.trim()) {
+                    Alert.alert("Błąd", "Podaj nazwę produktu.");
+                    return;
+                }
+                const newProduct = await menuAPI.createProduct(
+                    kebabPoint.brand_id, 
+                    productName, 
+                    productDesc, 
+                    parseFloat(price), 
+                    state.userToken
+                );
+                finalProductId = newProduct.id;
+            } else {
+                if (!finalProductId) {
+                    Alert.alert("Błąd", "Wybierz produkt.");
+                    return;
+                }
+            }
+
+            const newItem = await menuAPI.addMenuItem(
+                selectedCategory.id,
+                finalProductId,
+                parseFloat(price),
+                state.userToken
+            );
+
+            const productDetails = isNewProduct 
+                ? { name: productName, description: productDesc } 
+                : selectedProduct;
+            
+            const updatedCategories = categories.map(cat => {
+                if (cat.id === selectedCategory.id) {
+                    return {
+                        ...cat,
+                        menu_items: [...(cat.menu_items || []), { ...newItem, product: productDetails }]
+                    };
+                }
+                return cat;
+            });
+
+            setCategories(updatedCategories);
+            await saveToStorage(menuId, updatedCategories);
+
+            setModalVisible(false);
+            resetForm();
+
+        } catch (error) {
+            console.error("Failed to add item:", error);
+            Alert.alert("Błąd", `Nie udało się dodać pozycji: ${error.message}`);
+        }
+    };
+
+    const handleDeleteItem = async (itemId, categoryId) => {
+        // Optimistic update
+        const updatedCategories = categories.map(cat => {
+            if (cat.id === categoryId) {
+                return {
+                    ...cat,
+                    menu_items: cat.menu_items.filter(item => item.id !== itemId)
+                };
+            }
+            return cat;
+        });
+        setCategories(updatedCategories);
+        await saveToStorage(menuId, updatedCategories);
+
+        try {
+            await menuAPI.deleteMenuItem(itemId, state.userToken);
+        } catch (error) {
+            console.error("Delete item failed remotely:", error);
+        }
+    };
+
+    const resetForm = () => {
+        setProductName('');
+        setProductDesc('');
+        setPrice('');
+        setSelectedProduct(null);
+        setIsNewProduct(false);
+    };
+
+    if (loading) {
+        return (
+            <View style={[styles.container, styles.center, { backgroundColor: colors.background }]}>
+                <ActivityIndicator size="large" color={colors.primary} />
+            </View>
+        );
+    }
+
+    return (
+        <View style={[styles.container, { backgroundColor: colors.background }]}>
+            <ScrollView contentContainerStyle={styles.content}>
+                <Text style={[styles.header, { color: colors.text }]}>
+                    Zarządzanie Menu <Text style={{fontWeight: 'bold', color: colors.primary}}>{kebabPoint.name}</Text>
+                </Text>
+
+                {categories.length === 0 && (
+                    <Text style={{ textAlign: 'center', color: colors.muted, marginBottom: 20 }}>
+                        Brak kategorii. Dodaj pierwszą, np. "Kebab", "Napoje".
+                    </Text>
+                )}
+
+                {/* Categories & Items */}
+                {categories.map((category) => (
+                    <View key={category.id} style={[styles.categoryCard, { backgroundColor: colors.card }]}>
+                        <View style={styles.categoryHeader}>
+                            <Text style={[styles.categoryTitle, { color: colors.text }]}>{category.name}</Text>
+                            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                                <TouchableOpacity onPress={() => openAddItem(category)} style={{ marginRight: 15 }}>
+                                    <Ionicons name="add-circle" size={28} color={colors.primary} />
+                                </TouchableOpacity>
+                                <TouchableOpacity onPress={() => handleDeleteCategory(category.id)}>
+                                    <Ionicons name="trash-outline" size={24} color="#d32f2f" />
+                                </TouchableOpacity>
+                            </View>
+                        </View>
+
+                        {/* Items List */}
+                        {category.menu_items && category.menu_items.length > 0 ? (
+                            category.menu_items.map((item) => (
+                                <View key={item.id} style={styles.menuItem}>
+                                    <View style={{flex: 1}}>
+                                        <Text style={[styles.itemName, { color: colors.text }]}>
+                                            {item.product?.name || 'Produkt'}
+                                        </Text>
+                                        {item.product?.description ? (
+                                            <Text style={[styles.itemDesc, { color: colors.muted }]}>
+                                                {item.product.description}
+                                            </Text>
+                                        ) : null}
+                                    </View>
+                                    <Text style={[styles.itemPrice, { color: colors.primary }]}>
+                                        {item.price} zł
+                                    </Text>
+                                    <TouchableOpacity 
+                                        style={{ marginLeft: 10 }}
+                                        onPress={() => Alert.alert(
+                                            "Usuń", "Usunąć pozycję?",
+                                            [
+                                                { text: "Nie", style: "cancel" },
+                                                { text: "Tak", style: "destructive", onPress: () => handleDeleteItem(item.id, category.id) }
+                                            ]
+                                        )}
+                                    >
+                                        <Ionicons name="trash-outline" size={20} color="#d32f2f" />
+                                    </TouchableOpacity>
+                                </View>
+                            ))
+                        ) : (
+                            <Text style={{ color: colors.muted, fontStyle: 'italic', marginTop: 5 }}>
+                                Pusta kategoria.
+                            </Text>
+                        )}
+                    </View>
+                ))}
+
+                {/* Add Category Section */}
+                <View style={[styles.categoryCard, { backgroundColor: colors.card, borderStyle: 'dashed', borderWidth: 1, borderColor: colors.muted }]}>
+                    {!showAddCategory ? (
+                        <TouchableOpacity 
+                            style={{ alignItems: 'center', padding: 10 }}
+                            onPress={() => setShowAddCategory(true)}
+                        >
+                            <Ionicons name="add" size={24} color={colors.muted} />
+                            <Text style={{ color: colors.muted }}>Dodaj Kategorię</Text>
+                        </TouchableOpacity>
+                    ) : (
+                        <View>
+                            <TextInput 
+                                style={[styles.input, { color: colors.text, borderColor: colors.muted }]}
+                                placeholder="Nazwa (np. Kebab, Napoje)"
+                                placeholderTextColor={colors.muted}
+                                value={newCategoryName}
+                                onChangeText={setNewCategoryName}
+                                autoFocus
+                            />
+                            <View style={{ flexDirection: 'row', justifyContent: 'flex-end', marginTop: 10 }}>
+                                <TouchableOpacity 
+                                    style={[styles.smallBtn, { marginRight: 10 }]} 
+                                    onPress={() => setShowAddCategory(false)}
+                                >
+                                    <Text style={{ color: colors.muted }}>Anuluj</Text>
+                                </TouchableOpacity>
+                                <TouchableOpacity 
+                                    style={[styles.smallBtn, { backgroundColor: colors.primary }]}
+                                    onPress={handleAddCategory}
+                                >
+                                    <Text style={{ color: '#fff' }}>Dodaj</Text>
+                                </TouchableOpacity>
+                            </View>
+                        </View>
+                    )}
+                </View>
+            </ScrollView>
+
+            {/* Add Item Modal */}
+            <Modal
+                visible={modalVisible}
+                animationType="slide"
+                transparent={true}
+                onRequestClose={() => setModalVisible(false)}
+            >
+                <View style={styles.modalOverlay}>
+                    <View style={[styles.modalContent, { backgroundColor: colors.card }]}>
+                        <Text style={[styles.modalTitle, { color: colors.text }]}>
+                            Dodaj do: {selectedCategory?.name}
+                        </Text>
+
+                        {/* Toggle Existing vs New */}
+                        <View style={styles.toggleRow}>
+                            <TouchableOpacity 
+                                style={[styles.toggleBtn, !isNewProduct && { backgroundColor: colors.primary }]}
+                                onPress={() => setIsNewProduct(false)}
+                            >
+                                <Text style={{ color: !isNewProduct ? '#fff' : colors.text }}>Wybierz z listy</Text>
+                            </TouchableOpacity>
+                            <TouchableOpacity 
+                                style={[styles.toggleBtn, isNewProduct && { backgroundColor: colors.primary }]}
+                                onPress={() => setIsNewProduct(true)}
+                            >
+                                <Text style={{ color: isNewProduct ? '#fff' : colors.text }}>Stwórz nowy</Text>
+                            </TouchableOpacity>
+                        </View>
+
+                        {isNewProduct ? (
+                            <>
+                                <TextInput
+                                    style={[styles.input, { color: colors.text, borderColor: colors.muted }]}
+                                    placeholder="Nazwa produktu"
+                                    placeholderTextColor={colors.muted}
+                                    value={productName}
+                                    onChangeText={setProductName}
+                                />
+                                <TextInput
+                                    style={[styles.input, { color: colors.text, borderColor: colors.muted }]}
+                                    placeholder="Opis (opcjonalnie)"
+                                    placeholderTextColor={colors.muted}
+                                    value={productDesc}
+                                    onChangeText={setProductDesc}
+                                />
+                            </>
+                        ) : (
+                            <View>
+                                <TouchableOpacity 
+                                    style={[styles.input, { justifyContent: 'center', borderColor: colors.muted }]}
+                                    onPress={() => setShowProductPicker(true)}
+                                >
+                                    <Text style={{ color: selectedProduct ? colors.text : colors.muted }}>
+                                        {selectedProduct ? selectedProduct.name : "Wybierz produkt..."}
+                                    </Text>
+                                </TouchableOpacity>
+                            </View>
+                        )}
+
+                        <TextInput
+                            style={[styles.input, { color: colors.text, borderColor: colors.muted }]}
+                            placeholder="Cena (PLN)"
+                            placeholderTextColor={colors.muted}
+                            value={price}
+                            onChangeText={setPrice}
+                            keyboardType="numeric"
+                        />
+
+                        <View style={styles.modalActions}>
+                            <TouchableOpacity 
+                                style={[styles.modalBtn, { borderColor: colors.muted, borderWidth: 1 }]}
+                                onPress={() => { setModalVisible(false); resetForm(); }}
+                            >
+                                <Text style={{ color: colors.text }}>Anuluj</Text>
+                            </TouchableOpacity>
+                            <TouchableOpacity 
+                                style={[styles.modalBtn, { backgroundColor: colors.primary }]}
+                                onPress={handleAddItem}
+                            >
+                                <Text style={{ color: '#fff', fontWeight: 'bold' }}>Dodaj</Text>
+                            </TouchableOpacity>
+                        </View>
+                    </View>
+                </View>
+            </Modal>
+
+            {/* Product Picker Modal (Nested) */}
+            <Modal
+                visible={showProductPicker}
+                animationType="fade"
+                transparent={true}
+                onRequestClose={() => setShowProductPicker(false)}
+            >
+                <View style={styles.modalOverlay}>
+                    <View style={[styles.modalContent, { backgroundColor: colors.card, maxHeight: '80%' }]}>
+                         <Text style={[styles.modalTitle, { color: colors.text }]}>Wybierz Produkt</Text>
+                         <FlatList 
+                            data={brandProducts}
+                            keyExtractor={(item) => item.id.toString()}
+                            renderItem={({ item }) => (
+                                <TouchableOpacity 
+                                    style={styles.pickerItem}
+                                    onPress={() => {
+                                        setSelectedProduct(item);
+                                        if (item.base_price && !price) setPrice(item.base_price.toString());
+                                        setShowProductPicker(false);
+                                    }}
+                                >
+                                    <Text style={[styles.pickerItemText, { color: colors.text }]}>{item.name}</Text>
+                                </TouchableOpacity>
+                            )}
+                            ListEmptyComponent={<Text style={{ padding: 20, color: colors.muted }}>Brak produktów. Stwórz nowy.</Text>}
+                         />
+                         <TouchableOpacity 
+                            style={{ padding: 15, alignItems: 'center' }}
+                            onPress={() => setShowProductPicker(false)}
+                        >
+                            <Text style={{ color: colors.primary }}>Zamknij</Text>
+                        </TouchableOpacity>
+                    </View>
+                </View>
+            </Modal>
+        </View>
+    );
+};
+
+const styles = StyleSheet.create({
+    container: { flex: 1 },
+    center: { justifyContent: 'center', alignItems: 'center' },
+    content: { padding: 20 },
+    header: { fontSize: 20, marginBottom: 20 },
+    categoryCard: {
+        padding: 15,
+        borderRadius: 12,
+        marginBottom: 15,
+        elevation: 2,
+    },
+    categoryHeader: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        marginBottom: 10,
+        borderBottomWidth: 1,
+        borderBottomColor: '#eee',
+        paddingBottom: 5,
+    },
+    categoryTitle: {
+        fontSize: 18,
+        fontWeight: 'bold',
+    },
+    menuItem: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        paddingVertical: 8,
+        borderBottomWidth: 1,
+        borderBottomColor: '#f0f0f0',
+    },
+    itemName: { fontSize: 16, fontWeight: '500' },
+    itemDesc: { fontSize: 12, marginTop: 2 },
+    itemPrice: { fontSize: 16, fontWeight: 'bold' },
+    input: {
+        borderWidth: 1,
+        borderRadius: 8,
+        padding: 10,
+        fontSize: 16,
+        marginBottom: 10,
+    },
+    smallBtn: {
+        paddingVertical: 6,
+        paddingHorizontal: 12,
+        borderRadius: 6,
+    },
+    button: {
+        padding: 15,
+        borderRadius: 10,
+        alignItems: 'center',
+    },
+    
+    // Modal Styles
+    modalOverlay: {
+        flex: 1,
+        backgroundColor: 'rgba(0,0,0,0.5)',
+        justifyContent: 'center',
+        alignItems: 'center',
+        padding: 20,
+    },
+    modalContent: {
+        width: '100%',
+        borderRadius: 15,
+        padding: 20,
+        elevation: 5,
+    },
+    modalTitle: {
+        fontSize: 18,
+        fontWeight: 'bold',
+        marginBottom: 15,
+        textAlign: 'center',
+    },
+    toggleRow: {
+        flexDirection: 'row',
+        marginBottom: 15,
+        borderRadius: 8,
+        overflow: 'hidden',
+        borderWidth: 1,
+        borderColor: '#ddd',
+    },
+    toggleBtn: {
+        flex: 1,
+        padding: 10,
+        alignItems: 'center',
+    },
+    modalActions: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        marginTop: 10,
+        gap: 10,
+    },
+    modalBtn: {
+        flex: 1,
+        padding: 12,
+        borderRadius: 8,
+        alignItems: 'center',
+    },
+    pickerItem: {
+        padding: 15,
+        borderBottomWidth: 1,
+        borderBottomColor: '#eee',
+    },
+    pickerItemText: { fontSize: 16 },
+});
+
+export default ManageMenuScreen;

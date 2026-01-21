@@ -371,6 +371,16 @@ const EditKebabPointScreen = ({ route, navigation }) => {
                     </TouchableOpacity>
 
                     <TouchableOpacity 
+                        style={[styles.button, { backgroundColor: colors.cardText, marginTop: 15 }]}
+                        onPress={() => navigation.navigate('ManageMenu', { kebabPoint })}
+                    >
+                        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                            <Ionicons name="restaurant-outline" size={20} color="#fff" />
+                            <Text style={[styles.buttonText, { marginLeft: 10 }]}>Zarządzaj Menu</Text>
+                        </View>
+                    </TouchableOpacity>
+
+                    <TouchableOpacity 
                         style={[styles.deleteButton, { borderColor: '#d32f2f' }]}
                         onPress={confirmDelete}
                         disabled={loading || deleteLoading}

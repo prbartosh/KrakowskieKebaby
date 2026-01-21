@@ -5,7 +5,7 @@ import { useAuth } from '../context/AuthContext';
 import { brandAPI } from '../services/api';
 import { Ionicons } from '@expo/vector-icons';
 
-const AddBrandScreen = ({ navigation }) => {
+const AddBrandScreen = ({ route, navigation }) => {
     const { colors } = useTheme();
     const { state } = useAuth();
     const [name, setName] = useState('');
@@ -23,13 +23,10 @@ const AddBrandScreen = ({ navigation }) => {
             const response = await brandAPI.create(name, description, state.userToken);
             console.log("Brand created:", response);
             
-            Alert.alert(
-                "Sukces", 
-                `Marka "${name}" została dodana!`,
-                [
-                    { text: "OK", onPress: () => navigation.goBack() }
-                ]
-            );
+            if (route.params?.onGoBack) {
+                route.params.onGoBack(`Marka "${name}" została dodana!`);
+            }
+            navigation.goBack();
         } catch (error) {
             console.error("Failed to add brand:", error);
             Alert.alert("Błąd", "Nie udało się dodać marki: " + error.message);
