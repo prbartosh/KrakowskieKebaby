@@ -102,7 +102,7 @@ const MainScreen = () => {
         return items;
     }, [data, query, minRating, selectedTags]);
 
-    const Header = () => (
+    const header = (
         <View style={{ paddingBottom: 16 }}>
             <View style={[styles.headerContainer, { backgroundColor: colors.card, borderBottomColor: colors.border }] }>
                 <Text style={[styles.headerTitle, { color: colors.text }]}>Odkrywaj kebaby 🥙</Text>
@@ -185,7 +185,7 @@ const MainScreen = () => {
             ) : (
                 <FlatList
                     data={filteredData}
-                    ListHeaderComponent={Header}
+                    ListHeaderComponent={header}
                     keyExtractor={(item) => String(item.id)}
                     renderItem={({ item }) => <RestaurantCard item={item} onFavoriteToggle={showToast} />}
                     contentContainerStyle={styles.listContent}

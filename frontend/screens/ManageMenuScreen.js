@@ -18,6 +18,7 @@ const ManageMenuScreen = ({ route, navigation }) => {
     const { state } = useAuth();
 
     const [loading, setLoading] = useState(true);
+    const [importing, setImporting] = useState(false);
     const [menuId, setMenuId] = useState(null);
     const [categories, setCategories] = useState([]);
     
@@ -49,12 +50,10 @@ const ManageMenuScreen = ({ route, navigation }) => {
             const storedData = await AsyncStorage.getItem(storageKey);
 
             if (storedData) {
-                // Load from local storage if available
                 const parsed = JSON.parse(storedData);
                 setMenuId(parsed.menuId);
                 setCategories(parsed.categories || []);
             } else {
-                // First time? Create menu on backend to get an ID
                 console.log("Creating fresh menu for point...");
                 const createdMenu = await menuAPI.createMenu(
                     kebabPoint.brand_id, 
@@ -64,14 +63,10 @@ const ManageMenuScreen = ({ route, navigation }) => {
                 
                 setMenuId(createdMenu.id);
                 setCategories([]);
-                
-                // Save initial state
                 await saveToStorage(createdMenu.id, []);
             }
         } catch (error) {
             console.error("Init Menu Error:", error);
-            // Fallback: try to act as if we have a dummy ID just to allow UI to work, 
-            // but saving to backend will fail.
             Alert.alert("Błąd", "Problem z inicjalizacją menu.");
         } finally {
             setLoading(false);
@@ -102,8 +97,119 @@ const ManageMenuScreen = ({ route, navigation }) => {
         try {
             const products = await menuAPI.getBrandProducts(kebabPoint.brand_id, state.userToken);
             setBrandProducts(products || []);
+            return products || [];
         } catch (error) {
             console.error("Failed to fetch products:", error);
+            return [];
+        }
+    };
+
+    // --- BULK IMPORT FROM BRAND ---
+
+    const importFromBrand = async () => {
+        Alert.alert(
+            "Import Produktów",
+            "Czy chcesz pobrać wszystkie produkty z Marki i dodać je do menu? Stworzymy kategorie 'Dania' i 'Napoje'.",
+            [
+                { text: "Anuluj", style: "cancel" },
+                { text: "Importuj", onPress: executeImport }
+            ]
+        );
+    };
+
+    const executeImport = async () => {
+        setImporting(true);
+        try {
+            // 1. Get Products
+            const bProducts = await fetchBrandProducts();
+            if (bProducts.length === 0) {
+                Alert.alert("Info", "Marka nie ma zdefiniowanych żadnych produktów.");
+                setImporting(false);
+                return;
+            }
+
+            // 2. Ensure Categories Exist (Dania, Napoje)
+            // Backend prevents duplicate names globally (suspected). We append MenuID to make it unique.
+            let localCats = [...categories];
+            
+            const ensureCategory = async (baseName) => {
+                // Try to find locally first
+                let cat = localCats.find(c => c.name.startsWith(baseName));
+                
+                if (!cat) {
+                    try {
+                        const uniqueName = `${baseName} ${kebabPoint.id}`; // e.g. "Dania 15"
+                        console.log(`Creating unique category: ${uniqueName}`);
+                        const newCat = await menuAPI.createCategory(menuId, uniqueName, state.userToken);
+                        
+                        cat = { ...newCat, menu_items: [] };
+                        localCats.push(cat);
+                        // Save immediately to avoid losing it if loop crashes
+                        setCategories([...localCats]); 
+                        await saveToStorage(menuId, localCats);
+                        
+                    } catch (e) {
+                        console.error(`Failed to create category ${baseName}:`, e);
+                        Alert.alert("Błąd", `Nie udało się utworzyć kategorii '${baseName}'. Backend zwrócił: ${e.message}`);
+                        return null;
+                    }
+                }
+                return cat;
+            };
+
+            const catDania = await ensureCategory("Dania");
+            const catNapoje = await ensureCategory("Napoje");
+
+            if (!catDania && !catNapoje) {
+                setImporting(false);
+                return;
+            }
+
+            // 3. Loop and Add Items
+            let addedCount = 0;
+            const drinkKeywords = ['cola', 'fanta', 'sprite', 'woda', 'napój', 'ayran', 'pepsi', '7up', 'sok'];
+
+            for (const prod of bProducts) {
+                // Check if item already exists in ANY category to prevent duplicates
+                const exists = localCats.some(c => c.menu_items?.some(i => i.product?.name === prod.name));
+                if (exists) continue;
+
+                // Decide category
+                const isDrink = drinkKeywords.some(k => prod.name.toLowerCase().includes(k));
+                const targetCat = isDrink ? catNapoje : catDania;
+
+                if (!targetCat) continue;
+
+                try {
+                    const newItem = await menuAPI.addMenuItem(
+                        targetCat.id,
+                        prod.id,
+                        prod.base_price,
+                        state.userToken
+                    );
+                    
+                    // Update local structure
+                    targetCat.menu_items.push({
+                        ...newItem,
+                        product: prod
+                    });
+                    addedCount++;
+                } catch (err) {
+                    console.error(`Failed to import ${prod.name}:`, err);
+                }
+            }
+
+            // 4. Save and Finish
+            setCategories(localCats);
+            await saveToStorage(menuId, localCats);
+            
+            Alert.alert("Sukces", `Zaimportowano ${addedCount} pozycji do menu!`);
+
+        } catch (error) {
+            console.error("Import error:", error);
+            Alert.alert("Błąd", "Wystąpił błąd podczas importu.");
+        } finally {
+            setImporting(false);
         }
     };
 
@@ -119,7 +225,6 @@ const ManageMenuScreen = ({ route, navigation }) => {
             const newCatObj = { ...newCat, menu_items: [] };
             const updatedCategories = [...categories, newCatObj];
             
-            // Update state and THEN save to storage
             setCategories(updatedCategories);
             await saveToStorage(menuId, updatedCategories);
 
@@ -158,6 +263,14 @@ const ManageMenuScreen = ({ route, navigation }) => {
                 }
             ]
         );
+    };
+
+    const openAddItem = async (category) => {
+        setSelectedCategory(category);
+        setModalVisible(true);
+        if (brandProducts.length === 0) {
+            await fetchBrandProducts();
+        }
     };
 
     const handleAddItem = async () => {
@@ -223,24 +336,31 @@ const ManageMenuScreen = ({ route, navigation }) => {
     };
 
     const handleDeleteItem = async (itemId, categoryId) => {
-        // Optimistic update
-        const updatedCategories = categories.map(cat => {
-            if (cat.id === categoryId) {
-                return {
-                    ...cat,
-                    menu_items: cat.menu_items.filter(item => item.id !== itemId)
-                };
-            }
-            return cat;
-        });
-        setCategories(updatedCategories);
-        await saveToStorage(menuId, updatedCategories);
-
-        try {
-            await menuAPI.deleteMenuItem(itemId, state.userToken);
-        } catch (error) {
-            console.error("Delete item failed remotely:", error);
-        }
+        Alert.alert(
+            "Usuń", "Usunąć pozycję?",
+            [
+                { text: "Nie", style: "cancel" },
+                { text: "Tak", style: "destructive", onPress: async () => {
+                    const updatedCategories = categories.map(cat => {
+                        if (cat.id === categoryId) {
+                            return {
+                                ...cat,
+                                menu_items: cat.menu_items.filter(item => item.id !== itemId)
+                            };
+                        }
+                        return cat;
+                    });
+                    setCategories(updatedCategories);
+                    await saveToStorage(menuId, updatedCategories);
+            
+                    try {
+                        await menuAPI.deleteMenuItem(itemId, state.userToken);
+                    } catch (error) {
+                        console.error("Delete item failed remotely:", error);
+                    }
+                }}
+            ]
+        );
     };
 
     const resetForm = () => {
@@ -262,14 +382,32 @@ const ManageMenuScreen = ({ route, navigation }) => {
     return (
         <View style={[styles.container, { backgroundColor: colors.background }]}>
             <ScrollView contentContainerStyle={styles.content}>
-                <Text style={[styles.header, { color: colors.text }]}>
-                    Zarządzanie Menu <Text style={{fontWeight: 'bold', color: colors.primary}}>{kebabPoint.name}</Text>
-                </Text>
+                
+                {/* Header Row */}
+                <View style={[styles.headerRow, { marginBottom: 20 }]}>
+                    <Text style={[styles.header, { color: colors.text, marginBottom: 0, flex: 1 }]}>
+                        Menu: <Text style={{fontWeight: 'bold', color: colors.primary}}>{kebabPoint.name}</Text>
+                    </Text>
+                    
+                    {/* Import Button */}
+                    <TouchableOpacity onPress={importFromBrand} disabled={importing}>
+                        {importing ? (
+                            <ActivityIndicator size="small" color={colors.primary} />
+                        ) : (
+                            <Ionicons name="cloud-download-outline" size={32} color={colors.primary} />
+                        )}
+                    </TouchableOpacity>
+                </View>
 
                 {categories.length === 0 && (
-                    <Text style={{ textAlign: 'center', color: colors.muted, marginBottom: 20 }}>
-                        Brak kategorii. Dodaj pierwszą, np. "Kebab", "Napoje".
-                    </Text>
+                    <View style={styles.emptyContainer}>
+                        <Text style={{ textAlign: 'center', color: colors.muted, marginBottom: 20 }}>
+                            Menu jest puste.
+                        </Text>
+                        <TouchableOpacity style={styles.bigImportBtn} onPress={importFromBrand}>
+                            <Text style={styles.bigImportBtnText}>Pobierz produkty z Marki</Text>
+                        </TouchableOpacity>
+                    </View>
                 )}
 
                 {/* Categories & Items */}
@@ -306,13 +444,7 @@ const ManageMenuScreen = ({ route, navigation }) => {
                                     </Text>
                                     <TouchableOpacity 
                                         style={{ marginLeft: 10 }}
-                                        onPress={() => Alert.alert(
-                                            "Usuń", "Usunąć pozycję?",
-                                            [
-                                                { text: "Nie", style: "cancel" },
-                                                { text: "Tak", style: "destructive", onPress: () => handleDeleteItem(item.id, category.id) }
-                                            ]
-                                        )}
+                                        onPress={() => handleDeleteItem(item.id, category.id)}
                                     >
                                         <Ionicons name="trash-outline" size={20} color="#d32f2f" />
                                     </TouchableOpacity>
@@ -495,7 +627,8 @@ const styles = StyleSheet.create({
     container: { flex: 1 },
     center: { justifyContent: 'center', alignItems: 'center' },
     content: { padding: 20 },
-    header: { fontSize: 20, marginBottom: 20 },
+    headerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+    header: { fontSize: 20 },
     categoryCard: {
         padding: 15,
         borderRadius: 12,
@@ -541,6 +674,24 @@ const styles = StyleSheet.create({
         padding: 15,
         borderRadius: 10,
         alignItems: 'center',
+    },
+    emptyContainer: {
+        alignItems: 'center',
+        padding: 30,
+        backgroundColor: 'rgba(0,0,0,0.03)',
+        borderRadius: 15,
+        marginBottom: 20
+    },
+    bigImportBtn: {
+        backgroundColor: '#1976d2',
+        paddingVertical: 12,
+        paddingHorizontal: 24,
+        borderRadius: 30,
+    },
+    bigImportBtnText: {
+        color: '#fff',
+        fontWeight: 'bold',
+        fontSize: 16
     },
     
     // Modal Styles
