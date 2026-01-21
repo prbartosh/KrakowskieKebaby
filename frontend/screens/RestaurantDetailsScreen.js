@@ -12,6 +12,7 @@ import {
   FlatList,
   Dimensions,
 } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../context/AuthContext';
@@ -51,7 +52,7 @@ const RestaurantDetailsScreen = ({ route }) => {
   const [currentPhotoIndex, setCurrentPhotoIndex] = useState(0);
   const [isFavorite, setIsFavorite] = useState(false);
   const [isOwner, setIsOwner] = useState(false);
-  const [photos, setPhotos] = useState(item?.photos || []);
+  const [photos, setPhotos] = useState([]);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
 
   // Local-only state for the add-review modal
@@ -66,12 +67,40 @@ const RestaurantDetailsScreen = ({ route }) => {
       return;
     }
     try {
-      const data = await restaurantAPI.getById(item.id, state?.userToken);
-      setDetails(data || item);
-      setError('');
+      let data = await restaurantAPI.getById(item.id, state?.userToken);
+      if (!data) data = { ...item };
+      else data = { ...data };
+
+      // Initialize photos from data
+      if (data.photos) {
+        setPhotos(data.photos);
+      }
+
+      // --- LOCAL MENU OVERRIDE START ---
+      try {
+          const storageKey = `local_menu_v1_${item.id}`;
+          const localMenuJson = await AsyncStorage.getItem(storageKey);
+          if (localMenuJson) {
+              const localMenu = JSON.parse(localMenuJson);
+              if (localMenu.categories && localMenu.categories.length > 0) {
+                  data.menu_categories = localMenu.categories.map(cat => ({
+                      name: cat.name.replace(/\s\d+$/, ''),
+                      items: (cat.menu_items || []).map(mi => ({
+                          name: mi.product?.name || 'Produkt',
+                          price: `${mi.price} zł`
+                      }))
+                  }));
+                  data.menu = []; 
+              }
+          }
+      } catch (err) {
+          console.warn("Failed to load local menu override", err);
+      }
+      // --- LOCAL MENU OVERRIDE END ---
+
+      setDetails(data);
     } catch (err) {
-      setError(err?.message || 'Nie udało się pobrać szczegółów restauracji');
-      showError(`Błąd: ${err?.message || 'Nie udało się załadować szczegóły'}`);
+      console.warn("Fetch details failed", err);
     } finally {
       setLoading(false);
       setDetailsRetrying(false);
@@ -117,30 +146,28 @@ const RestaurantDetailsScreen = ({ route }) => {
       }
 
       try {
-        // Fetch current user
         const currentUser = await authAPI.getMe(state.userToken);
         if (!currentUser) {
           setIsOwner(false);
           return;
         }
 
-        // Fetch brand details to get owners list
         const brand = await brandAPI.get(details.brand_id, state.userToken);
         if (!brand || !brand.owners) {
           setIsOwner(false);
           return;
         }
 
-        // Check if current user ID is in the brand's owners array
         const isUserOwner = brand.owners.some(owner => owner.id === currentUser.id);
         setIsOwner(isUserOwner);
       } catch (err) {
-        // Fail silently - if we can't verify ownership, assume not owner
         setIsOwner(false);
       }
     };
 
-    checkOwnership();
+    if (details?.brand_id) {
+        checkOwnership();
+    }
   }, [details?.brand_id, state?.userToken]);
 
   const openAddReview = () => {
@@ -225,9 +252,8 @@ const RestaurantDetailsScreen = ({ route }) => {
       }
       const created = await reviewAPI.create(
         item.id, 
-        rating, // general_stars
-        sizeToPrice || null, // size_to_price_stars (optional)
-        comment, // description
+        rating, 
+        comment, 
         state.userToken
       );
       setReviews((prev) => [created, ...prev]);
@@ -432,15 +458,35 @@ const RestaurantDetailsScreen = ({ route }) => {
           <Text style={[styles.description, { color: colors.muted }]}>{details?.description || 'Brak opisu.'}</Text>
 
           <Text style={[styles.sectionTitle, { color: colors.text }]}>Menu</Text>
-          {menu.length === 0 ? (
-            <Text style={[styles.description, { color: colors.muted }]}>Brak pozycji menu.</Text>
+          
+          {details?.menu_categories && details.menu_categories.length > 0 ? (
+              details.menu_categories.map((category, index) => (
+                  <View key={index} style={styles.menuCategory}>
+                      <Text style={[styles.categoryHeader, { color: colors.primary }]}>{category.name}</Text>
+                      {category.items.length === 0 ? (
+                          <Text style={{ color: colors.muted, fontStyle: 'italic', marginBottom: 10 }}>Brak pozycji.</Text>
+                      ) : (
+                          category.items.map((item, itemIndex) => (
+                              <View key={itemIndex} style={styles.menuItem}>
+                                  <Text style={[styles.menuName, { color: colors.text }]}>{item.name}</Text>
+                                  <Text style={[styles.menuPrice, { color: colors.cardText }]}>{item.price}</Text>
+                              </View>
+                          ))
+                      )}
+                  </View>
+              ))
           ) : (
-            menu.map((menuItem, index) => (
-              <View key={index} style={styles.menuItem}>
-                <Text style={[styles.menuName, { color: colors.text }]}>{menuItem.name}</Text>
-                <Text style={[styles.menuPrice, { color: colors.cardText }]}>{menuItem.price}</Text>
-              </View>
-            ))
+              // Fallback for flat list
+              (!menu || menu.length === 0) ? (
+                <Text style={[styles.description, { color: colors.muted }]}>Brak pozycji menu.</Text>
+              ) : (
+                menu.map((menuItem, index) => (
+                  <View key={index} style={styles.menuItem}>
+                    <Text style={[styles.menuName, { color: colors.text }]}>{menuItem.name}</Text>
+                    <Text style={[styles.menuPrice, { color: colors.cardText }]}>{menuItem.price}</Text>
+                  </View>
+                ))
+              )
           )}
 
           <View style={styles.divider} />
@@ -632,6 +678,8 @@ const styles = StyleSheet.create({
   infoContent: { flex: 1 },
   infoLabel: { fontSize: 12, fontWeight: '600', marginBottom: 4, letterSpacing: 0.2 },
   infoValue: { fontSize: 16, fontWeight: '700' },
+  menuCategory: { marginBottom: 15 },
+  categoryHeader: { fontSize: 17, fontWeight: 'bold', marginBottom: 5, marginTop: 5 },
   hoursText: { fontSize: 13, marginTop: 4, fontWeight: '500', lineHeight: 18 },
   menuItem: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 14, borderBottomWidth: 1, alignItems: 'center' },
   menuName: { fontSize: 15, flex: 1, fontWeight: '500' },
