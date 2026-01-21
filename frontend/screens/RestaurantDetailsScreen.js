@@ -16,13 +16,14 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
-import { restaurantAPI, reviewAPI, favoriteAPI } from '../services/api';
+import { restaurantAPI, reviewAPI, favoriteAPI, authAPI, brandAPI } from '../services/api';
 import { localFavorites } from '../services/localFavorites';
 import { DetailsSkeleton, SkeletonLoader } from '../components/SkeletonLoader';
 import EmptyState from '../components/EmptyState';
 import Toast from '../components/Toast';
 import { useToast } from '../hooks/useToast';
 import { useFocusEffect } from '@react-navigation/native';
+import * as ImagePicker from 'expo-image-picker';
 
 const BASE_URL = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:8000';
 
@@ -47,6 +48,9 @@ const RestaurantDetailsScreen = ({ route }) => {
   const [reviewsError, setReviewsError] = useState('');
   const [currentPhotoIndex, setCurrentPhotoIndex] = useState(0);
   const [isFavorite, setIsFavorite] = useState(false);
+  const [isOwner, setIsOwner] = useState(false);
+  const [photos, setPhotos] = useState(item?.photos || []);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
 
   // Local-only state for the add-review modal
   const [modalVisible, setModalVisible] = useState(false);
@@ -97,6 +101,41 @@ const RestaurantDetailsScreen = ({ route }) => {
     loadReviews();
   }, []);
 
+  // Check if current user owns this kebab point
+  useEffect(() => {
+    const checkOwnership = async () => {
+      if (!state?.userToken || !details?.brand_id) {
+        setIsOwner(false);
+        return;
+      }
+
+      try {
+        // Fetch current user
+        const currentUser = await authAPI.getMe(state.userToken);
+        if (!currentUser) {
+          setIsOwner(false);
+          return;
+        }
+
+        // Fetch brand details to get owners list
+        const brand = await brandAPI.get(details.brand_id, state.userToken);
+        if (!brand || !brand.owners) {
+          setIsOwner(false);
+          return;
+        }
+
+        // Check if current user ID is in the brand's owners array
+        const isUserOwner = brand.owners.some(owner => owner.id === currentUser.id);
+        setIsOwner(isUserOwner);
+      } catch (err) {
+        // Fail silently - if we can't verify ownership, assume not owner
+        setIsOwner(false);
+      }
+    };
+
+    checkOwnership();
+  }, [details?.brand_id, state?.userToken]);
+
   const openAddReview = () => {
     setRating(0);
     setSizeToPrice(0);
@@ -122,6 +161,48 @@ const RestaurantDetailsScreen = ({ route }) => {
       }
     } catch (e) {
       showError(e?.message || 'Nie udało się zaktualizować ulubionych');
+    }
+  };
+
+  const deletePhotoHandler = async (photoId) => {
+    if (!state?.userToken) {
+      showError('Zaloguj się, aby usunąć zdjęcie');
+      return;
+    }
+    try {
+      await restaurantAPI.deletePhoto(item.id, photoId, state.userToken);
+      setPhotos(prev => prev.filter(p => p.id !== photoId));
+      success('Zdjęcie usunięte');
+    } catch (e) {
+      showError(e?.message || 'Nie udało się usunąć zdjęcia');
+    }
+  };
+
+  const pickAndUploadPhoto = async () => {
+    const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (status !== 'granted') {
+      showError('Potrzebujemy dostępu do galerii');
+      return;
+    }
+
+    let result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ImagePicker.MediaTypeOptions.Images,
+      allowsEditing: true,
+      aspect: [4, 3],
+      quality: 0.8,
+    });
+
+    if (!result.canceled) {
+      setUploadingPhoto(true);
+      try {
+        const newPhoto = await restaurantAPI.addPhoto(item.id, result.assets[0], state.userToken);
+        setPhotos(prev => [...prev, newPhoto]);
+        success('Zdjęcie dodane!');
+      } catch (e) {
+        showError(e?.message || 'Nie udało się dodać zdjęcia');
+      } finally {
+        setUploadingPhoto(false);
+      }
     }
   };
 
@@ -170,7 +251,7 @@ const RestaurantDetailsScreen = ({ route }) => {
   }, [state?.userToken, item?.id]);
 
   // Image logic
-  const sourceObject = (item?.photos && item.photos.length > 0) ? item : details;
+  const sourceObject = (photos && photos.length > 0) ? { photos } : (item?.photos ? item : details);
   
   // Use last photo for hero image
   const rawImageUri = (sourceObject?.photos && sourceObject.photos.length > 0) 
@@ -342,6 +423,46 @@ const RestaurantDetailsScreen = ({ route }) => {
           )}
 
           <View style={styles.divider} />
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
+            <Text style={[styles.sectionTitle, { color: colors.text }]}>Galeria Zdjęć ({photos.length})</Text>
+            {isOwner && (
+              <TouchableOpacity 
+                onPress={pickAndUploadPhoto}
+                disabled={uploadingPhoto}
+                style={[styles.smallButton, { backgroundColor: colors.primary }]}
+              >
+                <Ionicons name={uploadingPhoto ? 'hourglass' : 'camera'} size={18} color="#fff" />
+              </TouchableOpacity>
+            )}
+          </View>
+
+          {photos.length === 0 ? (
+            <View style={{ padding: 16, backgroundColor: colors.screenBackground, borderRadius: 12, alignItems: 'center' }}>
+              <Ionicons name="image-outline" size={32} color={colors.muted} />
+              <Text style={[styles.description, { color: colors.muted, marginTop: 8 }]}>Brak zdjęć</Text>
+            </View>
+          ) : (
+            <View style={styles.photoGrid}>
+              {photos.map((photo) => (
+                <View key={photo.id} style={[styles.photoGridItem, { backgroundColor: colors.card }]}>
+                  <Image
+                    source={{ uri: getFullImageUrl(photo.url) }}
+                    style={styles.photoGridImage}
+                  />
+                  {isOwner && (
+                    <TouchableOpacity
+                      style={styles.deletePhotoButton}
+                      onPress={() => deletePhotoHandler(photo.id)}
+                    >
+                      <Ionicons name="close-circle" size={24} color="#d32f2f" />
+                    </TouchableOpacity>
+                  )}
+                </View>
+              ))}
+            </View>
+          )}
+
+          <View style={styles.divider} />
           <Text style={[styles.sectionTitle, { color: colors.text }]}>Opinie</Text>
           {reviewsLoading ? (
             <View style={{ gap: 12, marginTop: 8 }}>
@@ -469,6 +590,11 @@ const styles = StyleSheet.create({
   menuPrice: { fontSize: 15, fontWeight: '700', marginLeft: 12 },
   addReviewButton: { marginTop: 20, paddingVertical: 14, borderRadius: 12, alignItems: 'center', shadowColor: '#000', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.15, shadowRadius: 8, elevation: 4 },
   addReviewText: { fontWeight: '700', fontSize: 16, letterSpacing: 0.5 },
+  smallButton: { paddingVertical: 8, paddingHorizontal: 12, borderRadius: 8, justifyContent: 'center', alignItems: 'center' },
+  photoGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 16 },
+  photoGridItem: { flex: 0.5, aspectRatio: 1, borderRadius: 12, overflow: 'hidden', position: 'relative' },
+  photoGridImage: { width: '100%', height: '100%' },
+  deletePhotoButton: { position: 'absolute', top: 4, right: 4, backgroundColor: 'rgba(255,255,255,0.9)', borderRadius: 12, padding: 2 },
   modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'center', alignItems: 'center', padding: 20 },
   modalContent: { width: '100%', backgroundColor: '#fff', borderRadius: 12, padding: 16 },
   modalTitle: { fontSize: 18, fontWeight: '700', marginBottom: 12 },

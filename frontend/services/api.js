@@ -132,6 +132,17 @@ export const brandAPI = {
     return handleResponse(response);
   },
 
+  // Get a single brand by ID
+  get: async (brandId, token) => {
+    const response = await fetch(`${BASE_URL}/brands/${brandId}`, {
+      headers: {
+        ...buildAuthHeaders(token),
+      },
+    });
+
+    return handleResponse(response);
+  },
+
   // Upload logo for a brand
   uploadLogo: async (brandId, file, token) => {
     const formData = new FormData();
@@ -340,6 +351,24 @@ export const restaurantAPI = {
     });
 
     return handleResponse(response);
+  },
+
+  // Delete photo from kebab point
+  deletePhoto: async (kebabPointId, photoId, token) => {
+    try {
+      const response = await fetch(`${BASE_URL}/kebab_points/${kebabPointId}/photos/${photoId}`, {
+        method: 'DELETE',
+        headers: {
+          ...buildAuthHeaders(token),
+        },
+      });
+
+      if (response.status === 204) return true; // No content
+      if (!response.ok) throw new Error('Failed to delete photo');
+      return true;
+    } catch (error) {
+      throw error;
+    }
   },
 
   // Delete kebab point
