@@ -359,40 +359,28 @@ export const restaurantAPI = {
 
 // Review Endpoints
 export const reviewAPI = {
-  // Get reviews for a restaurant
+  // Get reviews for a restaurant (endpoint doesn't exist yet, placeholder)
   getByRestaurant: async (restaurantId) => {
-    try {
-      const response = await fetch(
-        `${BASE_URL}/reviews?restaurant_id=${restaurantId}`
-      );
-      if (!response.ok) throw new Error('Failed to fetch reviews');
-      return await response.json();
-    } catch (error) {
-      throw error;
-    }
+    // TODO: Backend needs GET /reviews/{kebab_point_id} endpoint
+    return [];
   },
 
   // Create a new review
-  create: async (restaurantId, rating, text, token) => {
-    try {
-      const response = await fetch(`${BASE_URL}/reviews`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({
-          kebab_point_id: restaurantId,
-          rating,
-          text,
-        }),
-      });
+  create: async (kebabPointId, generalStars, sizeToPriceStars, description, token) => {
+    const response = await fetch(`${BASE_URL}/reviews/${kebabPointId}/add`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...buildAuthHeaders(token),
+      },
+      body: JSON.stringify({
+        general_stars: generalStars,
+        size_to_price_stars: sizeToPriceStars,
+        description: description || null,
+      }),
+    });
 
-      if (!response.ok) throw new Error('Failed to create review');
-      return await response.json();
-    } catch (error) {
-      throw error;
-    }
+    return handleResponse(response);
   },
 };
 

@@ -127,7 +127,7 @@ const RestaurantDetailsScreen = ({ route }) => {
 
   const submitReview = async () => {
     if (rating <= 0) {
-      showError('Wybierz ocenę (1-5 gwiazdek)');
+      showError('Wybierz ocenę ogólną (1-5 gwiazdek)');
       return;
     }
     try {
@@ -135,10 +135,19 @@ const RestaurantDetailsScreen = ({ route }) => {
         showError('Zaloguj się, aby dodać opinię.');
         return;
       }
-      const created = await reviewAPI.create(item.id, rating, comment, state.userToken);
+      const created = await reviewAPI.create(
+        item.id, 
+        rating, // general_stars
+        sizeToPrice || null, // size_to_price_stars (optional)
+        comment, // description
+        state.userToken
+      );
       setReviews((prev) => [created, ...prev]);
       success('Opinia została dodana!');
       setModalVisible(false);
+      setRating(0);
+      setSizeToPrice(0);
+      setComment('');
     } catch (e) {
       showError(e?.message || 'Nie udało się dodać opinii');
     }
@@ -389,6 +398,15 @@ const RestaurantDetailsScreen = ({ route }) => {
                 {[1, 2, 3, 4, 5].map((s) => (
                   <TouchableOpacity key={s} onPress={() => setRating(s)} style={{ marginRight: 8 }}>
                     <Ionicons name={s <= rating ? 'star' : 'star-outline'} size={28} color={colors.rating} />
+                  </TouchableOpacity>
+                ))}
+              </View>
+
+              <Text style={[styles.modalLabel, { color: colors.text }]}>Stosunek rozmiaru do ceny (opcjonalnie)</Text>
+              <View style={{ flexDirection: 'row', marginBottom: 12 }}>
+                {[1, 2, 3, 4, 5].map((s) => (
+                  <TouchableOpacity key={s} onPress={() => setSizeToPrice(s)} style={{ marginRight: 8 }}>
+                    <Ionicons name={s <= sizeToPrice ? 'star' : 'star-outline'} size={28} color={colors.rating} />
                   </TouchableOpacity>
                 ))}
               </View>
