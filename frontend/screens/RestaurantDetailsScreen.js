@@ -43,9 +43,11 @@ const RestaurantDetailsScreen = ({ route }) => {
   const [details, setDetails] = useState(item || null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [detailsRetrying, setDetailsRetrying] = useState(false);
   const [reviews, setReviews] = useState([]);
   const [reviewsLoading, setReviewsLoading] = useState(true);
   const [reviewsError, setReviewsError] = useState('');
+  const [reviewsRetrying, setReviewsRetrying] = useState(false);
   const [currentPhotoIndex, setCurrentPhotoIndex] = useState(0);
   const [isFavorite, setIsFavorite] = useState(false);
   const [isOwner, setIsOwner] = useState(false);
@@ -66,12 +68,15 @@ const RestaurantDetailsScreen = ({ route }) => {
     try {
       const data = await restaurantAPI.getById(item.id, state?.userToken);
       setDetails(data || item);
+      setError('');
     } catch (err) {
-      // Fail silently
+      setError(err?.message || 'Nie udało się pobrać szczegółów restauracji');
+      showError(`Błąd: ${err?.message || 'Nie udało się załadować szczegóły'}`);
     } finally {
       setLoading(false);
+      setDetailsRetrying(false);
     }
-  }, [item?.id, state?.userToken]);
+  }, [item?.id, state?.userToken, showError]);
 
   const loadReviews = useCallback(async () => {
     if (!item?.id) {
@@ -83,9 +88,11 @@ const RestaurantDetailsScreen = ({ route }) => {
       setReviews(list || []);
       setReviewsError('');
     } catch (err) {
-      setReviewsError(err?.message || 'Nie udało się pobrać opinii');
+      const errorMsg = err?.message || 'Nie udało się pobrać opinii';
+      setReviewsError(errorMsg);
     } finally {
       setReviewsLoading(false);
+      setReviewsRetrying(false);
     }
   }, [item?.id, state?.userToken]);
 
@@ -288,13 +295,24 @@ const RestaurantDetailsScreen = ({ route }) => {
   if (error && !details) {
     return (
       <SafeAreaView style={[{ flex: 1, backgroundColor: colors.background }]}>
-        <EmptyState
-          icon="alert-circle-outline"
-          title="Wystąpił błąd"
-          message={error}
-          actionLabel="Spróbuj ponownie"
-          onAction={() => window.location.reload()}
-        />
+        <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', padding: 20 }}>
+          <Ionicons name="alert-circle-outline" size={64} color={colors.muted} />
+          <Text style={[styles.title, { color: colors.text, textAlign: 'center', marginTop: 16 }]}>Błąd</Text>
+          <Text style={[styles.description, { color: colors.muted, textAlign: 'center', marginTop: 8 }]}>{error}</Text>
+          <TouchableOpacity 
+            style={[styles.addReviewButton, { backgroundColor: colors.screenBackground, borderColor: colors.cardText, borderWidth: 1, marginTop: 24 }]}
+            onPress={() => {
+              setDetailsRetrying(true);
+              setLoading(true);
+              fetchDetails();
+            }}
+            disabled={detailsRetrying}
+          >
+            <Text style={[styles.addReviewText, { color: colors.cardText }]}>
+              {detailsRetrying ? 'Ładowanie...' : 'Spróbuj ponownie'}
+            </Text>
+          </TouchableOpacity>
+        </View>
       </SafeAreaView>
     );
   }
@@ -474,9 +492,22 @@ const RestaurantDetailsScreen = ({ route }) => {
             </View>
           ) : reviewsError ? (
             <View style={{ marginTop: 8, padding: 16, backgroundColor: colors.screenBackground, borderRadius: 12 }}>
-              <Text style={[styles.description, { color: colors.muted, textAlign: 'center' }]}>
+              <Text style={[styles.description, { color: colors.muted, textAlign: 'center', marginBottom: 12 }]}>
                 {reviewsError}
               </Text>
+              <TouchableOpacity 
+                style={[styles.smallButton, { backgroundColor: colors.cardText, alignSelf: 'center' }]}
+                onPress={() => {
+                  setReviewsRetrying(true);
+                  setReviewsLoading(true);
+                  loadReviews();
+                }}
+                disabled={reviewsRetrying}
+              >
+                <Text style={{ color: '#fff', fontWeight: '600', fontSize: 14 }}>
+                  {reviewsRetrying ? 'Ładowanie...' : 'Ponów'}
+                </Text>
+              </TouchableOpacity>
             </View>
           ) : reviews.length === 0 ? (
             <View style={{ marginTop: 8, padding: 24, backgroundColor: colors.screenBackground, borderRadius: 12, alignItems: 'center' }}>
@@ -523,7 +554,7 @@ const RestaurantDetailsScreen = ({ route }) => {
 
         <Modal
           visible={modalVisible}
-          animationType="slide"
+          animationType="none"
           transparent={true}
           onRequestClose={() => setModalVisible(false)}
         >
