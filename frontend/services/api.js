@@ -481,7 +481,7 @@ export const reviewAPI = {
   // Get reviews for a restaurant
   getByRestaurant: async (restaurantId, token) => {
     try {
-      const response = await fetch(`${BASE_URL}/kebab_points/${restaurantId}/favorite/add`, {
+      const response = await fetch(`${BASE_URL}/kebab_points/${restaurantId}/reviews`, {
         headers: {
           ...buildAuthHeaders(token),
         },

@@ -89,9 +89,8 @@ async def remove_k_point_from_favorite(
     return await k_point_service.remove_k_point_from_favorite(kebab_point_id=kebab_point_id, curr_user=curr_user)
 
 @router.get(
-    '/{kebab_point_id}/favorite/add',
-    dependencies=[Depends(oauth2_scheme)],
+    '/{kebab_point_id}/reviews',
     response_model=List[ReviewPublic]
 )
-async def get_k_point_reviews(k_point_id: Annotated[int, ()]):
-    return await k_point_service.get_k_point_reviews(k_point_id)
+async def get_k_point_reviews(kebab_point_id: Annotated[int, ()]):
+    return await k_point_service.get_k_point_reviews(kebab_point_id)
