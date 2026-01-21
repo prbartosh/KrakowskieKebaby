@@ -1,8 +1,10 @@
-from typing import Optional
+from typing import List, Optional
+from typing_extensions import Annotated
 from uuid import UUID
 from app.models.User_Model import User, User_Pydantic
 from app.core.security import verify_password
 from app.models.Role_Model import Role
+from app.schemas.kebab_point import KebabPointResponse
 
 async def get_user_by_name(username: str) -> Optional[User_Pydantic]:
     user = await User.get_or_none(username=username)
@@ -43,3 +45,9 @@ async def authenticate_user(username: str, password: str) -> User | None:
     if not verify_password(password, user.hashed_password):
         return None
     return user
+
+async def get_user_favorite_k_points(user: Annotated[User, ()]) -> Optional[List[KebabPointResponse]]:
+    await user.fetch_related('favourites')
+    if not user.favourites:
+        return None
+    return await user.favourites
