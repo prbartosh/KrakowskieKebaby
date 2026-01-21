@@ -5,20 +5,65 @@ import { useNavigation } from '@react-navigation/native';
 import { useTheme } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
 import { favoriteAPI } from '../services/api';
+import { localFavorites } from '../services/localFavorites';
+
+const BASE_URL = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:8000';
+
+const getFullImageUrl = (url) => {
+  if (!url) return null;
+  if (url.startsWith('http')) return url;
+  // If relative path, prepend backend URL
+  // Remove leading slash if strictly needed, but browsers handle double slashes // okay usually.
+  // Backend likely returns 'uploads/...' or '/uploads/...'
+  const cleanPath = url.startsWith('/') ? url : `/${url}`;
+  return `${BASE_URL}${cleanPath}`;
+};
 
 const RestaurantCard = ({ item, onFavoriteToggle }) => {
   const navigation = useNavigation();
   const { colors } = useTheme();
   const { state } = useAuth();
 
-  const imageUri = (item.photos && item.photos.length > 0) 
-    ? item.photos[0].url 
-    : (item.image || item.photo_url || 'https://via.placeholder.com/600x400?text=Kebab');
+  // Get the LAST photo from the array (most recently added)
+  const rawImageUri = (item.photos && item.photos.length > 0) 
+    ? item.photos[item.photos.length - 1].url 
+    : (item.image || item.photo_url);
+
+  const imageUri = getFullImageUrl(rawImageUri) || 'https://via.placeholder.com/600x400?text=Kebab';
+
   const rating = item.rating ?? '—';
   const address = (typeof item.address === 'object' && item.address !== null)
     ? `${item.address.street || ''}, ${item.address.city || ''}`
     : (item.address || item.phone_number || 'Adres nieznany');
   const [isFavorite, setIsFavorite] = useState(!!item.is_favorite);
+
+  // Auto-assign tags based on name/description
+  const tags = React.useMemo(() => {
+    const tagList = [];
+    const name = (item.name || '').toLowerCase();
+    const desc = (item.description || '').toLowerCase();
+    const combined = name + ' ' + desc;
+    
+    if (combined.includes('halal')) tagList.push({ emoji: '🕋', label: 'Halal' });
+    if (combined.includes('vege') || combined.includes('vegan')) tagList.push({ emoji: '🥬', label: 'Vege' });
+    if (combined.includes('ostre') || combined.includes('spicy')) tagList.push({ emoji: '🌶️', label: 'Ostre' });
+    if (combined.includes('xxl') || combined.includes('duży')) tagList.push({ emoji: '🍖', label: 'XXL' });
+    if ((item.rating ?? 0) >= 4.5) tagList.push({ emoji: '⭐', label: 'Premium' });
+    
+    return tagList.slice(0, 3); // Show max 3 tags
+  }, [item]);
+
+  React.useEffect(() => {
+    let mounted = true;
+    const check = async () => {
+      try {
+        const fav = await localFavorites.isFavorite(item.id, state?.userToken);
+        if (mounted) setIsFavorite(fav);
+      } catch {}
+    };
+    check();
+    return () => { mounted = false; };
+  }, [item.id, state?.userToken]);
 
   const toggleFavorite = async () => {
     if (!state?.userToken) {
@@ -26,14 +71,14 @@ const RestaurantCard = ({ item, onFavoriteToggle }) => {
       return;
     }
     try {
-      const prevState = isFavorite;
       setIsFavorite(prev => !prev);
       if (!isFavorite) {
         await favoriteAPI.add(item.id, state.userToken);
+        await localFavorites.add(item, state.userToken);
         if (onFavoriteToggle) onFavoriteToggle('Dodano do ulubionych', 'success');
       } else {
-        await favoriteAPI.remove(item.id, state.userToken);
-        if (onFavoriteToggle) onFavoriteToggle('Usunięto z ulubionych', 'info');
+        await localFavorites.remove(item.id, state.userToken);
+        if (onFavoriteToggle) onFavoriteToggle('Usunięto z ulubionych (lokalnie)', 'info');
       }
     } catch (e) {
       setIsFavorite(prev => !prev);
@@ -47,7 +92,12 @@ const RestaurantCard = ({ item, onFavoriteToggle }) => {
       onPress={() => navigation.navigate('Details', { item })}
     >
       <Image source={{ uri: imageUri }} style={styles.image} />
-      <TouchableOpacity style={styles.favoriteButton} onPress={toggleFavorite}>
+      <TouchableOpacity
+        style={styles.favoriteButton}
+        onPress={toggleFavorite}
+        accessibilityRole="button"
+        accessibilityLabel={isFavorite ? 'Usuń z ulubionych' : 'Dodaj do ulubionych'}
+      >
         <Ionicons name={isFavorite ? 'heart' : 'heart-outline'} size={22} color={isFavorite ? colors.primary : colors.text} />
       </TouchableOpacity>
 
@@ -60,6 +110,18 @@ const RestaurantCard = ({ item, onFavoriteToggle }) => {
             </View>
         </View>
         <Text style={[styles.address, { color: colors.muted }]}>{address}</Text>
+        
+        {/* Tag Badges */}
+        {tags.length > 0 && (
+          <View style={styles.tagContainer}>
+            {tags.map((tag, index) => (
+              <View key={index} style={[styles.tagBadge, { backgroundColor: colors.border }]}>
+                <Text style={styles.tagBadgeEmoji}>{tag.emoji}</Text>
+                <Text style={[styles.tagBadgeText, { color: colors.text }]}>{tag.label}</Text>
+              </View>
+            ))}
+          </View>
+        )}
       </View>
     </TouchableOpacity>
   );
@@ -127,6 +189,27 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '500',
     lineHeight: 18,
+  },
+  tagContainer: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+    marginTop: 8,
+  },
+  tagBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 12,
+    gap: 4,
+  },
+  tagBadgeEmoji: {
+    fontSize: 10,
+  },
+  tagBadgeText: {
+    fontSize: 10,
+    fontWeight: '600',
   },
 });
 

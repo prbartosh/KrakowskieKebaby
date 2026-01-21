@@ -3,13 +3,12 @@ import { View, Text, StyleSheet, FlatList, RefreshControl } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTheme } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
-import { useApi } from '../hooks/useApi';
-import { favoriteAPI } from '../services/api';
 import RestaurantCard from '../components/RestaurantCard';
 import { RestaurantCardSkeleton } from '../components/SkeletonLoader';
 import EmptyState from '../components/EmptyState';
 import Toast from '../components/Toast';
 import { useToast } from '../hooks/useToast';
+import { localFavorites } from '../services/localFavorites';
 
 const FavoritesScreen = () => {
   const { colors } = useTheme();
@@ -17,20 +16,36 @@ const FavoritesScreen = () => {
   const { toast, showToast, hideToast } = useToast();
   const [refreshing, setRefreshing] = useState(false);
 
-  // Use the custom hook for API calls
-  const { data, loading, error, refetch } = useApi(
-    () => {
-      if (!state?.userToken) {
-        return Promise.reject(new Error('Zaloguj się, aby zobaczyć ulubione'));
-      }
-      return favoriteAPI.getAll(state.userToken);
-    },
-    [state?.userToken]
-  );
+  const [data, setData] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  const loadFavorites = async () => {
+    if (!state?.userToken) {
+      setError('Zaloguj się, aby zobaczyć ulubione');
+      setData([]);
+      setLoading(false);
+      return;
+    }
+    setError('');
+    try {
+      const list = await localFavorites.getAll(state.userToken);
+      setData(list || []);
+    } catch (e) {
+      setError(e?.message || 'Nie udało się pobrać ulubionych');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    setLoading(true);
+    loadFavorites();
+  }, [state?.userToken]);
 
   const onRefresh = async () => {
     setRefreshing(true);
-    await refetch();
+    await loadFavorites();
     setRefreshing(false);
   };
 
@@ -52,7 +67,7 @@ const FavoritesScreen = () => {
           title={!state?.userToken ? "Wymagane logowanie" : "Wystąpił błąd"}
           message={error}
           actionLabel={!state?.userToken ? null : "Spróbuj ponownie"}
-          onAction={!state?.userToken ? null : loadData}
+          onAction={!state?.userToken ? null : loadFavorites}
         />
       ) : (
         <FlatList
@@ -61,7 +76,7 @@ const FavoritesScreen = () => {
           renderItem={({ item }) => (
             <RestaurantCard item={{...item, is_favorite: true}} onFavoriteToggle={(msg, type) => {
               showToast(msg, type);
-              refetch();
+              loadFavorites();
             }} />
           )}
           contentContainerStyle={styles.listContent}

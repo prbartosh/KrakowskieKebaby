@@ -23,6 +23,7 @@ import OwnerPanel from './screens/OwnerPanel';
 import AddBrandScreen from './screens/AddBrandScreen';
 import EditBrandScreen from './screens/EditBrandScreen';
 import AddKebabPointScreen from './screens/AddKebabPointScreen';
+import EditKebabPointScreen from './screens/EditKebabPointScreen';
 import { useTheme } from './context/ThemeContext';
 
 const Tab = createBottomTabNavigator();
@@ -75,6 +76,11 @@ function AppStack() {
         options={{ title: 'Szczegóły Restauracji' }}
       />
       <Stack.Screen
+        name="Favorites"
+        component={FavoritesScreen}
+        options={{ title: 'Ulubione Kebaby' }}
+      />
+      <Stack.Screen
         name="Settings"
         component={SettingsScreen}
         options={{ title: 'Ustawienia' }}
@@ -98,6 +104,11 @@ function AppStack() {
         name="AddKebabPoint"
         component={AddKebabPointScreen}
         options={{ title: 'Dodaj Lokal' }}
+      />
+      <Stack.Screen
+        name="EditKebabPoint"
+        component={EditKebabPointScreen}
+        options={{ title: 'Edytuj Lokal' }}
       />
     </Stack.Navigator>
   );

@@ -17,7 +17,12 @@ const BrandItem = ({ item, navigation, token, colors, onPointAdded }) => {
         setLoadingPoints(true);
         try {
             const allPoints = await restaurantAPI.getMyKebabPoints(token);
+            // Log raw data to inspect structure and content
+            console.log("OWNER PANEL POINTS RAW:", JSON.stringify(allPoints.slice(0, 3), null, 2)); 
+            
             const filteredPoints = allPoints.filter(p => p.brand_id === item.id);
+            // Sort by ID to keep order stable
+            filteredPoints.sort((a, b) => a.id - b.id);
             setKebabPoints(filteredPoints);
             setPointsLoaded(true);
         } catch (error) {
@@ -33,6 +38,11 @@ const BrandItem = ({ item, navigation, token, colors, onPointAdded }) => {
              await fetchPoints();
         }
         setExpanded(!expanded);
+    };
+
+    const handlePointAction = (msg) => {
+        if (onPointAdded) onPointAdded(msg); // Notify parent to show toast
+        fetchPoints(); // Refresh local list
     };
 
     return (
@@ -56,7 +66,10 @@ const BrandItem = ({ item, navigation, token, colors, onPointAdded }) => {
                 <View style={styles.actions}>
                     <TouchableOpacity 
                         style={styles.iconButton}
-                        onPress={() => navigation.navigate('EditBrand', { brand: item })}
+                        onPress={() => navigation.navigate('EditBrand', { 
+                            brand: item,
+                            onGoBack: handlePointAction // Reuse handler to show toast and refresh
+                        })}
                     >
                         <Ionicons name="pencil" size={20} color={colors.primary} />
                     </TouchableOpacity>
@@ -85,12 +98,20 @@ const BrandItem = ({ item, navigation, token, colors, onPointAdded }) => {
                         </Text>
                     ) : (
                         kebabPoints.map((point) => (
-                            <View key={point.id} style={styles.pointItem}>
+                            <TouchableOpacity 
+                                key={point.id} 
+                                style={styles.pointItem}
+                                onPress={() => navigation.navigate('EditKebabPoint', {
+                                    kebabPoint: point,
+                                    onGoBack: handlePointAction // Use local handler to refresh list
+                                })}
+                            >
                                 <Ionicons name="location-outline" size={16} color={colors.muted} />
                                 <Text style={[styles.pointName, { color: colors.text }]}>
-                                    {point.address ? (typeof point.address === 'string' ? point.address : `${point.address.street}, ${point.address.city}`) : `Lokal #${point.id}`}
+                                    {point.address?.street || point.address?.city || point.name}
                                 </Text>
-                            </View>
+                                <Ionicons name="chevron-forward" size={16} color={colors.muted} style={{ marginLeft: 'auto' }} />
+                            </TouchableOpacity>
                         ))
                     )}
                     
@@ -100,7 +121,7 @@ const BrandItem = ({ item, navigation, token, colors, onPointAdded }) => {
                         onPress={() => navigation.navigate('AddKebabPoint', { 
                             brandId: item.id, 
                             brandName: item.name,
-                            onGoBack: onPointAdded
+                            onGoBack: handlePointAction // Use local handler
                         })}
                     >
                          <Text style={{ color: colors.primary, fontSize: 14, fontWeight: 'bold' }}>+ Dodaj Lokal</Text>
@@ -154,6 +175,8 @@ const OwnerPanel = ({ navigation, route }) => {
         setLoading(true);
         try {
             const data = await brandAPI.getMyList(state.userToken);
+            // Sort by ID to keep order stable after updates
+            data.sort((a, b) => a.id - b.id);
             setBrands(data);
         } catch (error) {
             console.error("Failed to fetch my brands:", error);

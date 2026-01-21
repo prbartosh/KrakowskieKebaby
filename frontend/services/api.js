@@ -2,6 +2,8 @@
 // This file will handle all HTTP requests to the KebabFinder API
 
 // Allow overriding the backend URL via Expo env; default to local dev
+// NOTE: For Android Emulator use 'http://10.0.2.2:8000'
+// NOTE: For Physical Device use your LAN IP 'http://192.168.x.x:8000'
 const BASE_URL = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:8000';
 
 const buildAuthHeaders = (token) => {
@@ -302,18 +304,55 @@ export const restaurantAPI = {
     return handleResponse(response);
   },
 
-  // Delete photo from a kebab point
-  deletePhoto: async (kebabPointId, photoId, token) => {
-    const response = await fetch(`${BASE_URL}/kebab_points/${kebabPointId}/photos/${photoId}`, {
+  // Add photo for a kebab point
+  addPhoto: async (kebabPointId, file, token) => {
+    const formData = new FormData();
+    if (file.uri) {
+        formData.append('file', {
+            uri: file.uri,
+            name: file.fileName || 'photo.jpg',
+            type: file.mimeType || 'image/jpeg',
+        });
+    } else {
+        formData.append('file', file);
+    }
+
+    const response = await fetch(`${BASE_URL}/kebab_points/${kebabPointId}/photos`, {
+      method: 'POST',
+      headers: {
+        ...buildAuthHeaders(token),
+      },
+      body: formData,
+    });
+    
+    return handleResponse(response);
+  },
+
+  // Update kebab point
+  update: async (kebabPointId, data, token) => {
+    const response = await fetch(`${BASE_URL}/kebab_points/${kebabPointId}`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        ...buildAuthHeaders(token),
+      },
+      body: JSON.stringify(data),
+    });
+
+    return handleResponse(response);
+  },
+
+  // Delete kebab point
+  delete: async (kebabPointId, token) => {
+    const response = await fetch(`${BASE_URL}/kebab_points/${kebabPointId}`, {
       method: 'DELETE',
       headers: {
         ...buildAuthHeaders(token),
       },
     });
 
-    if (response.status === 204) {
-      return true;
-    }
+    // 204 No Content handling or empty JSON
+    if (response.status === 204) return true;
     return handleResponse(response);
   },
 };
@@ -374,18 +413,15 @@ export const favoriteAPI = {
     }
   },
 
-  // Add to favorites
+  // Add to favorites - uses backend endpoint
   add: async (restaurantId, token) => {
     try {
-      const response = await fetch(`${BASE_URL}/favorites`, {
+      const response = await fetch(`${BASE_URL}/kebab_points/${restaurantId}/favorite/add`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify({
-          kebab_point_id: restaurantId,
-        }),
       });
 
       if (!response.ok) throw new Error('Failed to add favorite');

@@ -62,5 +62,5 @@ class User(Model):
 
 User_Pydantic = pydantic_model_creator(User, name='User')
 UserIn_Pydantic = pydantic_model_creator(User, name='UserIn', include=["username", "hashed_password", "email"])
-UserPublic_Pydantic = pydantic_model_creator(User, name='UserPublic', include=["username", "avatar_URL", "honor_points", "rank", "created", "role"])
+UserPublic_Pydantic = pydantic_model_creator(User, name='UserPublic', include=["username", "avatar_URL", "honor_points", "rank", "created", "role", "favourites"])
 

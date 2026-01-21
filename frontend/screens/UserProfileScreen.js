@@ -9,25 +9,13 @@ import { useFocusEffect } from '@react-navigation/native';
 const UserProfileScreen = ({ navigation }) => {
     const { colors } = useTheme();
     const [refreshing, setRefreshing] = React.useState(false);
-    const [userRole, setUserRole] = useState(null);
 
     const { sign_out, state, refreshUser } = useAuth();
     const user = state?.user;
     
-    // Check if user has OWNER role based on the fetched format {"OWNER": 3}
-    const isOwner = userRole?.OWNER === 3;
-
-    const fetchRole = async () => {
-        if (state.userToken) {
-            try {
-                const roleData = await authAPI.getRole(state.userToken);
-                console.log("Fetched Role Data:", roleData);
-                setUserRole(roleData);
-            } catch (error) {
-                console.error("Failed to fetch role:", error);
-            }
-        }
-    };
+    // Check if user has OWNER role based on data from AuthContext
+    // user.roleDetails comes from fetchUserAndRole in AuthContext
+    const isOwner = user?.roleDetails?.OWNER === 3 || user?.role === 3;
 
     const handleLogout = async () => {
         await sign_out();
@@ -39,16 +27,20 @@ const UserProfileScreen = ({ navigation }) => {
 
     const onRefresh = async () => {
         setRefreshing(true);
+        // refreshUser in AuthContext will re-fetch both user and role
         await refreshUser();
-        await fetchRole();
         setRefreshing(false);
     };
 
-    // Refresh user data and role when screen comes into focus
+    // We don't need useFocusEffect to fetch role anymore, 
+    // but keeping it to refresh user data (points, etc) on focus is good practice 
+    // if we want 'honor points' etc to update. 
+    // For now, let's keep it simple and rely on onRefresh or just AuthContext state.
+    // Removing the explicit fetchRole call.
     useFocusEffect(
         React.useCallback(() => {
-            refreshUser();
-            fetchRole();
+            // Optional: refreshUser() if you want to ensure data is fresh on every visit
+            // refreshUser(); 
         }, [])
     );
 

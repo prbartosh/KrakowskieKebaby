@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import {
   View,
   Text,
@@ -9,16 +9,29 @@ import {
   TextInput,
   TouchableOpacity,
   Alert,
+  FlatList,
+  Dimensions,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
-import { restaurantAPI, reviewAPI } from '../services/api';
+import { restaurantAPI, reviewAPI, favoriteAPI } from '../services/api';
+import { localFavorites } from '../services/localFavorites';
 import { DetailsSkeleton, SkeletonLoader } from '../components/SkeletonLoader';
 import EmptyState from '../components/EmptyState';
 import Toast from '../components/Toast';
 import { useToast } from '../hooks/useToast';
+import { useFocusEffect } from '@react-navigation/native';
+
+const BASE_URL = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:8000';
+
+const getFullImageUrl = (url) => {
+  if (!url) return null;
+  if (url.startsWith('http')) return url;
+  const cleanPath = url.startsWith('/') ? url : `/${url}`;
+  return `${BASE_URL}${cleanPath}`;
+};
 
 const RestaurantDetailsScreen = ({ route }) => {
   const { item } = route.params;
@@ -32,6 +45,8 @@ const RestaurantDetailsScreen = ({ route }) => {
   const [reviews, setReviews] = useState([]);
   const [reviewsLoading, setReviewsLoading] = useState(true);
   const [reviewsError, setReviewsError] = useState('');
+  const [currentPhotoIndex, setCurrentPhotoIndex] = useState(0);
+  const [isFavorite, setIsFavorite] = useState(false);
 
   // Local-only state for the add-review modal
   const [modalVisible, setModalVisible] = useState(false);
@@ -39,11 +54,75 @@ const RestaurantDetailsScreen = ({ route }) => {
   const [sizeToPrice, setSizeToPrice] = useState(0);
   const [comment, setComment] = useState('');
 
+  const fetchDetails = useCallback(async () => {
+    if (!item?.id) {
+      setLoading(false);
+      return;
+    }
+    try {
+      const data = await restaurantAPI.getById(item.id, state?.userToken);
+      setDetails(data || item);
+    } catch (err) {
+      // Fail silently
+    } finally {
+      setLoading(false);
+    }
+  }, [item?.id, state?.userToken]);
+
+  const loadReviews = useCallback(async () => {
+    if (!item?.id) {
+      setReviewsLoading(false);
+      return;
+    }
+    try {
+      const list = await reviewAPI.getByRestaurant(item.id);
+      setReviews(list || []);
+      setReviewsError('');
+    } catch (err) {
+      setReviewsError(err?.message || 'Nie udało się pobrać opinii');
+    } finally {
+      setReviewsLoading(false);
+    }
+  }, [item?.id]);
+
+  useFocusEffect(
+    useCallback(() => {
+      fetchDetails();
+      loadReviews();
+    }, [fetchDetails, loadReviews])
+  );
+
+  useEffect(() => {
+    fetchDetails();
+    loadReviews();
+  }, []);
+
   const openAddReview = () => {
     setRating(0);
     setSizeToPrice(0);
     setComment('');
     setModalVisible(true);
+  };
+
+  const toggleFavorite = async () => {
+    if (!state?.userToken) {
+      showError('Zaloguj się, aby dodać do ulubionych');
+      return;
+    }
+    try {
+      if (isFavorite) {
+        await localFavorites.remove(item.id, state.userToken);
+        setIsFavorite(false);
+        success('Usunięto z ulubionych (lokalnie)');
+      } else {
+        await favoriteAPI.add(item.id, state.userToken);
+        await localFavorites.add(details || item, state.userToken);
+        setIsFavorite(true);
+        success('Dodano do ulubionych');
+      }
+    } catch (e) {
+      showError(e?.message || 'Nie udało się zaktualizować ulubionych');
+    }
   };
 
   const submitReview = async () => {
@@ -66,48 +145,31 @@ const RestaurantDetailsScreen = ({ route }) => {
   };
 
   useEffect(() => {
-    const fetchDetails = async () => {
-      if (!item?.id) {
-        setLoading(false);
+    const checkIfFavorite = async () => {
+      if (!state?.userToken || !item?.id) {
+        setIsFavorite(false);
         return;
       }
       try {
-        const data = await restaurantAPI.getById(item.id, state?.userToken);
-        setDetails(data || item);
+        const isFav = await localFavorites.isFavorite(item.id, state.userToken);
+        setIsFavorite(isFav);
       } catch (err) {
-        setError(err?.message || 'Nie udało się pobrać szczegółów');
-        setDetails(item);
-      } finally {
-        setLoading(false);
+        setIsFavorite(false);
       }
     };
+    checkIfFavorite();
+  }, [state?.userToken, item?.id]);
 
-    fetchDetails();
-  }, [item?.id]);
+  // Image logic
+  const sourceObject = (item?.photos && item.photos.length > 0) ? item : details;
+  
+  // Use last photo for hero image
+  const rawImageUri = (sourceObject?.photos && sourceObject.photos.length > 0) 
+    ? sourceObject.photos[sourceObject.photos.length - 1].url 
+    : (sourceObject?.image || sourceObject?.photo_url);
 
-  // Fetch reviews for this restaurant
-  useEffect(() => {
-    const loadReviews = async () => {
-      if (!item?.id) {
-        setReviewsLoading(false);
-        return;
-      }
-      try {
-        const list = await reviewAPI.getByRestaurant(item.id);
-        setReviews(list || []);
-        setReviewsError('');
-      } catch (err) {
-        setReviewsError(err?.message || 'Nie udało się pobrać opinii');
-      } finally {
-        setReviewsLoading(false);
-      }
-    };
-    loadReviews();
-  }, [item?.id]);
+  const imageUri = getFullImageUrl(rawImageUri) || 'https://via.placeholder.com/800x400?text=Kebab';
 
-  const imageUri = (details?.photos && details.photos.length > 0) 
-    ? details.photos[0].url 
-    : (details?.image || details?.photo_url || 'https://via.placeholder.com/800x400?text=Kebab');
   const ratingValue = details?.rating ?? '—';
   const brandName = details?.brand?.name;
   const brandLogo = details?.brand?.logo_url;
@@ -147,7 +209,58 @@ const RestaurantDetailsScreen = ({ route }) => {
   return (
     <SafeAreaView style={[{ flex: 1, backgroundColor: colors.background }]}>
       <ScrollView style={[styles.container, { backgroundColor: colors.background }]} contentContainerStyle={{ paddingBottom: 40 }}>
-        <Image source={{ uri: imageUri }} style={styles.image} />
+        {/* Photo Gallery */}
+        {sourceObject?.photos && sourceObject.photos.length > 0 ? (
+          <View style={styles.photoGalleryContainer}>
+            <FlatList
+              data={[...sourceObject.photos].reverse()}
+              keyExtractor={(_, idx) => idx.toString()}
+              horizontal
+              pagingEnabled
+              scrollEventThrottle={16}
+              onScroll={(e) => {
+                const contentOffsetX = e.nativeEvent.contentOffset.x;
+                const currentIndex = Math.round(contentOffsetX / Dimensions.get('window').width);
+                setCurrentPhotoIndex(currentIndex);
+              }}
+              renderItem={({ item }) => (
+                <Image 
+                  source={{ uri: getFullImageUrl(item.url) }} 
+                  style={[styles.image, { width: Dimensions.get('window').width }]} 
+                />
+              )}
+              showsHorizontalScrollIndicator={false}
+            />
+
+            <View pointerEvents="none" style={styles.photoOverlayTop} />
+            <View pointerEvents="none" style={styles.photoOverlayBottom} />
+            
+            <TouchableOpacity 
+              accessibilityRole="button"
+              accessibilityLabel={isFavorite ? 'Usuń z ulubionych' : 'Dodaj do ulubionych'}
+              style={[styles.favoriteButton, { backgroundColor: isFavorite ? colors.rating : 'rgba(0,0,0,0.3)' }]}
+              onPress={toggleFavorite}
+            >
+              <Ionicons name={isFavorite ? 'heart' : 'heart-outline'} size={24} color="#fff" />
+            </TouchableOpacity>
+            
+            {sourceObject.photos.length > 1 && (
+              <View style={[styles.photoIndicators, { backgroundColor: 'rgba(0,0,0,0.5)' }]}>
+                {sourceObject.photos.map((_, idx) => (
+                  <View
+                    key={idx}
+                    style={[
+                      styles.dot,
+                      { backgroundColor: idx === currentPhotoIndex ? colors.cardText : 'rgba(255,255,255,0.4)' }
+                    ]}
+                  />
+                ))}
+              </View>
+            )}
+          </View>
+        ) : (
+          <Image source={{ uri: imageUri }} style={styles.image} />
+        )}
 
         <View style={[styles.contentContainer, { backgroundColor: colors.card }] }>
           <View style={styles.headerRow}>
@@ -252,7 +365,6 @@ const RestaurantDetailsScreen = ({ route }) => {
             ))
           )}
 
-          {/* Add Review button - visible only when logged in */}
           {state?.userToken ? (
             <TouchableOpacity style={[styles.addReviewButton, { backgroundColor: colors.screenBackground, borderColor: colors.cardText, borderWidth: 1 }]} onPress={openAddReview}>
               <Text style={[styles.addReviewText, { color: colors.cardText }]}>Dodaj opinię</Text>
@@ -262,7 +374,6 @@ const RestaurantDetailsScreen = ({ route }) => {
           )}
         </View>
 
-        {/* Modal (local only) */}
         <Modal
           visible={modalVisible}
           animationType="slide"
@@ -281,8 +392,6 @@ const RestaurantDetailsScreen = ({ route }) => {
                   </TouchableOpacity>
                 ))}
               </View>
-
-              
 
               <Text style={[styles.modalLabel, { color: colors.text }]}>Komentarz (opcjonalnie)</Text>
               <TextInput
@@ -312,200 +421,45 @@ const RestaurantDetailsScreen = ({ route }) => {
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  image: {
-    width: '100%',
-    height: 280,
-    backgroundColor: '#e0e0e0',
-  },
-  contentContainer: {
-    padding: 24,
-    borderTopLeftRadius: 32,
-    borderTopRightRadius: 32,
-    marginTop: -32,
-  },
-  headerRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
-    gap: 12,
-  },
-  title: {
-    fontSize: 28,
-    fontWeight: '700',
-    flex: 1,
-    letterSpacing: -0.5,
-    lineHeight: 34,
-  },
-  ratingBox: {
-    flexDirection: 'row',
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 20,
-    alignItems: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 2,
-    gap: 4,
-  },
-  ratingText: {
-    fontWeight: '700',
-    fontSize: 14,
-  },
-  address: {
-    marginTop: 8,
-    fontSize: 14,
-    fontWeight: '500',
-    lineHeight: 20,
-  },
-  divider: {
-    height: 1,
-    marginVertical: 24,
-  },
-  sectionTitle: {
-    fontSize: 18,
-    fontWeight: '700',
-    marginBottom: 16,
-    letterSpacing: -0.3,
-  },
-  description: {
-    fontSize: 15,
-    lineHeight: 24,
-    fontWeight: '500',
-  },
-  infoRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    marginBottom: 20,
-    paddingBottom: 16,
-    borderBottomWidth: 1,
-  },
-  infoIcon: {
-    marginRight: 14,
-    marginTop: 2,
-  },
-  brandLogo: {
-    width: 44,
-    height: 44,
-    borderRadius: 10,
-    marginRight: 14,
-  },
-  brandLogoDummy: {
-    width: 44,
-    height: 44,
-    borderRadius: 10,
-    marginRight: 14,
-  },
-  infoContent: {
-    flex: 1,
-  },
-  infoLabel: {
-    fontSize: 12,
-    fontWeight: '600',
-    marginBottom: 4,
-    letterSpacing: 0.2,
-  },
-  infoValue: {
-    fontSize: 16,
-    fontWeight: '700',
-  },
-  hoursText: {
-    fontSize: 13,
-    marginTop: 4,
-    fontWeight: '500',
-    lineHeight: 18,
-  },
-  menuItem: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    paddingVertical: 14,
-    borderBottomWidth: 1,
-    alignItems: 'center',
-  },
-  menuName: {
-    fontSize: 15,
-    flex: 1,
-    fontWeight: '500',
-  },
-  menuPrice: {
-    fontSize: 15,
-    fontWeight: '700',
-    marginLeft: 12,
-  },
-  addReviewButton: {
-    marginTop: 20,
-    paddingVertical: 14,
-    borderRadius: 12,
-    alignItems: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.15,
-    shadowRadius: 8,
-    elevation: 4,
-  },
-  addReviewText: {
-    fontWeight: '700',
-    fontSize: 16,
-    letterSpacing: 0.5,
-  },
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.4)',
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 20,
-  },
-  modalContent: {
-    width: '100%',
-    backgroundColor: '#fff',
-    borderRadius: 12,
-    padding: 16,
-  },
-  modalTitle: {
-    fontSize: 18,
-    fontWeight: '700',
-    marginBottom: 12,
-  },
-  modalLabel: {
-    fontSize: 14,
-    marginBottom: 6,
-    color: '#333',
-  },
-  commentInput: {
-    minHeight: 80,
-    borderWidth: 1,
-    borderColor: '#eee',
-    borderRadius: 8,
-    padding: 8,
-    textAlignVertical: 'top',
-    marginBottom: 12,
-  },
-  modalButtonsRow: {
-    flexDirection: 'row',
-    justifyContent: 'flex-end',
-    gap: 8,
-  },
-  modalButton: {
-    paddingVertical: 10,
-    paddingHorizontal: 16,
-    borderRadius: 8,
-    backgroundColor: '#fff',
-    borderWidth: 1,
-    borderColor: '#eee',
-    marginLeft: 8,
-  },
-  modalButtonPrimary: {
-    backgroundColor: '#d32f2f',
-    borderColor: '#d32f2f',
-  },
-  modalButtonText: {
-    color: '#333',
-    fontWeight: '600',
-  },
+  container: { flex: 1 },
+  image: { width: '100%', height: 280, backgroundColor: '#e0e0e0' },
+  photoGalleryContainer: { position: 'relative', width: '100%', height: 280 },
+  photoIndicators: { position: 'absolute', bottom: 12, left: 0, right: 0, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 6, paddingVertical: 8 },
+  dot: { width: 8, height: 8, borderRadius: 4 },
+  photoOverlayTop: { position: 'absolute', top: 0, left: 0, right: 0, height: 60, backgroundColor: 'rgba(0,0,0,0.18)' },
+  photoOverlayBottom: { position: 'absolute', bottom: 0, left: 0, right: 0, height: 80, backgroundColor: 'rgba(0,0,0,0.18)' },
+  favoriteButton: { position: 'absolute', top: 12, right: 12, width: 48, height: 48, borderRadius: 24, justifyContent: 'center', alignItems: 'center', zIndex: 10 },
+  contentContainer: { padding: 24, borderTopLeftRadius: 32, borderTopRightRadius: 32, marginTop: -32 },
+  headerRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12 },
+  title: { fontSize: 28, fontWeight: '700', flex: 1, letterSpacing: -0.5, lineHeight: 34 },
+  ratingBox: { flexDirection: 'row', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 20, alignItems: 'center', shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.1, shadowRadius: 4, elevation: 2, gap: 4 },
+  ratingText: { fontWeight: '700', fontSize: 14 },
+  address: { marginTop: 8, fontSize: 14, fontWeight: '500', lineHeight: 20 },
+  divider: { height: 1, marginVertical: 24 },
+  sectionTitle: { fontSize: 18, fontWeight: '700', marginBottom: 16, letterSpacing: -0.3 },
+  description: { fontSize: 15, lineHeight: 24, fontWeight: '500' },
+  infoRow: { flexDirection: 'row', alignItems: 'flex-start', marginBottom: 20, paddingBottom: 16, borderBottomWidth: 1 },
+  infoIcon: { marginRight: 14, marginTop: 2 },
+  brandLogo: { width: 44, height: 44, borderRadius: 10, marginRight: 14 },
+  brandLogoDummy: { width: 44, height: 44, borderRadius: 10, marginRight: 14 },
+  infoContent: { flex: 1 },
+  infoLabel: { fontSize: 12, fontWeight: '600', marginBottom: 4, letterSpacing: 0.2 },
+  infoValue: { fontSize: 16, fontWeight: '700' },
+  hoursText: { fontSize: 13, marginTop: 4, fontWeight: '500', lineHeight: 18 },
+  menuItem: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 14, borderBottomWidth: 1, alignItems: 'center' },
+  menuName: { fontSize: 15, flex: 1, fontWeight: '500' },
+  menuPrice: { fontSize: 15, fontWeight: '700', marginLeft: 12 },
+  addReviewButton: { marginTop: 20, paddingVertical: 14, borderRadius: 12, alignItems: 'center', shadowColor: '#000', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.15, shadowRadius: 8, elevation: 4 },
+  addReviewText: { fontWeight: '700', fontSize: 16, letterSpacing: 0.5 },
+  modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'center', alignItems: 'center', padding: 20 },
+  modalContent: { width: '100%', backgroundColor: '#fff', borderRadius: 12, padding: 16 },
+  modalTitle: { fontSize: 18, fontWeight: '700', marginBottom: 12 },
+  modalLabel: { fontSize: 14, marginBottom: 6, color: '#333' },
+  commentInput: { minHeight: 80, borderWidth: 1, borderColor: '#eee', borderRadius: 8, padding: 8, textAlignVertical: 'top', marginBottom: 12 },
+  modalButtonsRow: { flexDirection: 'row', justifyContent: 'flex-end', gap: 8 },
+  modalButton: { paddingVertical: 10, paddingHorizontal: 16, borderRadius: 8, backgroundColor: '#fff', borderWidth: 1, borderColor: '#eee', marginLeft: 8 },
+  modalButtonPrimary: { backgroundColor: '#d32f2f', borderColor: '#d32f2f' },
+  modalButtonText: { color: '#333', fontWeight: '600' },
 });
 
 export default RestaurantDetailsScreen;

@@ -138,7 +138,7 @@ async def lifespan(app: FastAPI):
                         print(f"    + Added {len(photos_urls)} photos")
 
                except Exception as e:
-                    print(f"  - Error while adding kebab point {e}")
+                    print(f"  {e}")
      except FileNotFoundError:
           print("  - k_points.json not found, skipping kebab point seeding")
      except Exception as e:
