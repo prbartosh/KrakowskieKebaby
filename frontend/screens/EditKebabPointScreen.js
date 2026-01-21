@@ -1,10 +1,12 @@
-import React, { useState } from 'react';
-import { View, Text, StyleSheet, TextInput, TouchableOpacity, ScrollView, Alert, ActivityIndicator, Platform, Image } from 'react-native';
+import React, { useState, useEffect } from 'react';
+import { View, Text, StyleSheet, TextInput, TouchableOpacity, ScrollView, Alert, ActivityIndicator, Platform, Image, FlatList, Dimensions } from 'react-native';
 import { useTheme } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
-import { restaurantAPI } from '../services/api';
+import { restaurantAPI, authAPI, brandAPI } from '../services/api';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
+import Toast from '../components/Toast';
+import { useToast } from '../hooks/useToast';
 
 const BASE_URL = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:8000';
 
@@ -19,6 +21,7 @@ const EditKebabPointScreen = ({ route, navigation }) => {
     const { kebabPoint } = route.params;
     const { colors } = useTheme();
     const { state } = useAuth();
+    const { toast, showToast, hideToast, success, error: showError } = useToast();
     
     // Initial state from passed params
     const [name, setName] = useState(kebabPoint.name);
@@ -41,12 +44,94 @@ const EditKebabPointScreen = ({ route, navigation }) => {
     const [loading, setLoading] = useState(false);
     const [deleteLoading, setDeleteLoading] = useState(false);
     const [errors, setErrors] = useState({});
+    const [isOwner, setIsOwner] = useState(false);
+    const [photos, setPhotos] = useState(kebabPoint.photos || []);
+    const [uploadingPhoto, setUploadingPhoto] = useState(false);
+
+    // Check if current user owns this kebab point
+    useEffect(() => {
+        const checkOwnership = async () => {
+            if (!state?.userToken || !kebabPoint?.brand_id) {
+                setIsOwner(false);
+                return;
+            }
+
+            try {
+                const currentUser = await authAPI.getMe(state.userToken);
+                if (!currentUser) {
+                    setIsOwner(false);
+                    return;
+                }
+
+                const brand = await brandAPI.get(kebabPoint.brand_id, state.userToken);
+                if (!brand || !brand.owners) {
+                    setIsOwner(false);
+                    return;
+                }
+
+                const isUserOwner = brand.owners.some(owner => owner.id === currentUser.id);
+                setIsOwner(isUserOwner);
+            } catch (err) {
+                setIsOwner(false);
+            }
+        };
+
+        checkOwnership();
+    }, [kebabPoint?.brand_id, state?.userToken]);
+
+    const deletePhotoHandler = async (photoId) => {
+        if (!state?.userToken) {
+            showError('Zaloguj się, aby usunąć zdjęcie');
+            return;
+        }
+        try {
+            await restaurantAPI.deletePhoto(kebabPoint.id, photoId, state.userToken);
+            setPhotos(prev => prev.filter(p => p.id !== photoId));
+            success('Zdjęcie usunięte');
+        } catch (e) {
+            showError(e?.message || 'Nie udało się usunąć zdjęcia');
+        }
+    };
+
+    const pickAndUploadPhoto = async () => {
+        const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+        if (status !== 'granted') {
+            showError('Potrzebujemy dostępu do galerii');
+            return;
+        }
+
+        const result = await ImagePicker.launchImageLibraryAsync({
+            mediaTypes: ImagePicker.MediaTypeOptions.Images,
+            allowsEditing: false,
+            quality: 0.8,
+        });
+
+        if (!result.canceled) {
+            setUploadingPhoto(true);
+            try {
+                let fileToUpload = result.assets[0];
+                if (Platform.OS === 'web') {
+                    const res = await fetch(result.assets[0].uri);
+                    const blob = await res.blob();
+                    fileToUpload = new File([blob], 'photo.jpg', { type: 'image/jpeg' });
+                }
+
+                const uploadedPhoto = await restaurantAPI.addPhoto(kebabPoint.id, fileToUpload, state.userToken);
+                setPhotos(prev => [...prev, uploadedPhoto]);
+                success('Zdjęcie dodane');
+            } catch (e) {
+                showError(e?.message || 'Nie udało się dodać zdjęcia');
+            } finally {
+                setUploadingPhoto(false);
+            }
+        }
+    };
 
     const pickImage = async () => {
         // Request permissions first
         const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
         if (status !== 'granted') {
-            Alert.alert('Błąd', 'Potrzebujemy dostępu do galerii, aby dodać zdjęcie.');
+            showError('Potrzebujemy dostępu do galerii, aby dodać zdjęcie.');
             return;
         }
 
@@ -173,6 +258,7 @@ const EditKebabPointScreen = ({ route, navigation }) => {
 
     return (
         <ScrollView style={[styles.container, { backgroundColor: colors.background }]}>
+            {toast && <Toast {...toast} onHide={hideToast} />}
             <View style={styles.content}>
                 
                 <View style={[styles.card, { backgroundColor: colors.card }]}>
@@ -218,10 +304,7 @@ const EditKebabPointScreen = ({ route, navigation }) => {
                     {/* Image Picker */}
                     <Text style={[styles.label, { color: colors.text, marginTop: 20 }]}>Zdjęcie Lokalu</Text>
                     <TouchableOpacity 
-                        style={[
-                            styles.logoPicker, 
-                            { borderColor: colors.muted, borderStyle: 'dashed', overflow: 'hidden' }
-                        ]}
+                        style={[styles.logoPicker, { borderColor: colors.muted, borderStyle: 'dashed', overflow: 'hidden' }]}
                         onPress={pickImage}
                     >
                         {photo ? (
@@ -237,6 +320,46 @@ const EditKebabPointScreen = ({ route, navigation }) => {
                             </View>
                         )}
                     </TouchableOpacity>
+
+                    {/* Photo Gallery */}
+                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16, marginTop: 25 }}>
+                        <Text style={[styles.label, { color: colors.text, marginTop: 0, marginBottom: 0 }]}>Galeria Zdjęć ({photos.length})</Text>
+                        {isOwner && (
+                            <TouchableOpacity 
+                                onPress={pickAndUploadPhoto}
+                                disabled={uploadingPhoto}
+                                style={[styles.smallButton, { backgroundColor: colors.primary }]}
+                            >
+                                <Ionicons name={uploadingPhoto ? 'hourglass' : 'camera'} size={18} color="#fff" />
+                            </TouchableOpacity>
+                        )}
+                    </View>
+
+                    {photos.length === 0 ? (
+                        <View style={{ padding: 16, backgroundColor: colors.screenBackground, borderRadius: 12, alignItems: 'center' }}>
+                            <Ionicons name="image-outline" size={32} color={colors.muted} />
+                            <Text style={[styles.description, { color: colors.muted, marginTop: 8 }]}>Brak zdjęć</Text>
+                        </View>
+                    ) : (
+                        <View style={styles.photoGrid}>
+                            {photos.map((photo) => (
+                                <View key={photo.id} style={[styles.photoGridItem, { backgroundColor: colors.card }]}>
+                                    <Image
+                                        source={{ uri: getFullImageUrl(photo.url) }}
+                                        style={styles.photoGridImage}
+                                    />
+                                    {isOwner && (
+                                        <TouchableOpacity
+                                            style={styles.deletePhotoButton}
+                                            onPress={() => deletePhotoHandler(photo.id)}
+                                        >
+                                            <Ionicons name="close-circle" size={24} color="#d32f2f" />
+                                        </TouchableOpacity>
+                                    )}
+                                </View>
+                            ))}
+                        </View>
+                    )}
 
                     {/* Buttons */}
                     <TouchableOpacity 
@@ -327,6 +450,38 @@ const styles = StyleSheet.create({
         fontSize: 16,
         fontWeight: 'bold',
         marginLeft: 8,
+    },
+    photoGrid: {
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        marginBottom: 20,
+        gap: 12,
+    },
+    photoGridItem: {
+        width: (Dimensions.get('window').width - 64) / 2,
+        aspectRatio: 1,
+        borderRadius: 8,
+        overflow: 'hidden',
+        position: 'relative',
+    },
+    photoGridImage: {
+        width: '100%',
+        height: '100%',
+    },
+    deletePhotoButton: {
+        position: 'absolute',
+        top: 4,
+        right: 4,
+        backgroundColor: 'rgba(255,255,255,0.9)',
+        borderRadius: 12,
+        padding: 2,
+    },
+    smallButton: {
+        padding: 8,
+        borderRadius: 8,
+    },
+    description: {
+        fontSize: 14,
     },
 });
 
