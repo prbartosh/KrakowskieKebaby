@@ -388,10 +388,19 @@ export const restaurantAPI = {
 
 // Review Endpoints
 export const reviewAPI = {
-  // Get reviews for a restaurant (endpoint doesn't exist yet, placeholder)
-  getByRestaurant: async (restaurantId) => {
-    // TODO: Backend needs GET /reviews/{kebab_point_id} endpoint
-    return [];
+  // Get reviews for a restaurant
+  getByRestaurant: async (restaurantId, token) => {
+    try {
+      const response = await fetch(`${BASE_URL}/kebab_points/${restaurantId}/favorite/add`, {
+        headers: {
+          ...buildAuthHeaders(token),
+        },
+      });
+      if (!response.ok) throw new Error('Failed to fetch reviews');
+      return await response.json() || [];
+    } catch (error) {
+      throw error;
+    }
   },
 
   // Create a new review

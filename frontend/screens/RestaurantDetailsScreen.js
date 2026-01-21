@@ -79,7 +79,7 @@ const RestaurantDetailsScreen = ({ route }) => {
       return;
     }
     try {
-      const list = await reviewAPI.getByRestaurant(item.id);
+      const list = await reviewAPI.getByRestaurant(item.id, state?.userToken);
       setReviews(list || []);
       setReviewsError('');
     } catch (err) {
@@ -87,7 +87,7 @@ const RestaurantDetailsScreen = ({ route }) => {
     } finally {
       setReviewsLoading(false);
     }
-  }, [item?.id]);
+  }, [item?.id, state?.userToken]);
 
   useFocusEffect(
     useCallback(() => {
@@ -225,6 +225,9 @@ const RestaurantDetailsScreen = ({ route }) => {
       );
       setReviews((prev) => [created, ...prev]);
       success('Opinia została dodana!');
+      // Refresh from backend so ratings and list stay in sync
+      loadReviews();
+      fetchDetails();
       setModalVisible(false);
       setRating(0);
       setSizeToPrice(0);
@@ -484,13 +487,27 @@ const RestaurantDetailsScreen = ({ route }) => {
             </View>
           ) : (
             reviews.map((rev, idx) => (
-              <View key={idx} style={styles.menuItem}>
-                <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                  {[...Array(rev?.rating || 0)].map((_, i) => (
-                    <Ionicons key={i} name="star" size={16} color={colors.rating} />
-                  ))}
+              <View key={idx} style={[styles.reviewItem, { backgroundColor: colors.cardText + '08' }]}>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 8 }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                    {[...Array(5)].map((_, i) => (
+                      <Ionicons key={i} name={i < (rev?.general_stars || 0) ? 'star' : 'star-outline'} size={14} color={colors.rating} />
+                    ))}
+                  </View>
+                  {rev?.size_to_price_stars && (
+                    <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                      <Ionicons name="scale" size={12} color={colors.muted} />
+                      <View style={{ flexDirection: 'row', marginLeft: 4 }}>
+                        {[...Array(5)].map((_, i) => (
+                          <Ionicons key={i} name={i < rev.size_to_price_stars ? 'star' : 'star-outline'} size={12} color={colors.rating} />
+                        ))}
+                      </View>
+                    </View>
+                  )}
                 </View>
-                <Text style={[styles.menuName, { color: colors.text }]}>{rev?.text || ''}</Text>
+                {rev?.description && (
+                  <Text style={[styles.reviewText, { color: colors.text }]}>{rev.description}</Text>
+                )}
               </View>
             ))
           )}
@@ -595,6 +612,8 @@ const styles = StyleSheet.create({
   photoGridItem: { flex: 0.5, aspectRatio: 1, borderRadius: 12, overflow: 'hidden', position: 'relative' },
   photoGridImage: { width: '100%', height: '100%' },
   deletePhotoButton: { position: 'absolute', top: 4, right: 4, backgroundColor: 'rgba(255,255,255,0.9)', borderRadius: 12, padding: 2 },
+  reviewItem: { padding: 12, borderRadius: 8, marginBottom: 12 },
+  reviewText: { fontSize: 13, lineHeight: 18, marginTop: 4 },
   modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'center', alignItems: 'center', padding: 20 },
   modalContent: { width: '100%', backgroundColor: '#fff', borderRadius: 12, padding: 16 },
   modalTitle: { fontSize: 18, fontWeight: '700', marginBottom: 12 },
