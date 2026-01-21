@@ -1,3 +1,4 @@
+from typing import List, Optional
 from typing_extensions import Annotated
 from app.schemas.kebab_point import KebabPointCreate
 from app.models.KebabPoint_Model import KebabPoint
@@ -5,6 +6,7 @@ from app.models.Address_Model import Address
 from app.models import User, Brand, Menu
 from app.api.dependencies import check_user_owns_kebab_point, get_current_user_obj
 from fastapi import Depends, File, HTTPException, status
+from app.schemas.review_schema import ReviewPublic
 
 
 from app.services import file_service
@@ -119,13 +121,6 @@ async def add_k_point_to_favorite(
     curr_user.favourites.add(k_point)
     return f"Kebab point {k_point.name} added to favorites"
 
-# async def get_k_point_reviews(
-#         k_point_id: Annotated[int, ()],
-# ) -> Optional[List[Review]]:
-#     k_point = await KebabPoint.get_or_none(id=k_point_id).prefetch_related('reviews')
-#     if not k_point:
-#         raise kebab_not_fount
-#     return
 
 async def remove_k_point_from_favorite(
         kebab_point_id: Annotated[int, ()],
@@ -137,3 +132,14 @@ async def remove_k_point_from_favorite(
     
     await curr_user.favourites.remove(k_point)
     return f"Kebab point {k_point.name} removed from favorites"
+
+async def get_k_point_reviews(
+        k_point_id: Annotated[int, ()],
+) -> Optional[List[ReviewPublic]]:
+    k_point = await KebabPoint.get_or_none(id=k_point_id).prefetch_related('reviews')
+    if not k_point:
+        raise kebab_not_fount
+    if not k_point.reviews:
+        return None
+    return await k_point.reviews
+
