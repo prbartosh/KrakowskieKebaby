@@ -1,4 +1,4 @@
-from typing import Annotated
+from typing import Annotated, List
 from fastapi import Depends, APIRouter, File, UploadFile
 from app.api import dependencies
 from fastapi.security import OAuth2PasswordBearer
@@ -9,6 +9,7 @@ from ..dependencies import oauth2_scheme, is_user_admin, is_user_owner, is_user_
 from ..dependencies import check_user_owns_kebab_point, get_current_user_obj
 from app.schemas.kebab_point import KebabPointCreate, KebabPointResponse, KebabPointPhotoResponse
 from app.services import k_point_service
+from app.schemas.review_schema import ReviewPublic
 
 router = APIRouter(
     prefix='/kebab_points',
@@ -86,3 +87,11 @@ async def remove_k_point_from_favorite(
     curr_user: Annotated[User, Depends(get_current_user_obj)]
 ):
     return await k_point_service.remove_k_point_from_favorite(kebab_point_id=kebab_point_id, curr_user=curr_user)
+
+@router.get(
+    '/{kebab_point_id}/favorite/add',
+    dependencies=[Depends(oauth2_scheme)],
+    response_model=List[ReviewPublic]
+)
+async def get_k_point_reviews(k_point_id: Annotated[int, ()]):
+    return await k_point_service.get_k_point_reviews(k_point_id)
