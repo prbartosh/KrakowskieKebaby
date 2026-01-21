@@ -32,17 +32,17 @@ const AddKebabPointScreen = ({ route, navigation }) => {
         if (!city.trim()) { newErrors.city = true; valid = false; } 
         if (!street.trim()) { newErrors.street = true; valid = false; } 
         
-        // Phone validation (exactly 9 digits)
-        const phoneDigits = phone.replace(/\D/g, ''); // Remove non-digits
-        if (!phoneDigits) {
-             newErrors.phone = true; valid = false; 
-        } else if (phoneDigits.length !== 9) {
-             newErrors.phone = true; 
-             setFormError('Numer telefonu musi składać się z 9 cyfr.');
-             valid = false;
+        // Phone validation (optional, but if provided must be exactly 9 digits)
+        if (phone.trim()) {
+            const phoneDigits = phone.replace(/\D/g, ''); // Remove non-digits
+            if (phoneDigits.length !== 9) {
+                 newErrors.phone = true; 
+                 setFormError('Numer telefonu musi składać się z 9 cyfr.');
+                 valid = false;
+            }
         }
 
-        // Postal code validation (XX-XXX)
+        // Postal code validation (XX-XXX) - Required
         const postalRegex = /^[0-9]{2}-[0-9]{3}$/;
         if (!postalCode.trim()) {
             newErrors.postalCode = true; valid = false;
@@ -82,21 +82,22 @@ const AddKebabPointScreen = ({ route, navigation }) => {
         setLoading(true);
         try {
             const payload = {
-                name: name,
-                brand_id: brandId,
-                phone_number: phone,
+                name: name.trim(),
+                brand_id: parseInt(brandId),
+                phone_number: phone.trim() || null,
                 address: {
-                    city: city,
-                    street: street,
-                    postal_code: postalCode,
-                    latitude: 0.0,
-                    longitude: 0.0
+                    city: city.trim(),
+                    street: street.trim(),
+                    postal_code: postalCode.trim(),
+                    latitude: null,
+                    longitude: null
                 },
                 opening_hours: null
             };
 
+            console.log("Sending payload to create kebab point:", JSON.stringify(payload, null, 2));
             const response = await restaurantAPI.create(payload, state.userToken);
-            console.log("Kebab Point created:", response);
+            console.log("Kebab Point created successfully:", response);
             
             // Upload photo if selected
             if (image) {

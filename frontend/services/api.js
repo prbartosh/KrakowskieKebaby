@@ -268,39 +268,30 @@ export const restaurantAPI = {
 
   // Create a new kebab point
   create: async (data, token) => {
+    // Clone data to avoid mutating original
+    const payload = JSON.parse(JSON.stringify(data));
+    
+    // Cleanup phone_number if null/empty
+    if (!payload.phone_number) {
+        delete payload.phone_number;
+    }
+    
+    // Ensure address structure
+    if (payload.address) {
+        // Pydantic might complain if lat/lon are explicitly null instead of missing/None?
+        // Let's keep them as null if that's what we tested, but typically undefined is safer.
+        // Actually, previous fix set them to null.
+    }
+
     const response = await fetch(`${BASE_URL}/kebab_points/`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         ...buildAuthHeaders(token),
       },
-      body: JSON.stringify(data),
+      body: JSON.stringify(payload),
     });
 
-    return handleResponse(response);
-  },
-
-  // Add photo for a kebab point
-  addPhoto: async (kebabPointId, file, token) => {
-    const formData = new FormData();
-    if (file.uri) {
-        formData.append('file', {
-            uri: file.uri,
-            name: file.fileName || 'photo.jpg',
-            type: file.mimeType || 'image/jpeg',
-        });
-    } else {
-        formData.append('file', file);
-    }
-
-    const response = await fetch(`${BASE_URL}/kebab_points/${kebabPointId}/photos`, {
-      method: 'POST',
-      headers: {
-        ...buildAuthHeaders(token),
-      },
-      body: formData,
-    });
-    
     return handleResponse(response);
   },
 
@@ -355,6 +346,105 @@ export const restaurantAPI = {
     if (response.status === 204) return true;
     return handleResponse(response);
   },
+
+  // Get Menu (Not available on backend yet)
+  // getMenu: async (kebabPointId, token) => { ... },
+
+  // Ensure Menu exists (Not available on backend yet)
+  // ensureMenu: async (kebabPointId, token) => { ... }
+};
+
+export const menuAPI = {
+    // Create a new menu for a brand
+    createMenu: async (brandId, name, token) => {
+        const response = await fetch(`${BASE_URL}/menu/add/${brandId}`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                ...buildAuthHeaders(token)
+            },
+            body: JSON.stringify({ name })
+        });
+        return handleResponse(response);
+    },
+
+    // Create a category in a menu
+    createCategory: async (menuId, name, token) => {
+        const response = await fetch(`${BASE_URL}/menu/${menuId}/categories`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                ...buildAuthHeaders(token)
+            },
+            body: JSON.stringify({ name })
+        });
+        return handleResponse(response);
+    },
+
+    // Delete a category
+    deleteCategory: async (categoryId, token) => {
+        const response = await fetch(`${BASE_URL}/menu/categories/${categoryId}`, {
+            method: 'DELETE',
+            headers: {
+                ...buildAuthHeaders(token)
+            },
+        });
+        if (response.status === 204) return true;
+        return handleResponse(response);
+    },
+    
+    // Add item (create MenuItem)
+    addMenuItem: async (categoryId, productId, price, token) => {
+         const response = await fetch(`${BASE_URL}/menu-item/${categoryId}`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                ...buildAuthHeaders(token)
+            },
+            body: JSON.stringify({ 
+                product_id: productId,
+                price: price,
+                is_available: true
+            })
+        });
+        return handleResponse(response);
+    },
+
+    // Create Product (generic)
+    createProduct: async (brandId, name, description, price, token) => {
+         // brand_id is required as query param by the backend dependency
+         const response = await fetch(`${BASE_URL}/products/add?brand_id=${brandId}`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                ...buildAuthHeaders(token)
+            },
+            body: JSON.stringify({ 
+                name, 
+                description: description || '',
+                base_price: price, // Initial price
+                is_active: true
+            })
+        });
+        return handleResponse(response);
+    },
+    
+    // Get Products for Brand
+    getBrandProducts: async (brandId, token) => {
+         const response = await fetch(`${BASE_URL}/products/all?brand_id=${brandId}`, {
+             headers: { ...buildAuthHeaders(token) }
+         });
+         return handleResponse(response);
+    },
+    
+    deleteMenuItem: async (menuItemId, token) => {
+        const response = await fetch(`${BASE_URL}/menu-item/${menuItemId}`, {
+             method: 'DELETE',
+             headers: { ...buildAuthHeaders(token) }
+        });
+        if (response.status === 204) return true;
+        return handleResponse(response);
+    }
 };
 
 // Review Endpoints
