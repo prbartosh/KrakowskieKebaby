@@ -118,7 +118,7 @@ async def add_k_point_to_favorite(
     k_point = await KebabPoint.get_or_none(id=kebab_point_id)
     if not k_point:
          raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Kebab Point not found")
-    curr_user.favourites.add(k_point)
+    await curr_user.favourites.add(k_point)
     return f"Kebab point {k_point.name} added to favorites"
 
 
@@ -134,9 +134,9 @@ async def remove_k_point_from_favorite(
     return f"Kebab point {k_point.name} removed from favorites"
 
 async def get_k_point_reviews(
-        k_point_id: Annotated[int, ()],
+        kebab_point_id: Annotated[int, ()],
 ) -> Optional[List[ReviewPublic]]:
-    k_point = await KebabPoint.get_or_none(id=k_point_id).prefetch_related('reviews')
+    k_point = await KebabPoint.get_or_none(id=kebab_point_id).prefetch_related('reviews')
     if not k_point:
         raise kebab_not_fount
     if not k_point.reviews:

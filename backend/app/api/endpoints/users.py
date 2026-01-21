@@ -1,4 +1,4 @@
-from typing import List
+from typing import List, Optional
 from typing_extensions import Annotated
 from fastapi import APIRouter, Depends, HTTPException, status # Added HTTPException, status
 from fastapi import UploadFile, File
@@ -9,7 +9,9 @@ from app.api.dependencies import get_current_user_role
 from app.core.security import get_password_hash
 from app.core.validators import validate_email, validate_password
 from app.services.user_service import get_user_by_name, get_user_by_id
+from app.services import user_service
 from app.services import file_service
+from app.schemas.kebab_point import KebabPointResponse
 from uuid import UUID
 
 router = APIRouter(
@@ -113,7 +115,10 @@ async def get_users_brands(brands: Annotated[list, Depends(get_users_brands)]):
     if not brands:
         return None
     return brands
-    
+
+@router.get('/me/favorites')
+async def get_user_favorite_k_points(user: Annotated[User, Depends(get_current_user_obj)]):
+    return await user_service.get_user_favorite_k_points(user)
     
 
 

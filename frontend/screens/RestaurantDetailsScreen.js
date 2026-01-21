@@ -12,6 +12,7 @@ import {
   FlatList,
   Dimensions,
 } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../context/AuthContext';
@@ -43,13 +44,15 @@ const RestaurantDetailsScreen = ({ route }) => {
   const [details, setDetails] = useState(item || null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [detailsRetrying, setDetailsRetrying] = useState(false);
   const [reviews, setReviews] = useState([]);
   const [reviewsLoading, setReviewsLoading] = useState(true);
   const [reviewsError, setReviewsError] = useState('');
+  const [reviewsRetrying, setReviewsRetrying] = useState(false);
   const [currentPhotoIndex, setCurrentPhotoIndex] = useState(0);
   const [isFavorite, setIsFavorite] = useState(false);
   const [isOwner, setIsOwner] = useState(false);
-  const [photos, setPhotos] = useState(item?.photos || []);
+  const [photos, setPhotos] = useState([]);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
 
   // Local-only state for the add-review modal
@@ -64,14 +67,45 @@ const RestaurantDetailsScreen = ({ route }) => {
       return;
     }
     try {
-      const data = await restaurantAPI.getById(item.id, state?.userToken);
-      setDetails(data || item);
+      let data = await restaurantAPI.getById(item.id, state?.userToken);
+      if (!data) data = { ...item };
+      else data = { ...data };
+
+      // Initialize photos from data
+      if (data.photos) {
+        setPhotos(data.photos);
+      }
+
+      // --- LOCAL MENU OVERRIDE START ---
+      try {
+          const storageKey = `local_menu_v1_${item.id}`;
+          const localMenuJson = await AsyncStorage.getItem(storageKey);
+          if (localMenuJson) {
+              const localMenu = JSON.parse(localMenuJson);
+              if (localMenu.categories && localMenu.categories.length > 0) {
+                  data.menu_categories = localMenu.categories.map(cat => ({
+                      name: cat.name.replace(/\s\d+$/, ''),
+                      items: (cat.menu_items || []).map(mi => ({
+                          name: mi.product?.name || 'Produkt',
+                          price: `${mi.price} zł`
+                      }))
+                  }));
+                  data.menu = []; 
+              }
+          }
+      } catch (err) {
+          console.warn("Failed to load local menu override", err);
+      }
+      // --- LOCAL MENU OVERRIDE END ---
+
+      setDetails(data);
     } catch (err) {
-      // Fail silently
+      console.warn("Fetch details failed", err);
     } finally {
       setLoading(false);
+      setDetailsRetrying(false);
     }
-  }, [item?.id, state?.userToken]);
+  }, [item?.id, state?.userToken, showError]);
 
   const loadReviews = useCallback(async () => {
     if (!item?.id) {
@@ -79,15 +113,17 @@ const RestaurantDetailsScreen = ({ route }) => {
       return;
     }
     try {
-      const list = await reviewAPI.getByRestaurant(item.id);
+      const list = await reviewAPI.getByRestaurant(item.id, state?.userToken);
       setReviews(list || []);
       setReviewsError('');
     } catch (err) {
-      setReviewsError(err?.message || 'Nie udało się pobrać opinii');
+      const errorMsg = err?.message || 'Nie udało się pobrać opinii';
+      setReviewsError(errorMsg);
     } finally {
       setReviewsLoading(false);
+      setReviewsRetrying(false);
     }
-  }, [item?.id]);
+  }, [item?.id, state?.userToken]);
 
   useFocusEffect(
     useCallback(() => {
@@ -110,30 +146,28 @@ const RestaurantDetailsScreen = ({ route }) => {
       }
 
       try {
-        // Fetch current user
         const currentUser = await authAPI.getMe(state.userToken);
         if (!currentUser) {
           setIsOwner(false);
           return;
         }
 
-        // Fetch brand details to get owners list
         const brand = await brandAPI.get(details.brand_id, state.userToken);
         if (!brand || !brand.owners) {
           setIsOwner(false);
           return;
         }
 
-        // Check if current user ID is in the brand's owners array
         const isUserOwner = brand.owners.some(owner => owner.id === currentUser.id);
         setIsOwner(isUserOwner);
       } catch (err) {
-        // Fail silently - if we can't verify ownership, assume not owner
         setIsOwner(false);
       }
     };
 
-    checkOwnership();
+    if (details?.brand_id) {
+        checkOwnership();
+    }
   }, [details?.brand_id, state?.userToken]);
 
   const openAddReview = () => {
@@ -218,13 +252,15 @@ const RestaurantDetailsScreen = ({ route }) => {
       }
       const created = await reviewAPI.create(
         item.id, 
-        rating, // general_stars
-        sizeToPrice || null, // size_to_price_stars (optional)
-        comment, // description
+        rating, 
+        comment, 
         state.userToken
       );
       setReviews((prev) => [created, ...prev]);
       success('Opinia została dodana!');
+      // Refresh from backend so ratings and list stay in sync
+      loadReviews();
+      fetchDetails();
       setModalVisible(false);
       setRating(0);
       setSizeToPrice(0);
@@ -285,13 +321,24 @@ const RestaurantDetailsScreen = ({ route }) => {
   if (error && !details) {
     return (
       <SafeAreaView style={[{ flex: 1, backgroundColor: colors.background }]}>
-        <EmptyState
-          icon="alert-circle-outline"
-          title="Wystąpił błąd"
-          message={error}
-          actionLabel="Spróbuj ponownie"
-          onAction={() => window.location.reload()}
-        />
+        <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', padding: 20 }}>
+          <Ionicons name="alert-circle-outline" size={64} color={colors.muted} />
+          <Text style={[styles.title, { color: colors.text, textAlign: 'center', marginTop: 16 }]}>Błąd</Text>
+          <Text style={[styles.description, { color: colors.muted, textAlign: 'center', marginTop: 8 }]}>{error}</Text>
+          <TouchableOpacity 
+            style={[styles.addReviewButton, { backgroundColor: colors.screenBackground, borderColor: colors.cardText, borderWidth: 1, marginTop: 24 }]}
+            onPress={() => {
+              setDetailsRetrying(true);
+              setLoading(true);
+              fetchDetails();
+            }}
+            disabled={detailsRetrying}
+          >
+            <Text style={[styles.addReviewText, { color: colors.cardText }]}>
+              {detailsRetrying ? 'Ładowanie...' : 'Spróbuj ponownie'}
+            </Text>
+          </TouchableOpacity>
+        </View>
       </SafeAreaView>
     );
   }
@@ -411,15 +458,35 @@ const RestaurantDetailsScreen = ({ route }) => {
           <Text style={[styles.description, { color: colors.muted }]}>{details?.description || 'Brak opisu.'}</Text>
 
           <Text style={[styles.sectionTitle, { color: colors.text }]}>Menu</Text>
-          {menu.length === 0 ? (
-            <Text style={[styles.description, { color: colors.muted }]}>Brak pozycji menu.</Text>
+          
+          {details?.menu_categories && details.menu_categories.length > 0 ? (
+              details.menu_categories.map((category, index) => (
+                  <View key={index} style={styles.menuCategory}>
+                      <Text style={[styles.categoryHeader, { color: colors.primary }]}>{category.name}</Text>
+                      {category.items.length === 0 ? (
+                          <Text style={{ color: colors.muted, fontStyle: 'italic', marginBottom: 10 }}>Brak pozycji.</Text>
+                      ) : (
+                          category.items.map((item, itemIndex) => (
+                              <View key={itemIndex} style={styles.menuItem}>
+                                  <Text style={[styles.menuName, { color: colors.text }]}>{item.name}</Text>
+                                  <Text style={[styles.menuPrice, { color: colors.cardText }]}>{item.price}</Text>
+                              </View>
+                          ))
+                      )}
+                  </View>
+              ))
           ) : (
-            menu.map((menuItem, index) => (
-              <View key={index} style={styles.menuItem}>
-                <Text style={[styles.menuName, { color: colors.text }]}>{menuItem.name}</Text>
-                <Text style={[styles.menuPrice, { color: colors.cardText }]}>{menuItem.price}</Text>
-              </View>
-            ))
+              // Fallback for flat list
+              (!menu || menu.length === 0) ? (
+                <Text style={[styles.description, { color: colors.muted }]}>Brak pozycji menu.</Text>
+              ) : (
+                menu.map((menuItem, index) => (
+                  <View key={index} style={styles.menuItem}>
+                    <Text style={[styles.menuName, { color: colors.text }]}>{menuItem.name}</Text>
+                    <Text style={[styles.menuPrice, { color: colors.cardText }]}>{menuItem.price}</Text>
+                  </View>
+                ))
+              )
           )}
 
           <View style={styles.divider} />
@@ -471,9 +538,22 @@ const RestaurantDetailsScreen = ({ route }) => {
             </View>
           ) : reviewsError ? (
             <View style={{ marginTop: 8, padding: 16, backgroundColor: colors.screenBackground, borderRadius: 12 }}>
-              <Text style={[styles.description, { color: colors.muted, textAlign: 'center' }]}>
+              <Text style={[styles.description, { color: colors.muted, textAlign: 'center', marginBottom: 12 }]}>
                 {reviewsError}
               </Text>
+              <TouchableOpacity 
+                style={[styles.smallButton, { backgroundColor: colors.cardText, alignSelf: 'center' }]}
+                onPress={() => {
+                  setReviewsRetrying(true);
+                  setReviewsLoading(true);
+                  loadReviews();
+                }}
+                disabled={reviewsRetrying}
+              >
+                <Text style={{ color: '#fff', fontWeight: '600', fontSize: 14 }}>
+                  {reviewsRetrying ? 'Ładowanie...' : 'Ponów'}
+                </Text>
+              </TouchableOpacity>
             </View>
           ) : reviews.length === 0 ? (
             <View style={{ marginTop: 8, padding: 24, backgroundColor: colors.screenBackground, borderRadius: 12, alignItems: 'center' }}>
@@ -484,13 +564,27 @@ const RestaurantDetailsScreen = ({ route }) => {
             </View>
           ) : (
             reviews.map((rev, idx) => (
-              <View key={idx} style={styles.menuItem}>
-                <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                  {[...Array(rev?.rating || 0)].map((_, i) => (
-                    <Ionicons key={i} name="star" size={16} color={colors.rating} />
-                  ))}
+              <View key={idx} style={[styles.reviewItem, { backgroundColor: colors.cardText + '08' }]}>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 8 }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                    {[...Array(5)].map((_, i) => (
+                      <Ionicons key={i} name={i < (rev?.general_stars || 0) ? 'star' : 'star-outline'} size={14} color={colors.rating} />
+                    ))}
+                  </View>
+                  {rev?.size_to_price_stars && (
+                    <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                      <Ionicons name="scale" size={12} color={colors.muted} />
+                      <View style={{ flexDirection: 'row', marginLeft: 4 }}>
+                        {[...Array(5)].map((_, i) => (
+                          <Ionicons key={i} name={i < rev.size_to_price_stars ? 'star' : 'star-outline'} size={12} color={colors.rating} />
+                        ))}
+                      </View>
+                    </View>
+                  )}
                 </View>
-                <Text style={[styles.menuName, { color: colors.text }]}>{rev?.text || ''}</Text>
+                {rev?.description && (
+                  <Text style={[styles.reviewText, { color: colors.text }]}>{rev.description}</Text>
+                )}
               </View>
             ))
           )}
@@ -506,7 +600,7 @@ const RestaurantDetailsScreen = ({ route }) => {
 
         <Modal
           visible={modalVisible}
-          animationType="slide"
+          animationType="none"
           transparent={true}
           onRequestClose={() => setModalVisible(false)}
         >
@@ -584,6 +678,8 @@ const styles = StyleSheet.create({
   infoContent: { flex: 1 },
   infoLabel: { fontSize: 12, fontWeight: '600', marginBottom: 4, letterSpacing: 0.2 },
   infoValue: { fontSize: 16, fontWeight: '700' },
+  menuCategory: { marginBottom: 15 },
+  categoryHeader: { fontSize: 17, fontWeight: 'bold', marginBottom: 5, marginTop: 5 },
   hoursText: { fontSize: 13, marginTop: 4, fontWeight: '500', lineHeight: 18 },
   menuItem: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 14, borderBottomWidth: 1, alignItems: 'center' },
   menuName: { fontSize: 15, flex: 1, fontWeight: '500' },
@@ -595,6 +691,8 @@ const styles = StyleSheet.create({
   photoGridItem: { flex: 0.5, aspectRatio: 1, borderRadius: 12, overflow: 'hidden', position: 'relative' },
   photoGridImage: { width: '100%', height: '100%' },
   deletePhotoButton: { position: 'absolute', top: 4, right: 4, backgroundColor: 'rgba(255,255,255,0.9)', borderRadius: 12, padding: 2 },
+  reviewItem: { padding: 12, borderRadius: 8, marginBottom: 12 },
+  reviewText: { fontSize: 13, lineHeight: 18, marginTop: 4 },
   modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'center', alignItems: 'center', padding: 20 },
   modalContent: { width: '100%', backgroundColor: '#fff', borderRadius: 12, padding: 16 },
   modalTitle: { fontSize: 18, fontWeight: '700', marginBottom: 12 },
