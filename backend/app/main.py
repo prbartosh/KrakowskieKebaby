@@ -20,7 +20,7 @@ from app.models.User_Model import User, User_Pydantic, UserIn_Pydantic
 from app.models.Role_Model import Role, Roles
 from .api.dependencies import oauth2_scheme
 from .api.endpoints import admin_api, brand_api, kebab_point_api, users, auth, secret, menu_item
-from .api.endpoints import products, menu_api
+from .api.endpoints import products, menu_api, reviews_api
 from app.schemas.brand import BrandCreate
 from app.schemas.kebab_point import KebabPointCreate
 from app.services.brand_service import create_brand
@@ -168,13 +168,13 @@ app.mount("/static", StaticFiles(directory=UPLOAD_ROOT), name="static")
 app.include_router(users.router)
 app.include_router(brand_api.router)
 app.include_router(kebab_point_api.router)
+app.include_router(reviews_api.router)
 app.include_router(products.router)
 app.include_router(menu_api.router)
 app.include_router(menu_item.router)
 app.include_router(admin_api.router)
 app.include_router(secret.router)
 app.include_router(auth.router)
-# app.include_router(menu_item.router)
 
 
 

@@ -11,8 +11,8 @@ class Review(Model):
     id = fields.IntField(primary_key=True)
 
     general_stars = fields.IntField()
-    size_to_price_stars = fields.IntField()
-    description = fields.CharField(max_length=255, null=True)
+    size_to_price_stars = fields.IntField(null=True)
+    description = fields.CharField(max_length=516, null=True)
 
     author: fields.ForeignKeyRelation["models.User"] = fields.ForeignKeyField(
         "models.User",

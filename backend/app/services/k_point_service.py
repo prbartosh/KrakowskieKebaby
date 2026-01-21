@@ -8,6 +8,11 @@ from fastapi import Depends, File, HTTPException, status
 
 from app.services import file_service
 
+kebab_not_fount = HTTPException(
+    status_code=status.HTTP_404_NOT_FOUND,
+    detail="Kebab point not found"
+)
+
 async def create_k_point(data: KebabPointCreate, current_user: User) -> KebabPoint:
     # check if user is owner of 
     brand = await Brand.get_or_none(id=data.brand_id)
