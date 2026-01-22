@@ -3,12 +3,15 @@ import { View, Text, StyleSheet, Image, TouchableOpacity, ScrollView, RefreshCon
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
-import { authAPI } from '../services/api';
+import { authAPI, reviewAPI } from '../services/api';
 import { useFocusEffect } from '@react-navigation/native';
 
 const UserProfileScreen = ({ navigation }) => {
     const { colors } = useTheme();
     const [refreshing, setRefreshing] = React.useState(false);
+    const [favoritesCount, setFavoritesCount] = React.useState(0);
+    const [reviewsCount, setReviewsCount] = React.useState(0);
+    const [statsLoading, setStatsLoading] = React.useState(true);
 
     const { sign_out, state, refreshUser } = useAuth();
     const user = state?.user;
@@ -16,6 +19,48 @@ const UserProfileScreen = ({ navigation }) => {
     // Check if user has OWNER role based on data from AuthContext
     // user.roleDetails comes from fetchUserAndRole in AuthContext
     const isOwner = user?.roleDetails?.OWNER === 3 || user?.role === 3;
+
+    const loadUserStats = async () => {
+        if (!state?.userToken) {
+            setStatsLoading(false);
+            return;
+        }
+        
+        try {
+            setStatsLoading(true);
+            
+            // Fetch favorites
+            const favorites = await authAPI.getFavorites(state.userToken);
+            setFavoritesCount(favorites?.length || 0);
+            
+            // Fetch all restaurants and count current user's reviews
+            const allRestaurants = await fetch(`${process.env.EXPO_PUBLIC_API_URL || 'http://localhost:8000'}/kebab_points`, {
+                headers: { Authorization: `Bearer ${state.userToken}` },
+            }).then(r => r.json());
+            
+            let totalReviews = 0;
+            if (Array.isArray(allRestaurants)) {
+                for (const restaurant of allRestaurants) {
+                    if (Array.isArray(restaurant.reviews)) {
+                        // Filter reviews by matching author_id with current user id
+                        const userReviews = restaurant.reviews.filter(r => {
+                            return r.author_id === user?.id;
+                        });
+                        totalReviews += userReviews.length;
+                    }
+                }
+            }
+            
+            setReviewsCount(Math.max(0, totalReviews));
+        } catch (err) {
+            console.error('Failed to load user stats:', err);
+            // Set defaults on error
+            setFavoritesCount(0);
+            setReviewsCount(0);
+        } finally {
+            setStatsLoading(false);
+        }
+    };
 
     const handleLogout = async () => {
         await sign_out();
@@ -29,19 +74,15 @@ const UserProfileScreen = ({ navigation }) => {
         setRefreshing(true);
         // refreshUser in AuthContext will re-fetch both user and role
         await refreshUser();
+        await loadUserStats();
         setRefreshing(false);
     };
 
-    // We don't need useFocusEffect to fetch role anymore, 
-    // but keeping it to refresh user data (points, etc) on focus is good practice 
-    // if we want 'honor points' etc to update. 
-    // For now, let's keep it simple and rely on onRefresh or just AuthContext state.
-    // Removing the explicit fetchRole call.
+    // Load user stats on screen focus
     useFocusEffect(
         React.useCallback(() => {
-            // Optional: refreshUser() if you want to ensure data is fresh on every visit
-            // refreshUser(); 
-        }, [])
+            loadUserStats();
+        }, [state?.userToken, user?.id])
     );
 
     const MenuItem = ({ icon, text, isLast, onPress }) => (
@@ -74,17 +115,23 @@ const UserProfileScreen = ({ navigation }) => {
             {/* Stats Row */}
             <View style={[styles.statsContainer, { backgroundColor: colors.card }] }>
                 <View style={styles.statBox}>
-                    <Text style={[styles.statNumber, { color: colors.text }]}>12</Text>
+                    <Text style={[styles.statNumber, { color: colors.text }]}>
+                        {statsLoading ? '...' : String(reviewsCount)}
+                    </Text>
                     <Text style={[styles.statLabel, { color: colors.text }]}>Opinii</Text>
                 </View>
                 <View style={styles.divider} />
                 <View style={styles.statBox}>
-                    <Text style={[styles.statNumber, { color: colors.text }]}>5</Text>
+                    <Text style={[styles.statNumber, { color: colors.text }]}>
+                        {statsLoading ? '...' : String(favoritesCount)}
+                    </Text>
                     <Text style={[styles.statLabel, { color: colors.text }]}>Ulubione</Text>
                 </View>
                 <View style={styles.divider} />
                 <View style={styles.statBox}>
-                    <Text style={[styles.statNumber, { color: colors.text }]}>Lv. 3</Text>
+                    <Text style={[styles.statNumber, { color: colors.text }]}>
+                        {`Lv. ${Math.max(1, Math.floor(reviewsCount / 5) + 1)}`}
+                    </Text>
                     <Text style={[styles.statLabel, { color: colors.text }]}>Kebab Master</Text>
                 </View>
             </View>

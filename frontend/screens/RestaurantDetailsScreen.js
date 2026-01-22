@@ -253,6 +253,7 @@ const RestaurantDetailsScreen = ({ route }) => {
       const created = await reviewAPI.create(
         item.id, 
         rating, 
+        sizeToPrice,
         comment, 
         state.userToken
       );
@@ -460,38 +461,46 @@ const RestaurantDetailsScreen = ({ route }) => {
           <Text style={[styles.sectionTitle, { color: colors.text }]}>Menu</Text>
           
           {details?.menu_categories && details.menu_categories.length > 0 ? (
-              details.menu_categories.map((category, index) => (
-                  <View key={index} style={styles.menuCategory}>
-                      <Text style={[styles.categoryHeader, { color: colors.primary }]}>{category.name}</Text>
-                      {category.items.length === 0 ? (
-                          <Text style={{ color: colors.muted, fontStyle: 'italic', marginBottom: 10 }}>Brak pozycji.</Text>
-                      ) : (
-                          category.items.map((item, itemIndex) => (
-                              <View key={itemIndex} style={styles.menuItem}>
-                                  <Text style={[styles.menuName, { color: colors.text }]}>{item.name}</Text>
-                                  <Text style={[styles.menuPrice, { color: colors.cardText }]}>{item.price}</Text>
-                              </View>
-                          ))
-                      )}
-                  </View>
-              ))
+              <View>
+                {details.menu_categories.map((category, index) => (
+                    <View key={index} style={styles.menuCategory}>
+                        <Text style={[styles.categoryHeader, { color: colors.primary }]}>{category.name}</Text>
+                        {category.items.length === 0 ? (
+                            <Text style={{ color: colors.muted, fontStyle: 'italic', marginBottom: 10 }}>Brak pozycji.</Text>
+                        ) : (
+                            <View>
+                              {category.items.map((item, itemIndex) => (
+                                  <View key={itemIndex} style={styles.menuItem}>
+                                      <Text style={[styles.menuName, { color: colors.text }]}>{item.name}</Text>
+                                      <Text style={[styles.menuPrice, { color: colors.cardText }]}>{item.price}</Text>
+                                  </View>
+                              ))}
+                            </View>
+                        )}
+                    </View>
+                ))}
+              </View>
           ) : (
               // Fallback for flat list
               (!menu || menu.length === 0) ? (
                 <Text style={[styles.description, { color: colors.muted }]}>Brak pozycji menu.</Text>
               ) : (
-                menu.map((menuItem, index) => (
-                  <View key={index} style={styles.menuItem}>
-                    <Text style={[styles.menuName, { color: colors.text }]}>{menuItem.name}</Text>
-                    <Text style={[styles.menuPrice, { color: colors.cardText }]}>{menuItem.price}</Text>
-                  </View>
-                ))
+                <View>
+                  {menu.map((menuItem, index) => (
+                    <View key={index} style={styles.menuItem}>
+                      <Text style={[styles.menuName, { color: colors.text }]}>{menuItem.name}</Text>
+                      <Text style={[styles.menuPrice, { color: colors.cardText }]}>{menuItem.price}</Text>
+                    </View>
+                  ))}
+                </View>
               )
           )}
 
           <View style={styles.divider} />
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-            <Text style={[styles.sectionTitle, { color: colors.text }]}>Galeria Zdjęć ({photos.length})</Text>
+            <Text style={[styles.sectionTitle, { color: colors.text }]}>
+              Galeria Zdjęć ({String(photos.length)})
+            </Text>
             {isOwner && (
               <TouchableOpacity 
                 onPress={pickAndUploadPhoto}
@@ -563,30 +572,40 @@ const RestaurantDetailsScreen = ({ route }) => {
               </Text>
             </View>
           ) : (
-            reviews.map((rev, idx) => (
-              <View key={idx} style={[styles.reviewItem, { backgroundColor: colors.cardText + '08' }]}>
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 8 }}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                    {[...Array(5)].map((_, i) => (
-                      <Ionicons key={i} name={i < (rev?.general_stars || 0) ? 'star' : 'star-outline'} size={14} color={colors.rating} />
-                    ))}
-                  </View>
-                  {rev?.size_to_price_stars && (
-                    <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                      <Ionicons name="scale" size={12} color={colors.muted} />
-                      <View style={{ flexDirection: 'row', marginLeft: 4 }}>
-                        {[...Array(5)].map((_, i) => (
-                          <Ionicons key={i} name={i < rev.size_to_price_stars ? 'star' : 'star-outline'} size={12} color={colors.rating} />
-                        ))}
+            <View>
+              {reviews.map((rev, idx) => {
+                const generalStars = rev?.general_stars || 0;
+                const sizeToPriceStars = rev?.size_to_price_stars || 0;
+                return (
+                  <View key={idx} style={[styles.reviewItem, { backgroundColor: colors.cardText + '08' }]}>
+                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 8 }}>
+                      <View style={{ flexDirection: 'row' }}>
+                        <Ionicons name={generalStars >= 1 ? 'star' : 'star-outline'} size={14} color={colors.rating} />
+                        <Ionicons name={generalStars >= 2 ? 'star' : 'star-outline'} size={14} color={colors.rating} />
+                        <Ionicons name={generalStars >= 3 ? 'star' : 'star-outline'} size={14} color={colors.rating} />
+                        <Ionicons name={generalStars >= 4 ? 'star' : 'star-outline'} size={14} color={colors.rating} />
+                        <Ionicons name={generalStars >= 5 ? 'star' : 'star-outline'} size={14} color={colors.rating} />
                       </View>
+                      {sizeToPriceStars > 0 && (
+                        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                          <Ionicons name="scale" size={12} color={colors.muted} />
+                          <View style={{ flexDirection: 'row', marginLeft: 4 }}>
+                            <Ionicons name={sizeToPriceStars >= 1 ? 'star' : 'star-outline'} size={12} color={colors.rating} />
+                            <Ionicons name={sizeToPriceStars >= 2 ? 'star' : 'star-outline'} size={12} color={colors.rating} />
+                            <Ionicons name={sizeToPriceStars >= 3 ? 'star' : 'star-outline'} size={12} color={colors.rating} />
+                            <Ionicons name={sizeToPriceStars >= 4 ? 'star' : 'star-outline'} size={12} color={colors.rating} />
+                            <Ionicons name={sizeToPriceStars >= 5 ? 'star' : 'star-outline'} size={12} color={colors.rating} />
+                          </View>
+                        </View>
+                      )}
                     </View>
-                  )}
-                </View>
-                {rev?.description && (
-                  <Text style={[styles.reviewText, { color: colors.text }]}>{rev.description}</Text>
-                )}
-              </View>
-            ))
+                    {rev?.description ? (
+                      <Text style={[styles.reviewText, { color: colors.text }]}>{rev.description}</Text>
+                    ) : null}
+                  </View>
+                );
+              })}
+            </View>
           )}
 
           {state?.userToken ? (

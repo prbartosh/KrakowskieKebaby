@@ -111,6 +111,17 @@ export const authAPI = {
 
     return handleResponse(response);
   },
+
+  // Get user's favorites
+  getFavorites: async (token) => {
+    const response = await fetch(`${BASE_URL}/users/me/favorites`, {
+      headers: {
+        ...buildAuthHeaders(token),
+      },
+    });
+
+    return handleResponse(response);
+  },
 };
 
 // Brand Endpoints
