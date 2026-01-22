@@ -7,3 +7,7 @@ pydantic
 pwdlib[argon2]
 pyjwt
 aerich[toml]
+pytest
+pytest-asyncio
+httpx
+aiosqlite

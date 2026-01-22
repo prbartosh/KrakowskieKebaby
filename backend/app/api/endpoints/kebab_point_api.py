@@ -8,6 +8,7 @@ from app.models.KebabPoint_Model import KebabPoint # New import
 from ..dependencies import oauth2_scheme, is_user_admin, is_user_owner, is_user_user, get_current_user
 from ..dependencies import check_user_owns_kebab_point, get_current_user_obj
 from app.schemas.kebab_point import KebabPointCreate, KebabPointResponse, KebabPointPhotoResponse
+from app.schemas.address_schema import AddressResponse
 from app.services import k_point_service
 from app.schemas.review_schema import ReviewPublic
 
@@ -21,13 +22,31 @@ router = APIRouter(
 async def create_kebab_point(
     k_point_data: KebabPointCreate,
     current_user: User = Depends(get_current_user)):
-    return await k_point_service.create_k_point(k_point_data, current_user)
+    k_point = await k_point_service.create_k_point(k_point_data, current_user)
+    # Ensure address is loaded (though it should be from creation)
+    # Explicitly return response with empty photos list to avoid async relation issues
+    return KebabPointResponse(
+        id=k_point.id,
+        name=k_point.name,
+        opening_hours=k_point.opening_hours,
+        phone_number=k_point.phone_number,
+        brand_id=k_point.brand_id,
+        address=AddressResponse(
+            id=k_point.address.id,
+            city=k_point.address.city,
+            street=k_point.address.street,
+            postal_code=k_point.address.postal_code,
+            latitude=k_point.address.latitude,
+            longitude=k_point.address.longitude
+        ),
+        photos=[]
+    )
 
 @router.get('/', response_model=list[KebabPointResponse])
 async def get_all_kebab_points():
     return await k_point_service.get_all_k_points()
 
-@router.get('/me/{kebab_point_id}', response_model=list[KebabPointResponse], dependencies=[Depends(is_user_owner)])
+@router.get('/me/list', response_model=list[KebabPointResponse], dependencies=[Depends(is_user_owner)])
 async def get_all_my_kebab_point(curr_user: Annotated[User, Depends(get_current_user_obj)]):
     return await k_point_service.get_all_users_k_points(curr_user)
 
