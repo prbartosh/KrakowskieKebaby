@@ -1,0 +1,14 @@
+ROBOTA
+1. użycie średniej oceny kebaba
+2. podanie informacji o liczbie opinii
+3. filtrowanie po tagach
+4. filtrowanie po ocenie
+5. naprawić dodawanie menu
+6. naprawić dodawanie kebab-point (obecnie korzysta się ze złego api url i wprowadza się nie kompletnego i błednego JSON'a).
+7. dodać front do dodawania/usuwania/aktualizowania tagów menu-item'a
+8. stworzyć panel admina (aby mógł użyć swoich najważniejszych endpointów)
+to jest:
+/admin/delete-user/{user_id}
+/admin/grant-owner/{user_id}
+/admin/grant-admin/{user_id}
+(można to tak fajnie zrobić zeby można było z listy wybrać co dać użytkownikowi), a kolejne pole to podaj jego ID
