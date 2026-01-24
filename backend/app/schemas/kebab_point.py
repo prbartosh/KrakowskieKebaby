@@ -14,7 +14,16 @@ class KebabPointCreate(BaseModel):
     address: AddressCreate
     opening_hours: Optional[Dict[str, str]] = None
     phone_number: Optional[str] = None
-    # Photos are uploaded separately
+    menu_id: Optional[int] = None
+    tags: Optional[List[str]] = None
+
+class KebabPointUpdate(BaseModel):
+    name: Optional[str] = None
+    address: Optional[AddressCreate] = None
+    opening_hours: Optional[Dict[str, str]] = None
+    phone_number: Optional[str] = None
+    menu_id: Optional[int] = None
+    tags: Optional[List[str]] = None
 
 class KebabPointResponse(BaseModel):
     id: int
@@ -24,9 +33,7 @@ class KebabPointResponse(BaseModel):
     brand_id: int
     address: Optional[AddressResponse] = None
     photos: List[KebabPointPhotoResponse] = []
+    tags: Optional[List[str]] = None
+    menu_id: Optional[int] = None
 
     model_config = ConfigDict(from_attributes=True)
-
-
-
-

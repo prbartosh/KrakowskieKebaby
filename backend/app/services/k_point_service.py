@@ -1,10 +1,11 @@
-from typing import List, Optional
+from typing import List, Optional, Union
 from typing_extensions import Annotated
-from app.schemas.kebab_point import KebabPointCreate
+from app.schemas.kebab_point import KebabPointCreate, KebabPointUpdate
 from app.models.KebabPoint_Model import KebabPoint
 from app.models.Address_Model import Address
 from app.models import User, Brand, Menu
 from app.api.dependencies import check_user_owns_kebab_point, get_current_user_obj
+from app.api.dependencies import check_user_owns_menu
 from fastapi import Depends, File, HTTPException, status
 from app.schemas.review_schema import ReviewPublic
 
@@ -29,27 +30,59 @@ async def create_k_point(data: KebabPointCreate, current_user: User) -> KebabPoi
             detail="You are not the owner of this brand"
             )
 
+    # Validate menu if provided
+    if data.menu_id:
+        menu = await Menu.get_or_none(id=data.menu_id)
+        if not menu:
+            raise HTTPException(status_code=404, detail="Menu not found")
+        # Check if menu belongs to brand
+        exists = await Menu.filter(id=data.menu_id, brand_id=data.brand_id).exists()
+        if not exists:
+             raise HTTPException(status_code=400, detail="Menu does not belong to the specified brand")
+
     new_address = await Address.create(**data.address.model_dump())
 
     point_data = data.model_dump(exclude={"address"})
+
+    # If menu_id was not provided, try to find a default menu for the brand
+    if not data.menu_id:
+        default_menu = await Menu.filter(brand_id=data.brand_id).first()
+        if default_menu:
+            point_data['menu_id'] = default_menu.id
 
     new_kebab_point = await KebabPoint.create(
         **point_data,
         address=new_address
     )
-
+    
+    # Refresh to load default values or relations if needed
     return new_kebab_point
 
 async def get_all_k_points() -> list[KebabPoint]:
-    return await KebabPoint.all().prefetch_related("address", "photos", "reviews")
+    # Prefetch deeply to get tags
+    return await KebabPoint.all().prefetch_related(
+        "address", 
+        "photos", 
+        "reviews", 
+        "menu__categories__menu_items__tags"
+    )
 
 async def get_all_users_k_points(
     current_user: User) -> list[KebabPoint]:
-    k_points = await KebabPoint.filter(brand__owners__id=current_user.id).prefetch_related("address", "photos")
+    k_points = await KebabPoint.filter(brand__owners__id=current_user.id).prefetch_related(
+        "address", 
+        "photos",
+        "menu__categories__menu_items__tags"
+    )
     return k_points
 
 async def get_k_point_obj_by_id(id: int) -> KebabPoint | None:
-    k_point = await KebabPoint.get_or_none(id=id).prefetch_related('address', 'photos', 'reviews')
+    k_point = await KebabPoint.get_or_none(id=id).prefetch_related(
+        'address', 
+        'photos', 
+        'reviews', 
+        'menu__categories__menu_items__tags'
+    )
     return k_point
 
 async def get_k_point_by_id(id: int) -> KebabPoint:
@@ -58,7 +91,7 @@ async def get_k_point_by_id(id: int) -> KebabPoint:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Kebab Point not found")
     return k_point
 
-async def update_k_point(k_point_id: int, k_point_data: KebabPointCreate) -> KebabPoint:
+async def update_k_point(k_point_id: int, k_point_data: Union[KebabPointCreate, KebabPointUpdate]) -> KebabPoint:
     k_point = await get_k_point_obj_by_id(k_point_id)
     if not k_point:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Kebab Point not found")
@@ -68,10 +101,21 @@ async def update_k_point(k_point_id: int, k_point_data: KebabPointCreate) -> Keb
         await k_point.address.update_from_dict(k_point_data.address.model_dump())
         await k_point.address.save()
 
+    # Handle Menu Update
+    if k_point_data.menu_id is not None:
+         # Check if menu exists and belongs to brand
+         # We need k_point.brand_id. KebabPoint model has brand FK.
+         # k_point.brand_id should be available.
+         exists = await Menu.filter(id=k_point_data.menu_id, brand_id=k_point.brand_id).exists()
+         if not exists:
+             raise HTTPException(status_code=400, detail="Menu not found or does not belong to the Kebab Point's brand")
+
     # Update other fields
     k_point.update_from_dict(k_point_data.model_dump(exclude={"address"}, exclude_unset=True))
     await k_point.save()
-    return k_point
+    
+    # Re-fetch to ensure everything is loaded
+    return await get_k_point_by_id(k_point_id)
 
 async def delete_k_point(k_point_id: int):
     k_point = await get_k_point_obj_by_id(k_point_id)
@@ -84,13 +128,11 @@ async def get_k_point_menu(k_point_id: int) -> Menu:
     if not k_point:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Kebab Point not found")
     
-    k_point.fetch_related('menu')
+    # It is already prefetched in get_k_point_obj_by_id
     if not k_point.menu:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Kebab points does not have menu")
     
-        
-    menu = k_point.menu
-    return menu
+    return k_point.menu
 
 from app.models.KebabPointPhoto_Model import KebabPointPhoto
 
@@ -143,3 +185,19 @@ async def get_k_point_reviews(
         return None
     return await k_point.reviews
 
+async def add_or_update_menu_to_k_point(
+        menu_id: Annotated[int, (Depends(check_user_owns_menu))],
+        k_point_id: Annotated[int, Depends(check_user_owns_kebab_point)]
+):
+    k_point = await get_k_point_obj_by_id(k_point_id)
+    if not k_point:
+        raise kebab_not_fount
+    menu = await Menu.get_or_none(id=menu_id)
+    if not menu:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Menu not found"
+        )
+    k_point.menu = menu
+    await k_point.save()
+    return k_point

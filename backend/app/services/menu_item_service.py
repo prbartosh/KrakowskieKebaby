@@ -1,5 +1,5 @@
 from fastapi import HTTPException, status, UploadFile, File
-from app.models import MenuItem, Category, Product
+from app.models import MenuItem, Category, Product, Tag
 from app.schemas.menu_item_schema import MenuItemCreate
 from app.services import file_service
 
@@ -32,12 +32,20 @@ async def create_menu_item(category_id: int, item_data: MenuItemCreate) -> MenuI
         price=final_price,
         is_available=item_data.is_available
     )
+
+    if item_data.tags:
+        for tag_name in item_data.tags:
+            tag, _ = await Tag.get_or_create(name=tag_name)
+            await menu_item.tags.add(tag)
+    
+    # Fetch related to ensure response schema has data (especially tags)
+    await menu_item.fetch_related('tags', 'product', 'category')
     
     return menu_item
 
 
 async def get_menu_item_by_id(item_id: int) -> MenuItem:
-    item = await MenuItem.get_or_none(id=item_id).prefetch_related('product', 'category')
+    item = await MenuItem.get_or_none(id=item_id).prefetch_related('product', 'category', 'tags')
     if not item:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Menu Item not found")
     return item
@@ -50,7 +58,15 @@ async def update_menu_item(item_id: int, item_data: MenuItemCreate) -> MenuItem:
 
     item.is_available = item_data.is_available
 
+    if item_data.tags is not None:
+        await item.tags.clear()
+        for tag_name in item_data.tags:
+            tag, _ = await Tag.get_or_create(name=tag_name)
+            await item.tags.add(tag)
+
     await item.save()
+    # Refresh related fields to include updated tags
+    await item.fetch_related('tags', 'product', 'category')
     return item
 
 async def delete_menu_item(item_id: int):
@@ -58,7 +74,7 @@ async def delete_menu_item(item_id: int):
     await item.delete()
 
 async def upload_menu_item_image(item_id: int, file: UploadFile) -> str:
-    item = await MenuItem.get_or_none(id=item_id).prefetch_related('product')
+    item = await MenuItem.get_or_none(id=item_id).prefetch_related('product', 'tags')
     if not item:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Menu Item not found")
     
@@ -71,3 +87,40 @@ async def upload_menu_item_image(item_id: int, file: UploadFile) -> str:
     await item.product.save()
 
     return photo_url
+
+async def delete_menu_item_tag(menu_item_id: int, tag_id: int):
+    item = await MenuItem.get_or_none(id=menu_item_id).prefetch_related('tags')
+    if not item:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Menu Item not found")
+    
+    tag_to_remove = None
+    for tag in item.tags:
+        if tag.id == tag_id:
+            tag_to_remove = tag
+            break
+            
+    if not tag_to_remove:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Tag not found in this menu item")
+        
+    await item.tags.remove(tag_to_remove)
+    
+    # Reload item to return fresh state or just acknowledge success
+    await item.fetch_related('tags', 'product', 'category')
+    return item
+
+async def add_tag_to_menu_item(menu_item_id: int, tag_name: str) -> MenuItem:
+    item = await MenuItem.get_or_none(id=menu_item_id).prefetch_related('tags')
+    if not item:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Menu Item not found")
+    
+    tag, _ = await Tag.get_or_create(name=tag_name)
+    await item.tags.add(tag)
+    
+    await item.fetch_related('tags', 'product', 'category')
+    return item
+
+async def get_menu_item_tags(menu_item_id: int) -> list[Tag]:
+    item = await MenuItem.get_or_none(id=menu_item_id).prefetch_related('tags')
+    if not item:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Menu Item not found")
+    return list(item.tags)

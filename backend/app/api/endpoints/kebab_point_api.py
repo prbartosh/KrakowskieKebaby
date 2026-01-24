@@ -6,8 +6,8 @@ from pwdlib import PasswordHash
 from app.models.User_Model import User
 from app.models.KebabPoint_Model import KebabPoint # New import
 from ..dependencies import oauth2_scheme, is_user_admin, is_user_owner, is_user_user, get_current_user
-from ..dependencies import check_user_owns_kebab_point, get_current_user_obj
-from app.schemas.kebab_point import KebabPointCreate, KebabPointResponse, KebabPointPhotoResponse
+from ..dependencies import check_user_owns_kebab_point, check_user_owns_menu, get_current_user_obj
+from app.schemas.kebab_point import KebabPointCreate, KebabPointUpdate, KebabPointResponse, KebabPointPhotoResponse
 from app.schemas.address_schema import AddressResponse
 from app.services import k_point_service
 from app.schemas.review_schema import ReviewPublic
@@ -18,7 +18,7 @@ router = APIRouter(
     dependencies=[]
 )
 
-@router.post('/', response_model=KebabPointResponse, dependencies=[Depends(is_user_owner)])
+@router.post('/create', response_model=KebabPointResponse, dependencies=[Depends(is_user_owner)])
 async def create_kebab_point(
     k_point_data: KebabPointCreate,
     current_user: User = Depends(get_current_user)):
@@ -31,6 +31,7 @@ async def create_kebab_point(
         opening_hours=k_point.opening_hours,
         phone_number=k_point.phone_number,
         brand_id=k_point.brand_id,
+        menu_id=k_point.menu_id, # Can be None
         address=AddressResponse(
             id=k_point.address.id,
             city=k_point.address.city,
@@ -39,7 +40,8 @@ async def create_kebab_point(
             latitude=k_point.address.latitude,
             longitude=k_point.address.longitude
         ),
-        photos=[]
+        photos=[],
+        tags=[] # Initially empty as relations aren't loaded
     )
 
 @router.get('/', response_model=list[KebabPointResponse])
@@ -64,13 +66,20 @@ async def get_kebab_point_by_id(k_point_id: Annotated[int, Depends(check_user_ow
 @router.put('/{kebab_point_id}', response_model=KebabPointResponse)
 async def update_kebab_point(
     k_point_id: Annotated[int, Depends(check_user_owns_kebab_point)],
-    k_point_data: KebabPointCreate):
+    k_point_data: KebabPointUpdate):
     return await k_point_service.update_k_point(k_point_id, k_point_data)
     
 
 @router.delete('/{kebab_point_id}', status_code=204)
 async def delete_kebab_point(kebab_point_id: Annotated[int, Depends(check_user_owns_kebab_point)]):
     await k_point_service.delete_k_point(kebab_point_id)
+
+@router.post('/{kebab_point_id}/{menu_id}/add')
+async def add_menu_to_k_point(
+    kebab_point_id: Annotated[int, Depends(check_user_owns_kebab_point)],
+    menu_id: Annotated[int, Depends(check_user_owns_menu)]
+):
+    return await k_point_service.add_or_update_menu_to_k_point(menu_id, kebab_point_id)
 
 @router.post('/{kebab_point_id}/photos', response_model=KebabPointPhotoResponse)
 async def add_photo(

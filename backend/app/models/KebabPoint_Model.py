@@ -45,5 +45,20 @@ class KebabPoint(Model):
     # has many Photos
     photos: fields.ReverseRelation["models.KebabPointPhoto"]
 
+    @property
+    def tags(self) -> list[str]:
+        tags_set = set()
+        try:
+            if self.menu:
+                # Iterate directly; prefetched relations are iterable
+                for category in self.menu.categories:
+                    for item in category.menu_items:
+                        for tag in item.tags:
+                            tags_set.add(tag.name)
+        except Exception as e:
+            # print(f"Error calculating tags for KebabPoint {self.id}: {e}")
+            pass
+        return list(tags_set)
+
     def __str__(self):
         return self.name
