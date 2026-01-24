@@ -35,5 +35,8 @@ class KebabPointResponse(BaseModel):
     photos: List[KebabPointPhotoResponse] = []
     tags: Optional[List[str]] = None
     menu_id: Optional[int] = None
+    
+    average_rating: float = 0.0
+    review_count: int = 0
 
     model_config = ConfigDict(from_attributes=True)

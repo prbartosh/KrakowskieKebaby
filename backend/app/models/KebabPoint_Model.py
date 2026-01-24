@@ -45,6 +45,10 @@ class KebabPoint(Model):
     # has many Photos
     photos: fields.ReverseRelation["models.KebabPointPhoto"]
 
+    # Rating Caching
+    average_rating = fields.DecimalField(max_digits=3, decimal_places=2, default=0.00)
+    review_count = fields.IntField(default=0)
+
     @property
     def tags(self) -> list[str]:
         tags_set = set()
