@@ -1,0 +1,62 @@
+[
+  {
+    "name": "Kebab w picie (Kurczak)",
+    "description": "Klasyczny kebab z pieczonym kurczakiem, świeżymi warzywami i sosem czosnkowym w opiekanym chlebie pita.",
+    "base_price": 20.00,
+    "is_active": true
+  },
+  {
+    "name": "Kebab w picie (Wołowina)",
+    "description": "Soczysty kebab wołowy z ostrym sosem, cebulą i kapustą podawany w chrupiącej picie.",
+    "base_price": 22.00,
+    "is_active": true
+  },
+  {
+    "name": "Rollo Kebab (Mięso mieszane)",
+    "description": "Duża tortilla wypełniona mieszanką kurczaka i wołowiny, surówką oraz sosem mieszanym.",
+    "base_price": 24.00,
+    "is_active": true
+  },
+  {
+    "name": "Kebab Box (Mały)",
+    "description": "Wygodne pudełko z mięsem, frytkami i surówką. Idealne na szybką przekąskę.",
+    "base_price": 18.00,
+    "is_active": true
+  },
+  {
+    "name": "Kebab Box (Duży)",
+    "description": "Duża porcja mięsa, frytek i świeżej surówki podawana w pudełku.",
+    "base_price": 25.00,
+    "is_active": true
+  },
+  {
+    "name": "Talerz Kebab",
+    "description": "Pełne danie obiadowe z mięsem, frytkami lub ryżem oraz zestawem świeżych surówek.",
+    "base_price": 30.00,
+    "is_active": true
+  },
+  {
+    "name": "Wegetariańskie Rollo z Falafelem",
+    "description": "Chrupiące kuleczki falafela zawinięte w tortillę z hummusem, świeżymi warzywami i sosem sezamowym.",
+    "base_price": 20.00,
+    "is_active": true
+  },
+  {
+    "name": "Frytki (Duże)",
+    "description": "Chrupiące, złociste frytki, solone.",
+    "base_price": 12.00,
+    "is_active": true
+  },
+  {
+    "name": "Ayran",
+    "description": "Tradycyjny słony napój jogurtowy, idealny do ostrego jedzenia.",
+    "base_price": 5.00,
+    "is_active": true
+  },
+  {
+    "name": "Baklawa",
+    "description": "Słodkie ciasto deserowe z warstw ciasta filo, wypełnione siekanymi orzechami i słodzone syropem.",
+    "base_price": 8.00,
+    "is_active": true
+  }
+]

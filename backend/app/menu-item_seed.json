@@ -1,0 +1,62 @@
+[
+  {
+    "product_id": 1,
+    "price": 20.00,
+    "is_available": true,
+    "tags": ["Kebab", "Kurczak", "Pita"]
+  },
+  {
+    "product_id": 2,
+    "price": 22.00,
+    "is_available": true,
+    "tags": ["Kebab", "Wołowina", "Pita", "Ostry"]
+  },
+  {
+    "product_id": 3,
+    "price": 24.00,
+    "is_available": true,
+    "tags": ["Rollo", "Mieszane", "Tortilla"]
+  },
+  {
+    "product_id": 4,
+    "price": 18.00,
+    "is_available": true,
+    "tags": ["Box", "Mały", "Frytki"]
+  },
+  {
+    "product_id": 5,
+    "price": 25.00,
+    "is_available": true,
+    "tags": ["Box", "Duży", "Frytki"]
+  },
+  {
+    "product_id": 6,
+    "price": 30.00,
+    "is_available": true,
+    "tags": ["Talerz", "Obiad", "Duża porcja"]
+  },
+  {
+    "product_id": 7,
+    "price": 20.00,
+    "is_available": true,
+    "tags": ["Wege", "Falafel", "Rollo"]
+  },
+  {
+    "product_id": 8,
+    "price": 12.00,
+    "is_available": true,
+    "tags": ["Dodatki", "Frytki"]
+  },
+  {
+    "product_id": 9,
+    "price": 5.00,
+    "is_available": true,
+    "tags": ["Napój", "Jogurt"]
+  },
+  {
+    "product_id": 10,
+    "price": 8.00,
+    "is_available": true,
+    "tags": ["Deser", "Słodkie", "Orzechy"]
+  }
+]
