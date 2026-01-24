@@ -11,10 +11,13 @@ from app.models import Review
 from tortoise.functions import Avg, Count
 
 async def update_kebab_rating(k_point_id: int):
-    """
-    Recalculates the average rating and review count for a KebabPoint
-    and saves it to the database.
-    """
+    # Recalculates the average rating for a KebabPoint using the Bayesian Average formula.
+    # Formula: (v * R + m * C) / (v + m)
+
+    # Constants
+    C = 4  # Assumed global average rating
+    m = 3    # Weight (strength) of the prior
+
     k_point = await k_point_service.get_k_point_obj_by_id(k_point_id)
     if not k_point:
         return
@@ -24,9 +27,15 @@ async def update_kebab_rating(k_point_id: int):
         count=Count("id")
     ).values("avg_rating", "count")
 
-    if stats:
-        k_point.average_rating = stats[0]["avg_rating"] or 0.0
-        k_point.review_count = stats[0]["count"] or 0
+    if stats and stats[0]["count"] > 0:
+        R = float(stats[0]["avg_rating"]) # Current arithmetic average
+        v = int(stats[0]["count"])        # Number of votes
+        
+        # Bayesian Calculation
+        weighted_rating = (v * R + m * C) / (v + m)
+        
+        k_point.average_rating = weighted_rating
+        k_point.review_count = v
     else:
         k_point.average_rating = 0.0
         k_point.review_count = 0
