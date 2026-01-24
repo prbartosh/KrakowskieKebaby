@@ -1,4 +1,4 @@
-from typing import Annotated, List
+from typing import Annotated, List, Optional
 from fastapi import Depends, APIRouter, File, UploadFile
 from app.api import dependencies
 from fastapi.security import OAuth2PasswordBearer
@@ -118,7 +118,7 @@ async def remove_k_point_from_favorite(
 
 @router.get(
     '/{kebab_point_id}/reviews',
-    response_model=List[ReviewPublic]
+    response_model=Optional[List[ReviewPublic]]
 )
 async def get_k_point_reviews(kebab_point_id: Annotated[int, ()]):
     return await k_point_service.get_k_point_reviews(kebab_point_id)
