@@ -73,11 +73,15 @@ const FavoritesScreen = () => {
         <FlatList
           data={data}
           keyExtractor={(item) => String(item.id)}
-          renderItem={({ item }) => (
-            <RestaurantCard item={{...item, is_favorite: true}} onFavoriteToggle={(msg, type) => {
-              showToast(msg, type);
-              loadFavorites();
-            }} />
+          renderItem={({ item, index }) => (
+            <RestaurantCard 
+              item={{...item, is_favorite: true}} 
+              index={index}
+              onFavoriteToggle={(msg, type) => {
+                showToast(msg, type);
+                loadFavorites();
+              }} 
+            />
           )}
           contentContainerStyle={styles.listContent}
           refreshControl={

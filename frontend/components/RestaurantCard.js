@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { View, Text, Image, StyleSheet, TouchableOpacity, ScrollView } from 'react-native';
+import React, { useState, useRef, useEffect } from 'react';
+import { View, Text, Image, StyleSheet, TouchableOpacity, Animated, Pressable } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import { useTheme } from '../context/ThemeContext';
@@ -33,10 +33,94 @@ const getTagEmoji = (tagName) => {
   return TAG_EMOJIS[lower] || '🏷️';
 };
 
-const RestaurantCard = ({ item, onFavoriteToggle }) => {
+const RestaurantCard = ({ item, onFavoriteToggle, index = 0 }) => {
   const navigation = useNavigation();
   const { colors } = useTheme();
   const { state } = useAuth();
+  
+  // Animation values
+  const scaleAnim = useRef(new Animated.Value(1)).current;
+  const heartScale = useRef(new Animated.Value(1)).current;
+  const heartBounce = useRef(new Animated.Value(0)).current;
+  const cardOpacity = useRef(new Animated.Value(0)).current;
+  const cardTranslateY = useRef(new Animated.Value(30)).current;
+
+  // Entrance animation
+  useEffect(() => {
+    Animated.parallel([
+      Animated.timing(cardOpacity, {
+        toValue: 1,
+        duration: 400,
+        delay: index * 100,
+        useNativeDriver: true,
+      }),
+      Animated.spring(cardTranslateY, {
+        toValue: 0,
+        tension: 50,
+        friction: 8,
+        delay: index * 100,
+        useNativeDriver: true,
+      }),
+    ]).start();
+  }, []);
+
+  const handlePressIn = () => {
+    Animated.spring(scaleAnim, {
+      toValue: 0.97,
+      tension: 100,
+      friction: 10,
+      useNativeDriver: true,
+    }).start();
+  };
+
+  const handlePressOut = () => {
+    Animated.spring(scaleAnim, {
+      toValue: 1,
+      tension: 100,
+      friction: 10,
+      useNativeDriver: true,
+    }).start();
+  };
+
+  const animateHeart = (adding) => {
+    if (adding) {
+      // Burst animation when adding to favorites
+      Animated.sequence([
+        Animated.timing(heartScale, {
+          toValue: 0.6,
+          duration: 100,
+          useNativeDriver: true,
+        }),
+        Animated.spring(heartScale, {
+          toValue: 1.3,
+          tension: 200,
+          friction: 5,
+          useNativeDriver: true,
+        }),
+        Animated.spring(heartScale, {
+          toValue: 1,
+          tension: 100,
+          friction: 8,
+          useNativeDriver: true,
+        }),
+      ]).start();
+    } else {
+      // Subtle shrink when removing
+      Animated.sequence([
+        Animated.timing(heartScale, {
+          toValue: 0.8,
+          duration: 150,
+          useNativeDriver: true,
+        }),
+        Animated.spring(heartScale, {
+          toValue: 1,
+          tension: 100,
+          friction: 8,
+          useNativeDriver: true,
+        }),
+      ]).start();
+    }
+  };
 
   // Get the LAST photo from the array (most recently added)
   const rawImageUri = (item.photos && item.photos.length > 0) 
@@ -122,8 +206,10 @@ const RestaurantCard = ({ item, onFavoriteToggle }) => {
     }
     try {
       lightImpact();
+      const wasNotFavorite = !isFavorite;
       setIsFavorite(prev => !prev);
-      if (!isFavorite) {
+      animateHeart(wasNotFavorite);
+      if (wasNotFavorite) {
         await localFavorites.add(item, state.userToken);
         successNotification();
         if (onFavoriteToggle) onFavoriteToggle('Dodano do ulubionych', 'success');
@@ -140,67 +226,83 @@ const RestaurantCard = ({ item, onFavoriteToggle }) => {
   };
 
   return (
-    <TouchableOpacity
-      style={[styles.card, { backgroundColor: colors.card }]}
-      onPress={() => navigation.navigate('Details', { item })}
-    >
-      <Image source={{ uri: imageUri }} style={styles.image} />
-      
-      {/* Open/Closed Badge */}
-      {openStatus !== null && (
-        <View style={[
-          styles.openBadge,
-          { backgroundColor: openStatus ? '#22c55e' : '#ef4444' }
-        ]}>
-          <View style={[styles.openDot, { backgroundColor: openStatus ? '#86efac' : '#fca5a5' }]} />
-          <Text style={styles.openBadgeText}>
-            {openStatus ? 'Otwarte' : 'Zamknięte'}
-          </Text>
-        </View>
-      )}
-      
-      <TouchableOpacity
-        style={styles.favoriteButton}
-        onPress={toggleFavorite}
-        accessibilityRole="button"
-        accessibilityLabel={isFavorite ? 'Usuń z ulubionych' : 'Dodaj do ulubionych'}
+    <Animated.View style={{ 
+      opacity: cardOpacity, 
+      transform: [
+        { translateY: cardTranslateY },
+        { scale: scaleAnim }
+      ] 
+    }}>
+      <Pressable
+        style={[styles.card, { backgroundColor: colors.card }]}
+        onPress={() => navigation.navigate('Details', { item })}
+        onPressIn={handlePressIn}
+        onPressOut={handlePressOut}
       >
-        <Ionicons name={isFavorite ? 'heart' : 'heart-outline'} size={22} color={isFavorite ? colors.primary : colors.text} />
-      </TouchableOpacity>
+        <Image source={{ uri: imageUri }} style={styles.image} />
+      
+        {/* Open/Closed Badge */}
+        {openStatus !== null && (
+          <View style={[
+            styles.openBadge,
+            { backgroundColor: openStatus ? '#22c55e' : '#ef4444' }
+          ]}>
+            <View style={[styles.openDot, { backgroundColor: openStatus ? '#86efac' : '#fca5a5' }]} />
+            <Text style={styles.openBadgeText}>
+              {openStatus ? 'Otwarte' : 'Zamknięte'}
+            </Text>
+          </View>
+        )}
+      
+        <TouchableOpacity
+          style={styles.favoriteButton}
+          onPress={toggleFavorite}
+          accessibilityRole="button"
+          accessibilityLabel={isFavorite ? 'Usuń z ulubionych' : 'Dodaj do ulubionych'}
+        >
+          <Animated.View style={{ transform: [{ scale: heartScale }] }}>
+            <Ionicons 
+              name={isFavorite ? 'heart' : 'heart-outline'} 
+              size={22} 
+              color={isFavorite ? colors.primary : colors.text} 
+            />
+          </Animated.View>
+        </TouchableOpacity>
 
-      <View style={styles.infoContainer}>
-        <View style={styles.headerRow}>
+        <View style={styles.infoContainer}>
+          <View style={styles.headerRow}>
             <Text style={[styles.name, { color: colors.text }]}>{item.name}</Text>
             <View style={styles.ratingContainer}>
               <Ionicons name="star" size={16} color={colors.rating} />
               <Text style={[styles.rating, { color: colors.rating }]}>{displayRating}</Text>
             </View>
+          </View>
+          <Text style={[styles.address, { color: colors.muted }]}>{address}</Text>
+        
+          {/* Menu Summary */}
+          {menuSummary && (
+            <View style={[styles.menuSummary, { backgroundColor: colors.screenBackground }]}>
+              <Ionicons name="restaurant-outline" size={14} color={colors.primary} />
+              <Text style={[styles.menuSummaryText, { color: colors.text }]}>
+                {menuSummary.itemCount} pozycji • {menuSummary.priceRange}
+              </Text>
+            </View>
+          )}
+        
+          {/* Tag Badges - Show all tags */}
+          {tags.length > 0 && (
+            <View style={styles.tagContainer}>
+              {tags.map((tag, idx) => (
+                <View key={idx} style={[styles.tagBadge, { backgroundColor: colors.border }]}>
+                  <Text style={styles.tagBadgeEmoji}>{tag.emoji}</Text>
+                  <Text style={[styles.tagBadgeText, { color: colors.text }]}>{tag.label}</Text>
+                </View>
+              ))}
+            </View>
+          )}
         </View>
-        <Text style={[styles.address, { color: colors.muted }]}>{address}</Text>
-        
-        {/* Menu Summary */}
-        {menuSummary && (
-          <View style={[styles.menuSummary, { backgroundColor: colors.screenBackground }]}>
-            <Ionicons name="restaurant-outline" size={14} color={colors.primary} />
-            <Text style={[styles.menuSummaryText, { color: colors.text }]}>
-              {menuSummary.itemCount} pozycji • {menuSummary.priceRange}
-            </Text>
-          </View>
-        )}
-        
-        {/* Tag Badges - Show all tags */}
-        {tags.length > 0 && (
-          <View style={styles.tagContainer}>
-            {tags.map((tag, index) => (
-              <View key={index} style={[styles.tagBadge, { backgroundColor: colors.border }]}>
-                <Text style={styles.tagBadgeEmoji}>{tag.emoji}</Text>
-                <Text style={[styles.tagBadgeText, { color: colors.text }]}>{tag.label}</Text>
-              </View>
-            ))}
-          </View>
-        )}
-      </View>
-    </TouchableOpacity>
+      </Pressable>
+    </Animated.View>
   );
 };
 

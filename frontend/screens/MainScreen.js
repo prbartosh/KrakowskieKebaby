@@ -393,16 +393,29 @@ const MainScreen = () => {
     return (
         <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}> 
             {loading && !refreshing ? (
-                <View style={styles.listContent}><RestaurantCardSkeleton /><RestaurantCardSkeleton /></View>
+                <View style={styles.listContent}>
+                    <RestaurantCardSkeleton />
+                    <RestaurantCardSkeleton />
+                    <RestaurantCardSkeleton />
+                </View>
             ) : (
                 <FlatList
                     data={filteredData}
                     ListHeaderComponent={header}
                     keyExtractor={(item) => String(item.id)}
-                    renderItem={({ item }) => <RestaurantCard item={item} onFavoriteToggle={showToast} />}
+                    renderItem={({ item, index }) => (
+                        <RestaurantCard 
+                            item={item} 
+                            index={index} 
+                            onFavoriteToggle={showToast} 
+                        />
+                    )}
                     contentContainerStyle={styles.listContent}
                     refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[colors.primary]} />}
                     ListEmptyComponent={<EmptyState icon="search-outline" title="Nie znaleziono lokali" />}
+                    removeClippedSubviews={true}
+                    maxToRenderPerBatch={10}
+                    windowSize={5}
                 />
             )}
             <Toast {...toast} onDismiss={hideToast} />

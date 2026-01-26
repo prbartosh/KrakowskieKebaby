@@ -317,7 +317,7 @@ const AdminPanelScreen = ({ navigation }) => {
                 </View>
 
                 <View style={styles.modalActions}>
-                  {selectedUser.role_name !== 'OWNER' && selectedUser.role_name !== 'ADMIN' && (
+                  {selectedUser.role_name !== 'OWNER' && (
                     <TouchableOpacity
                       style={[styles.modalAction, { backgroundColor: ROLE_COLORS.OWNER + '15' }]}
                       onPress={() => handleGrantOwner(selectedUser)}
@@ -327,7 +327,7 @@ const AdminPanelScreen = ({ navigation }) => {
                     </TouchableOpacity>
                   )}
 
-                  {selectedUser.role_name !== 'ADMIN' && (
+                  {selectedUser.role_name !== 'ADMIN' && selectedUser.role_name !== 'OWNER' && (
                     <TouchableOpacity
                       style={[styles.modalAction, { backgroundColor: ROLE_COLORS.ADMIN + '15' }]}
                       onPress={() => handleGrantAdmin(selectedUser)}
