@@ -257,11 +257,24 @@ const RestaurantDetailsScreen = ({ route }) => {
         comment, 
         state.userToken
       );
-      setReviews((prev) => [created, ...prev]);
+      
+      const newReviews = [created, ...reviews];
+      setReviews(newReviews);
+
+      // Recalculate average immediately for UI feedback
+      if (newReviews.length > 0) {
+          const sum = newReviews.reduce((acc, r) => acc + (r.rating || 0), 0);
+          const newAvg = sum / newReviews.length;
+          
+          setDetails(prev => ({
+              ...prev,
+              rating: newAvg, // Update legacy field
+              average_rating: newAvg, // Update new field if exists
+              review_count: (prev.review_count || 0) + 1
+          }));
+      }
+
       success('Opinia została dodana!');
-      // Refresh from backend so ratings and list stay in sync
-      loadReviews();
-      fetchDetails();
       setModalVisible(false);
       setRating(0);
       setSizeToPrice(0);
@@ -297,7 +310,7 @@ const RestaurantDetailsScreen = ({ route }) => {
 
   const imageUri = getFullImageUrl(rawImageUri) || 'https://via.placeholder.com/800x400?text=Kebab';
 
-  const ratingValue = details?.rating ?? '—';
+  const ratingValue = details?.average_rating ? details.average_rating.toFixed(1) : '—';
   const brandName = details?.brand?.name;
   const brandLogo = details?.brand?.logo_url;
   const phone = details?.phone_number;
@@ -426,6 +439,9 @@ const RestaurantDetailsScreen = ({ route }) => {
             <View style={[styles.ratingBox, { backgroundColor: colors.background }]}>
               <Ionicons name="star" size={16} color={colors.rating} />
               <Text style={[styles.ratingText, { color: colors.rating }]}>{ratingValue}</Text>
+              <Text style={[styles.reviewCountText, { color: colors.muted }]}>
+                ({details?.review_count || 0})
+              </Text>
             </View>
           </View>
 
@@ -724,6 +740,7 @@ const styles = StyleSheet.create({
   title: { fontSize: 28, fontWeight: '700', flex: 1, letterSpacing: -0.5, lineHeight: 34 },
   ratingBox: { flexDirection: 'row', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 20, alignItems: 'center', shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.1, shadowRadius: 4, elevation: 2, gap: 4 },
   ratingText: { fontWeight: '700', fontSize: 14 },
+  reviewCountText: { fontSize: 12, fontWeight: '600', marginLeft: 4 },
   address: { marginTop: 8, fontSize: 14, fontWeight: '500', lineHeight: 20 },
   divider: { height: 1, marginVertical: 24 },
   sectionTitle: { fontSize: 18, fontWeight: '700', marginBottom: 16, letterSpacing: -0.3 },

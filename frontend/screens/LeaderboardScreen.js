@@ -61,15 +61,18 @@ const LeaderboardScreen = () => {
     const topTen = useMemo(() => {
         let items = [...(data || [])];
         
+        // Helper to get rating safely (backend might send 'average_rating' or 'rating')
+        const getRating = (item) => item.average_rating ?? item.rating ?? 0;
+
         // Sort by category logic (simplified)
         if (category === 'overall') {
-            items.sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0));
+            items.sort((a, b) => getRating(b) - getRating(a));
         } else if (category === 'value') {
             // Simulate value score (would need price data)
-            items.sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0));
+            items.sort((a, b) => getRating(b) - getRating(a));
         } else if (category === 'late') {
             // Simulate late-night filtering
-            items.sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0));
+            items.sort((a, b) => getRating(b) - getRating(a));
         }
         
         return items.slice(0, 10);
@@ -147,7 +150,7 @@ const LeaderboardScreen = () => {
                                     </Text>
                                 </View>
                                 <View style={styles.rowRating}>
-                                    <Text style={styles.ratingValue}>⭐ {item.rating?.toFixed(1) || 'N/A'}</Text>
+                                    <Text style={styles.ratingValue}>⭐ {(item.average_rating ?? item.rating ?? 0).toFixed(1)}</Text>
                                     {item.reviewsCount > 0 && (
                                         <Text style={[styles.reviewCount, { color: colors.muted }]}>
                                             {item.reviewsCount} opinii
