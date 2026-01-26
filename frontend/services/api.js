@@ -600,3 +600,75 @@ export const filterAPI = {
     }
   },
 };
+
+// Admin API Endpoints
+export const adminAPI = {
+  // Get all users (admin only)
+  getUsers: async (token) => {
+    const response = await fetch(`${BASE_URL}/admin/users`, {
+      headers: buildAuthHeaders(token),
+    });
+    return handleResponse(response);
+  },
+
+  // Delete user (admin only)
+  deleteUser: async (userId, token) => {
+    const response = await fetch(`${BASE_URL}/admin/delete-user/${userId}`, {
+      method: 'DELETE',
+      headers: buildAuthHeaders(token),
+    });
+    return handleResponse(response);
+  },
+
+  // Grant owner role (admin only)
+  grantOwner: async (userId, token) => {
+    const response = await fetch(`${BASE_URL}/admin/grant-owner/${userId}`, {
+      method: 'PATCH',
+      headers: buildAuthHeaders(token),
+    });
+    return handleResponse(response);
+  },
+
+  // Grant admin role (admin only)
+  grantAdmin: async (userId, token) => {
+    const response = await fetch(`${BASE_URL}/admin/grant-admin/${userId}`, {
+      method: 'PATCH',
+      headers: buildAuthHeaders(token),
+    });
+    return handleResponse(response);
+  },
+};
+
+// Helper: Check if restaurant is currently open
+export const isRestaurantOpen = (openingHours) => {
+  if (!openingHours || typeof openingHours !== 'object') return null; // Unknown
+  
+  const now = new Date();
+  const dayNames = ['Niedziela', 'Poniedziałek', 'Wtorek', 'Środa', 'Czwartek', 'Piątek', 'Sobota'];
+  const today = dayNames[now.getDay()];
+  
+  // Try to find today's hours
+  const todayHours = openingHours[today] || openingHours[today.toLowerCase()];
+  if (!todayHours || todayHours.toLowerCase() === 'zamknięte' || todayHours.toLowerCase() === 'closed') {
+    return false;
+  }
+  
+  // Parse hours like "10:00-22:00" or "10:00 - 22:00"
+  const match = todayHours.match(/(\d{1,2}):(\d{2})\s*[-–]\s*(\d{1,2}):(\d{2})/);
+  if (!match) return null; // Can't parse
+  
+  const [, openHour, openMin, closeHour, closeMin] = match.map(Number);
+  const currentMinutes = now.getHours() * 60 + now.getMinutes();
+  const openMinutes = openHour * 60 + openMin;
+  let closeMinutes = closeHour * 60 + closeMin;
+  
+  // Handle overnight hours (e.g., 22:00-02:00)
+  if (closeMinutes < openMinutes) {
+    closeMinutes += 24 * 60;
+    if (currentMinutes < openMinutes) {
+      return currentMinutes + 24 * 60 >= openMinutes && currentMinutes + 24 * 60 < closeMinutes;
+    }
+  }
+  
+  return currentMinutes >= openMinutes && currentMinutes < closeMinutes;
+};

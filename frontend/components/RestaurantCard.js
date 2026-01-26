@@ -5,6 +5,7 @@ import { useNavigation } from '@react-navigation/native';
 import { useTheme } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
 import { localFavorites } from '../services/localFavorites';
+import { isRestaurantOpen } from '../services/api';
 import { lightImpact, successNotification, errorNotification } from '../utils/haptics';
 
 const BASE_URL = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:8000';
@@ -94,6 +95,14 @@ const RestaurantCard = ({ item, onFavoriteToggle }) => {
     };
   }, [item.menu]);
 
+  // Check if restaurant is currently open
+  const openStatus = React.useMemo(() => {
+    // If _isOpen was passed from filtered list, use it
+    if (item._isOpen !== undefined) return item._isOpen;
+    // Otherwise compute it
+    return isRestaurantOpen(item.opening_hours);
+  }, [item.opening_hours, item._isOpen]);
+
   React.useEffect(() => {
     let mounted = true;
     const check = async () => {
@@ -136,6 +145,20 @@ const RestaurantCard = ({ item, onFavoriteToggle }) => {
       onPress={() => navigation.navigate('Details', { item })}
     >
       <Image source={{ uri: imageUri }} style={styles.image} />
+      
+      {/* Open/Closed Badge */}
+      {openStatus !== null && (
+        <View style={[
+          styles.openBadge,
+          { backgroundColor: openStatus ? '#22c55e' : '#ef4444' }
+        ]}>
+          <View style={[styles.openDot, { backgroundColor: openStatus ? '#86efac' : '#fca5a5' }]} />
+          <Text style={styles.openBadgeText}>
+            {openStatus ? 'Otwarte' : 'Zamknięte'}
+          </Text>
+        </View>
+      )}
+      
       <TouchableOpacity
         style={styles.favoriteButton}
         onPress={toggleFavorite}
@@ -278,6 +301,27 @@ const styles = StyleSheet.create({
   tagBadgeText: {
     fontSize: 10,
     fontWeight: '600',
+  },
+  openBadge: {
+    position: 'absolute',
+    top: 10,
+    left: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 12,
+    gap: 6,
+  },
+  openDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+  },
+  openBadgeText: {
+    color: '#fff',
+    fontSize: 11,
+    fontWeight: '700',
   },
 });
 

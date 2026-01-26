@@ -21,6 +21,7 @@ const UserProfileScreen = ({ navigation }) => {
     // Check if user has OWNER role based on data from AuthContext
     // user.roleDetails comes from fetchUserAndRole in AuthContext
     const isOwner = user?.roleDetails?.OWNER === 3 || user?.role === 3;
+    const isAdmin = user?.roleDetails?.ADMIN === 2 || user?.role === 2;
 
     const loadUserStats = async () => {
         if (!state?.userToken) {
@@ -228,6 +229,14 @@ const UserProfileScreen = ({ navigation }) => {
                     <MenuItem icon="settings-outline" text="Ustawienia" onPress={() => navigation.navigate('Settings')} />
                     <MenuItem icon="notifications-outline" text="Powiadomienia" />
                     <MenuItem icon="log-out-outline" text="Wyloguj się" onPress={handleLogout} />
+                    
+                    {isAdmin && (
+                        <MenuItem 
+                            icon="shield-checkmark-outline" 
+                            text="Panel Admina" 
+                            onPress={() => navigation.navigate('AdminPanel')} 
+                        />
+                    )}
                     
                     {isOwner ? (
                         <MenuItem 
