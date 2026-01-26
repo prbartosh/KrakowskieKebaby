@@ -25,6 +25,7 @@ import EditBrandScreen from './screens/EditBrandScreen';
 import AddKebabPointScreen from './screens/AddKebabPointScreen';
 import EditKebabPointScreen from './screens/EditKebabPointScreen';
 import ManageMenuScreen from './screens/ManageMenuScreen';
+import AdminPanelScreen from './screens/AdminPanelScreen';
 import { useTheme } from './context/ThemeContext';
 
 const Tab = createBottomTabNavigator();
@@ -115,6 +116,11 @@ function AppStack() {
         name="ManageMenu"
         component={ManageMenuScreen}
         options={{ title: 'Zarządzaj Menu' }}
+      />
+      <Stack.Screen
+        name="AdminPanel"
+        component={AdminPanelScreen}
+        options={{ headerShown: false }}
       />
     </Stack.Navigator>
   );

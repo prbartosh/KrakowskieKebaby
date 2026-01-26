@@ -2,6 +2,7 @@ import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import { View, Text, StyleSheet, FlatList, TextInput, TouchableOpacity, RefreshControl, Image } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
+import { Ionicons } from '@expo/vector-icons';
 import RestaurantCard from '../components/RestaurantCard';
 import { RestaurantCardSkeleton } from '../components/SkeletonLoader';
 import EmptyState from '../components/EmptyState';
@@ -14,6 +15,7 @@ import { useAuth } from '../context/AuthContext';
 
 const LeaderboardScreen = () => {
     const [category, setCategory] = useState('overall');
+    const [minReviews, setMinReviews] = useState(0);
     const [refreshing, setRefreshing] = useState(false);
     const { colors } = useTheme();
     const { state } = useAuth();
@@ -22,8 +24,15 @@ const LeaderboardScreen = () => {
 
     const categories = [
         { id: 'overall', label: 'Ogólnie', emoji: '🏆' },
-        { id: 'value', label: 'Cena/Jakość', emoji: '💰' },
-        { id: 'late', label: 'Nocne', emoji: '🌙' },
+        { id: 'popular', label: 'Popularne', emoji: '🔥' },
+        { id: 'top-rated', label: 'Najlepsze', emoji: '⭐' },
+    ];
+
+    const reviewFilters = [
+        { id: 0, label: 'Wszystkie' },
+        { id: 3, label: '3+ opinii' },
+        { id: 5, label: '5+ opinii' },
+        { id: 10, label: '10+ opinii' },
     ];
 
     // Use the custom hook for API calls
@@ -57,26 +66,34 @@ const LeaderboardScreen = () => {
         return `#${rank}`;
     };
 
-    // Top 10 ranked by category
+    // Top 10 ranked by category with review filtering
     const topTen = useMemo(() => {
         let items = [...(data || [])];
         
-        // Helper to get rating safely (backend might send 'average_rating' or 'rating')
-        const getRating = (item) => item.average_rating ?? item.rating ?? 0;
-
-        // Sort by category logic (simplified)
+        // Filter by minimum reviews first
+        if (minReviews > 0) {
+            items = items.filter(item => (item.review_count || 0) >= minReviews);
+        }
+        
+        // Sort by category logic
         if (category === 'overall') {
-            items.sort((a, b) => getRating(b) - getRating(a));
-        } else if (category === 'value') {
-            // Simulate value score (would need price data)
-            items.sort((a, b) => getRating(b) - getRating(a));
-        } else if (category === 'late') {
-            // Simulate late-night filtering
-            items.sort((a, b) => getRating(b) - getRating(a));
+            // Weighted score: rating * log(review_count + 1) for balanced ranking
+            items.sort((a, b) => {
+                const scoreA = (a.average_rating ?? 0) * Math.log10((a.review_count || 0) + 2);
+                const scoreB = (b.average_rating ?? 0) * Math.log10((b.review_count || 0) + 2);
+                return scoreB - scoreA;
+            });
+        } else if (category === 'popular') {
+            // Sort by review count (most reviewed)
+            items.sort((a, b) => (b.review_count || 0) - (a.review_count || 0));
+        } else if (category === 'top-rated') {
+            // Sort strictly by rating (require min 3 reviews for fairness)
+            items = items.filter(item => (item.review_count || 0) >= 3);
+            items.sort((a, b) => (b.average_rating ?? 0) - (a.average_rating ?? 0));
         }
         
         return items.slice(0, 10);
-    }, [data, category]);
+    }, [data, category, minReviews]);
 
     // Remove old filteredData - no longer needed
 
@@ -125,6 +142,31 @@ const LeaderboardScreen = () => {
                                 </TouchableOpacity>
                             ))}
                         </View>
+
+                        {/* Minimum Reviews Filter */}
+                        <View style={styles.reviewFilterContainer}>
+                            <Ionicons name="chatbubbles-outline" size={16} color={colors.muted} />
+                            <Text style={[styles.reviewFilterLabel, { color: colors.muted }]}>Min. opinii:</Text>
+                            <View style={styles.reviewFilterTabs}>
+                                {reviewFilters.map(filter => (
+                                    <TouchableOpacity
+                                        key={filter.id}
+                                        style={[
+                                            styles.reviewFilterTab,
+                                            { backgroundColor: colors.background },
+                                            minReviews === filter.id && { backgroundColor: colors.primary }
+                                        ]}
+                                        onPress={() => setMinReviews(filter.id)}
+                                    >
+                                        <Text style={[
+                                            styles.reviewFilterText,
+                                            { color: colors.text },
+                                            minReviews === filter.id && { color: '#fff' }
+                                        ]}>{filter.label}</Text>
+                                    </TouchableOpacity>
+                                ))}
+                            </View>
+                        </View>
                     </View>
 
                     <FlatList
@@ -150,10 +192,10 @@ const LeaderboardScreen = () => {
                                     </Text>
                                 </View>
                                 <View style={styles.rowRating}>
-                                    <Text style={styles.ratingValue}>⭐ {(item.average_rating ?? item.rating ?? 0).toFixed(1)}</Text>
-                                    {item.reviewsCount > 0 && (
+                                    <Text style={styles.ratingValue}>⭐ {item.average_rating?.toFixed(1) || 'N/A'}</Text>
+                                    {(item.review_count || 0) > 0 && (
                                         <Text style={[styles.reviewCount, { color: colors.muted }]}>
-                                            {item.reviewsCount} opinii
+                                            {item.review_count} opinii
                                         </Text>
                                     )}
                                 </View>
@@ -229,6 +271,30 @@ const styles = StyleSheet.create({
         fontSize: 13,
         fontWeight: '600',
         letterSpacing: 0.2,
+    },
+    reviewFilterContainer: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        marginTop: 12,
+        gap: 8,
+    },
+    reviewFilterLabel: {
+        fontSize: 12,
+        fontWeight: '500',
+    },
+    reviewFilterTabs: {
+        flexDirection: 'row',
+        flex: 1,
+        gap: 6,
+    },
+    reviewFilterTab: {
+        paddingVertical: 6,
+        paddingHorizontal: 10,
+        borderRadius: 8,
+    },
+    reviewFilterText: {
+        fontSize: 11,
+        fontWeight: '600',
     },
     listContent: {
         padding: 0,
