@@ -18,6 +18,11 @@ async def get_user_obj_by_name(username: str) -> Optional[User]:
         return user
     return None
 
+async def get_user_by_email(email: str) -> Optional[User]:
+    """Check if user with given email exists."""
+    user = await User.get_or_none(email=email)
+    return user
+
 async def get_user_by_id(id: UUID) -> Optional[User_Pydantic]:
     user_obj = await User.get_or_none(id=id)
     if user_obj:

@@ -12,22 +12,46 @@ const buildAuthHeaders = (token) => {
 };
 
 const parseJsonSafely = async (response) => {
-  const text = await response.text();
-  if (!text) return null;
   try {
+    const text = await response.text();
+    if (!text) return null;
     return JSON.parse(text);
-  } catch {
+  } catch (error) {
+    console.error("JSON parse error:", error);
     return null;
   }
 };
 
 const handleResponse = async (response) => {
   const data = await parseJsonSafely(response);
+  
   if (!response.ok) {
-    const detail = data?.detail || data?.message;
-    const fallback = `Request failed (${response.status})`;
-    throw new Error(detail || fallback);
+    console.log('Error response:', {
+      status: response.status,
+      statusText: response.statusText,
+      data: data
+    });
+    
+    // Try to extract error message from the response
+    let errorMessage = `Request failed (${response.status})`;
+    
+    if (data) {
+      if (data.detail) {
+        errorMessage = data.detail;
+      } else if (data.message) {
+        errorMessage = data.message;
+      } else if (typeof data === 'object') {
+        // If it's an object but no detail/message, try to stringify it
+        errorMessage = JSON.stringify(data);
+      }
+    } else if (response.status >= 500) {
+      // Server error with no response body
+      errorMessage = `Server error (${response.status}). Spróbuj ponownie lub skontaktuj się z administratorem.`;
+    }
+    
+    throw new Error(errorMessage);
   }
+  
   return data;
 };
 
