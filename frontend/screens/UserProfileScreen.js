@@ -36,25 +36,9 @@ const UserProfileScreen = ({ navigation }) => {
             const favorites = await authAPI.getFavorites(state.userToken);
             setFavoritesCount(favorites?.length || 0);
             
-            // Fetch all restaurants and count current user's reviews
-            const allRestaurants = await fetch(`${process.env.EXPO_PUBLIC_API_URL || 'http://localhost:8000'}/kebab_points`, {
-                headers: { Authorization: `Bearer ${state.userToken}` },
-            }).then(r => r.json());
-            
-            let totalReviews = 0;
-            if (Array.isArray(allRestaurants)) {
-                for (const restaurant of allRestaurants) {
-                    if (Array.isArray(restaurant.reviews)) {
-                        // Filter reviews by matching author_id with current user id
-                        const userReviews = restaurant.reviews.filter(r => {
-                            return r.author_id === user?.id;
-                        });
-                        totalReviews += userReviews.length;
-                    }
-                }
-            }
-            
-            setReviewsCount(Math.max(0, totalReviews));
+            // Fetch user's reviews count from dedicated endpoint
+            const reviewsData = await authAPI.getReviewsCount(state.userToken);
+            setReviewsCount(reviewsData?.count || 0);
         } catch (err) {
             console.error('Failed to load user stats:', err);
             // Set defaults on error

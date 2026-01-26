@@ -146,6 +146,17 @@ export const authAPI = {
 
     return handleResponse(response);
   },
+
+  // Get user's reviews count
+  getReviewsCount: async (token) => {
+    const response = await fetch(`${BASE_URL}/users/me/reviews-count`, {
+      headers: {
+        ...buildAuthHeaders(token),
+      },
+    });
+
+    return handleResponse(response);
+  },
 };
 
 // Brand Endpoints
@@ -592,10 +603,10 @@ export const favoriteAPI = {
     }
   },
 
-  // Remove from favorites
+  // Remove from favorites - uses backend endpoint
   remove: async (restaurantId, token) => {
     try {
-      const response = await fetch(`${BASE_URL}/favorites/${restaurantId}`, {
+      const response = await fetch(`${BASE_URL}/kebab_points/${restaurantId}/favorite/remove`, {
         method: 'DELETE',
         headers: {
           Authorization: `Bearer ${token}`,
