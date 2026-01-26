@@ -16,6 +16,9 @@ from app.models.KebabPoint_Model import KebabPoint
 from app.schemas.brand import BrandCreate
 from app.schemas.kebab_point import KebabPointCreate
 from app.api.endpoints import users, secret, admin_api
+from app.models.Review_Model import Review
+from app.services.review_service import update_kebab_rating
+import random
 
 # Configure logger
 logger = logging.getLogger(__name__)
@@ -330,6 +333,44 @@ async def seed_kebab_points() -> None:
     except Exception as e:
         print(f"  = Error loading kebab points: {e}")
 
+async def seed_reviews():
+    """Seeds reviews from JSON file."""
+    reviews_file = "app/reviews_seed.json"
+    try:
+        with open(reviews_file, "r", encoding="utf-8") as f:
+            reviews_list = json.load(f)
+        
+        users = await User.all()
+        kebab_points = await KebabPoint.all()
+
+        if not users or not kebab_points:
+            logger.warning("  - No users or kebab points to create reviews for.")
+            return
+
+        print(f"  - Loaded {len(reviews_list)} reviews from JSON")
+        
+        for kebab_point in kebab_points:
+            num_reviews = random.randint(1, 5)
+            for _ in range(num_reviews):
+                review_data = random.choice(reviews_list)
+                user = random.choice(users)
+                
+                await Review.create(
+                    general_stars=review_data["general_stars"],
+                    size_to_price_stars=review_data["size_to_price_stars"],
+                    description=review_data["description"],
+                    author=user,
+                    kebab_point=kebab_point
+                )
+            
+            await update_kebab_rating(kebab_point.id)
+            print(f"    + Seeded reviews for {kebab_point.name}")
+
+    except FileNotFoundError:
+        logger.warning(f"  - {reviews_file} not found, skipping review seeding")
+    except Exception as e:
+        print(f"  - Error seeding reviews: {e}")
+
 async def run_seeding():
     """Main entry point for the seeding process."""
     print("--- Starting Database Seeding ---")
@@ -341,4 +382,5 @@ async def run_seeding():
         await seed_brands(owner1.id)
     
     await seed_kebab_points()
+    await seed_reviews()
     print("--- Database Seeding Completed ---")

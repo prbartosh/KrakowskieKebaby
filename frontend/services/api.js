@@ -422,6 +422,16 @@ export const restaurantAPI = {
     return handleResponse(response);
   },
 
+  linkMenuToKebabPoint: async (kebabPointId, menuId, token) => {
+    const response = await fetch(`${BASE_URL}/kebab_points/${kebabPointId}/${menuId}/add`, {
+      method: 'POST',
+      headers: {
+        ...buildAuthHeaders(token),
+      },
+    });
+    return handleResponse(response);
+  },
+
   // Get Menu (Not available on backend yet)
   // getMenu: async (kebabPointId, token) => { ... },
 
@@ -479,7 +489,7 @@ export const menuAPI = {
     },
     
     // Add item (create MenuItem)
-    addMenuItem: async (categoryId, productId, price, token) => {
+    addMenuItem: async (categoryId, productId, price, tags, token) => {
          const response = await fetch(`${BASE_URL}/menu-item/${categoryId}`, {
             method: 'POST',
             headers: {
@@ -489,7 +499,8 @@ export const menuAPI = {
             body: JSON.stringify({ 
                 product_id: productId,
                 price: price,
-                is_available: true
+                is_available: true,
+                tags: tags || []
             })
         });
         return handleResponse(response);

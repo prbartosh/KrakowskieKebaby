@@ -1,0 +1,37 @@
+[
+  {
+    "general_stars": 5,
+    "size_to_price_stars": 5,
+    "description": "Najlepszy kebab w mieście! Mięso dobrze doprawione, a sosy idealnie komponują się z resztą. Polecam!"
+  },
+  {
+    "general_stars": 4,
+    "size_to_price_stars": 4,
+    "description": "Całkiem smaczny, ale mógłby być trochę większy. Mimo wszystko, warto spróbować."
+  },
+  {
+    "general_stars": 3,
+    "size_to_price_stars": 3,
+    "description": "Było ok, ale bez szału. Mięso trochę suche."
+  },
+  {
+    "general_stars": 5,
+    "size_to_price_stars": 4,
+    "description": "Bardzo dobry kebab, świeże warzywa i pyszny sos. Na pewno wrócę!"
+  },
+  {
+    "general_stars": 2,
+    "size_to_price_stars": 2,
+    "description": "Niestety, zimny i mało smaczny. Nie polecam."
+  },
+  {
+    "general_stars": 4,
+    "size_to_price_stars": 5,
+    "description": "Gigantyczny kebab w dobrej cenie. Można się najeść!"
+  },
+  {
+    "general_stars": 5,
+    "size_to_price_stars": 5,
+    "description": "Rewelacja! Wszystko świeże, smaczne i chrupiące. Obsługa też bardzo miła."
+  }
+]

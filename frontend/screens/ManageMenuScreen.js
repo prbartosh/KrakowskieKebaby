@@ -41,6 +41,14 @@ const ManageMenuScreen = ({ route, navigation }) => {
     const [showAddCategory, setShowAddCategory] = useState(false);
     const [newCategoryName, setNewCategoryName] = useState('');
 
+    // Change Menu Modal State
+    const [isMenuModalVisible, setIsMenuModalVisible] = useState(false);
+    const [brandMenus, setBrandMenus] = useState([]);
+    const [newMenuName, setNewMenuName] = useState('');
+
+    // Tags State
+    const [tags, setTags] = useState('');
+
     // --- INITIALIZATION ---
 
     const initMenu = async () => {
@@ -222,6 +230,7 @@ const ManageMenuScreen = ({ route, navigation }) => {
                         targetCat.id,
                         prod.id,
                         prod.base_price,
+                        [],
                         state.userToken
                     );
                     
@@ -339,10 +348,13 @@ const ManageMenuScreen = ({ route, navigation }) => {
                 }
             }
 
+            const tagsArray = tags.split(' ').filter(tag => tag.trim() !== '');
+
             const newItem = await menuAPI.addMenuItem(
                 selectedCategory.id,
                 finalProductId,
                 parseFloat(price),
+                tagsArray,
                 state.userToken
             );
 
@@ -404,8 +416,44 @@ const ManageMenuScreen = ({ route, navigation }) => {
         setProductName('');
         setProductDesc('');
         setPrice('');
+        setTags('');
         setSelectedProduct(null);
         setIsNewProduct(false);
+    };
+
+    const openMenuModal = async () => {
+        try {
+            const menus = await menuAPI.getMenusByBrand(kebabPoint.brand_id, state.userToken);
+            setBrandMenus(menus || []);
+            setIsMenuModalVisible(true);
+        } catch (error) {
+            Alert.alert("Błąd", "Nie udało się pobrać listy menu.");
+        }
+    };
+
+    const handleCreateMenu = async () => {
+        if (!newMenuName.trim()) {
+            Alert.alert("Błąd", "Wprowadź nazwę nowego menu.");
+            return;
+        }
+        try {
+            const newMenu = await menuAPI.createMenu(kebabPoint.brand_id, newMenuName, state.userToken);
+            setBrandMenus([...brandMenus, newMenu]);
+            setNewMenuName('');
+        } catch (error) {
+            Alert.alert("Błąd", "Nie udało się utworzyć menu.");
+        }
+    };
+
+    const handleLinkMenu = async (selectedMenuId) => {
+        try {
+            await restaurantAPI.linkMenuToKebabPoint(kebabPoint.id, selectedMenuId, state.userToken);
+            await AsyncStorage.removeItem(`${STORAGE_KEY_PREFIX}${kebabPoint.id}`);
+            setIsMenuModalVisible(false);
+            initMenu();
+        } catch (error) {
+            Alert.alert("Błąd", "Nie udało się podlinkować menu.");
+        }
     };
 
     if (loading) {
@@ -426,14 +474,11 @@ const ManageMenuScreen = ({ route, navigation }) => {
                         Menu: <Text style={{fontWeight: 'bold', color: colors.primary}}>{kebabPoint.name}</Text>
                     </Text>
                     
-                    {/* Import Button */}
-                    <TouchableOpacity onPress={importFromBrand} disabled={importing}>
-                        {importing ? (
-                            <ActivityIndicator size="small" color={colors.primary} />
-                        ) : (
-                            <Ionicons name="cloud-download-outline" size={32} color={colors.primary} />
-                        )}
+                    {/* Change Menu Button */}
+                    <TouchableOpacity onPress={openMenuModal} style={{ marginRight: 15 }}>
+                        <Ionicons name="swap-horizontal-outline" size={32} color={colors.primary} />
                     </TouchableOpacity>
+
                 </View>
 
                 {categories.length === 0 && (
@@ -441,9 +486,6 @@ const ManageMenuScreen = ({ route, navigation }) => {
                         <Text style={{ textAlign: 'center', color: colors.muted, marginBottom: 20 }}>
                             Menu jest puste.
                         </Text>
-                        <TouchableOpacity style={styles.bigImportBtn} onPress={importFromBrand}>
-                            <Text style={styles.bigImportBtnText}>Pobierz produkty z Marki</Text>
-                        </TouchableOpacity>
                     </View>
                 )}
 
@@ -477,7 +519,7 @@ const ManageMenuScreen = ({ route, navigation }) => {
                                         ) : null}
                                     </View>
                                     <Text style={[styles.itemPrice, { color: colors.primary }]}>
-                                        {item.price} zł
+                                        {parseFloat(item.price).toFixed(2)} zł
                                     </Text>
                                     <TouchableOpacity 
                                         style={{ marginLeft: 10 }}
@@ -601,6 +643,14 @@ const ManageMenuScreen = ({ route, navigation }) => {
                             onChangeText={setPrice}
                             keyboardType="numeric"
                         />
+                        
+                        <TextInput
+                            style={[styles.input, { color: colors.text, borderColor: colors.muted }]}
+                            placeholder="Tagi (oddzielone spacją)"
+                            placeholderTextColor={colors.muted}
+                            value={tags}
+                            onChangeText={setTags}
+                        />
 
                         <View style={styles.modalActions}>
                             <TouchableOpacity 
@@ -652,6 +702,57 @@ const ManageMenuScreen = ({ route, navigation }) => {
                             onPress={() => setShowProductPicker(false)}
                         >
                             <Text style={{ color: colors.primary }}>Zamknij</Text>
+                        </TouchableOpacity>
+                    </View>
+                </View>
+            </Modal>
+
+            {/* Change Menu Modal */}
+            <Modal
+                visible={isMenuModalVisible}
+                animationType="slide"
+                transparent={true}
+                onRequestClose={() => setIsMenuModalVisible(false)}
+            >
+                <View style={styles.modalOverlay}>
+                    <View style={[styles.modalContent, { backgroundColor: colors.card }]}>
+                        <Text style={[styles.modalTitle, { color: colors.text }]}>Zmień lub Stwórz Menu</Text>
+
+                        <FlatList
+                            data={brandMenus}
+                            keyExtractor={(item) => item.id.toString()}
+                            renderItem={({ item }) => (
+                                <TouchableOpacity 
+                                    style={styles.pickerItem}
+                                    onPress={() => handleLinkMenu(item.id)}
+                                >
+                                    <Text style={[styles.pickerItemText, { color: colors.text }]}>{item.name}</Text>
+                                </TouchableOpacity>
+                            )}
+                            ListEmptyComponent={<Text style={{ padding: 20, color: colors.muted }}>Brak menu dla tej marki.</Text>}
+                        />
+
+                        <View style={{ marginTop: 20 }}>
+                            <TextInput
+                                style={[styles.input, { color: colors.text, borderColor: colors.muted }]}
+                                placeholder="Nazwa nowego menu"
+                                placeholderTextColor={colors.muted}
+                                value={newMenuName}
+                                onChangeText={setNewMenuName}
+                            />
+                            <TouchableOpacity
+                                style={[styles.modalBtn, { backgroundColor: colors.primary, marginTop: 10 }]}
+                                onPress={handleCreateMenu}
+                            >
+                                <Text style={{ color: '#fff', fontWeight: 'bold' }}>Stwórz i Użyj</Text>
+                            </TouchableOpacity>
+                        </View>
+                        
+                        <TouchableOpacity 
+                            style={{ padding: 15, alignItems: 'center', marginTop: 10 }}
+                            onPress={() => setIsMenuModalVisible(false)}
+                        >
+                            <Text style={{ color: colors.primary }}>Anuluj</Text>
                         </TouchableOpacity>
                     </View>
                 </View>
