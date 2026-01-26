@@ -279,7 +279,7 @@ export const restaurantAPI = {
 
   // Get all kebab points belonging to the current owner
   getMyKebabPoints: async (token) => {
-    const response = await fetch(`${BASE_URL}/kebab_points/me/0`, {
+    const response = await fetch(`${BASE_URL}/kebab_points/me/list`, {
       headers: {
         ...buildAuthHeaders(token),
       },
@@ -305,7 +305,7 @@ export const restaurantAPI = {
         // Actually, previous fix set them to null.
     }
 
-    const response = await fetch(`${BASE_URL}/kebab_points/`, {
+    const response = await fetch(`${BASE_URL}/kebab_points/create`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -404,6 +404,16 @@ export const menuAPI = {
                 ...buildAuthHeaders(token)
             },
             body: JSON.stringify({ name })
+        });
+        return handleResponse(response);
+    },
+
+    // Get menus for a brand
+    getMenusByBrand: async (brandId, token) => {
+        const response = await fetch(`${BASE_URL}/menu/brand/${brandId}/list`, {
+            headers: {
+                ...buildAuthHeaders(token)
+            }
         });
         return handleResponse(response);
     },

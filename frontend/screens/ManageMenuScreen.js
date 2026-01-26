@@ -54,16 +54,53 @@ const ManageMenuScreen = ({ route, navigation }) => {
                 setMenuId(parsed.menuId);
                 setCategories(parsed.categories || []);
             } else {
-                // Creating fresh menu for point
-                const createdMenu = await menuAPI.createMenu(
-                    kebabPoint.brand_id, 
-                    `Menu ${kebabPoint.name}`, 
-                    state.userToken
-                );
-                
-                setMenuId(createdMenu.id);
-                setCategories([]);
-                await saveToStorage(createdMenu.id, []);
+                // Check if kebabPoint already has a menu
+                if (kebabPoint.menu_id) {
+                    // Kebab point already has a menu assigned
+                    setMenuId(kebabPoint.menu_id);
+                    setCategories([]);
+                    await saveToStorage(kebabPoint.menu_id, []);
+                } else {
+                    // Try to find existing menu for the brand
+                    try {
+                        const existingMenus = await menuAPI.getMenusByBrand(kebabPoint.brand_id, state.userToken);
+                        if (existingMenus && existingMenus.length > 0) {
+                            // Use the first existing menu
+                            const existingMenu = existingMenus[0];
+                            setMenuId(existingMenu.id);
+                            setCategories(existingMenu.categories || []);
+                            await saveToStorage(existingMenu.id, existingMenu.categories || []);
+                        } else {
+                            // No existing menu, create a new one
+                            const createdMenu = await menuAPI.createMenu(
+                                kebabPoint.brand_id, 
+                                `Menu ${kebabPoint.name}`, 
+                                state.userToken
+                            );
+                            
+                            setMenuId(createdMenu.id);
+                            setCategories([]);
+                            await saveToStorage(createdMenu.id, []);
+                        }
+                    } catch (fetchError) {
+                        // If fetching existing menus fails, try to create a new one
+                        console.error("Failed to fetch existing menus:", fetchError);
+                        try {
+                            const createdMenu = await menuAPI.createMenu(
+                                kebabPoint.brand_id, 
+                                `Menu ${kebabPoint.name}`, 
+                                state.userToken
+                            );
+                            
+                            setMenuId(createdMenu.id);
+                            setCategories([]);
+                            await saveToStorage(createdMenu.id, []);
+                        } catch (createError) {
+                            Alert.alert("Błąd", "Nie udało się pobrać lub stworzyć menu.");
+                            throw createError;
+                        }
+                    }
+                }
             }
         } catch (error) {
             console.error("Init Menu Error:", error);
