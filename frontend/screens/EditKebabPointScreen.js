@@ -211,9 +211,6 @@ const EditKebabPointScreen = ({ route, navigation }) => {
             }
             
             // Success callback
-            if (route.params?.onGoBack) {
-                route.params.onGoBack(`Lokal "${name}" zaktualizowany!`);
-            }
             navigation.goBack();
 
         } catch (error) {
@@ -246,9 +243,6 @@ const EditKebabPointScreen = ({ route, navigation }) => {
         setDeleteLoading(true);
         try {
             await restaurantAPI.delete(kebabPoint.id, state.userToken);
-             if (route.params?.onGoBack) {
-                route.params.onGoBack(`Lokal "${name}" został usunięty.`);
-            }
             navigation.goBack();
         } catch (error) {
             Alert.alert("Błąd", "Nie udało się usunąć: " + error.message);

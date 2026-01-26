@@ -18,7 +18,6 @@ const ManageMenuScreen = ({ route, navigation }) => {
     const { state } = useAuth();
 
     const [loading, setLoading] = useState(true);
-    const [importing, setImporting] = useState(false);
     const [menuId, setMenuId] = useState(null);
     const [categories, setCategories] = useState([]);
     
@@ -149,116 +148,6 @@ const ManageMenuScreen = ({ route, navigation }) => {
         }
     };
 
-    // --- BULK IMPORT FROM BRAND ---
-
-    const importFromBrand = async () => {
-        Alert.alert(
-            "Import Produktów",
-            "Czy chcesz pobrać wszystkie produkty z Marki i dodać je do menu? Stworzymy kategorie 'Dania' i 'Napoje'.",
-            [
-                { text: "Anuluj", style: "cancel" },
-                { text: "Importuj", onPress: executeImport }
-            ]
-        );
-    };
-
-    const executeImport = async () => {
-        setImporting(true);
-        try {
-            // 1. Get Products
-            const bProducts = await fetchBrandProducts();
-            if (bProducts.length === 0) {
-                Alert.alert("Info", "Marka nie ma zdefiniowanych żadnych produktów.");
-                setImporting(false);
-                return;
-            }
-
-            // 2. Ensure Categories Exist (Dania, Napoje)
-            // Backend prevents duplicate names globally (suspected). We append MenuID to make it unique.
-            let localCats = [...categories];
-            
-            const ensureCategory = async (baseName) => {
-                // Try to find locally first
-                let cat = localCats.find(c => c.name.startsWith(baseName));
-                
-                if (!cat) {
-                    try {
-                        const uniqueName = `${baseName} ${kebabPoint.id}`; // e.g. "Dania 15"
-                        // Creating unique category
-                        const newCat = await menuAPI.createCategory(menuId, uniqueName, state.userToken);
-                        
-                        cat = { ...newCat, menu_items: [] };
-                        localCats.push(cat);
-                        // Save immediately to avoid losing it if loop crashes
-                        setCategories([...localCats]); 
-                        await saveToStorage(menuId, localCats);
-                        
-                    } catch (e) {
-                        console.error(`Failed to create category ${baseName}:`, e);
-                        Alert.alert("Błąd", `Nie udało się utworzyć kategorii '${baseName}'. Backend zwrócił: ${e.message}`);
-                        return null;
-                    }
-                }
-                return cat;
-            };
-
-            const catDania = await ensureCategory("Dania");
-            const catNapoje = await ensureCategory("Napoje");
-
-            if (!catDania && !catNapoje) {
-                setImporting(false);
-                return;
-            }
-
-            // 3. Loop and Add Items
-            let addedCount = 0;
-            const drinkKeywords = ['cola', 'fanta', 'sprite', 'woda', 'napój', 'ayran', 'pepsi', '7up', 'sok'];
-
-            for (const prod of bProducts) {
-                // Check if item already exists in ANY category to prevent duplicates
-                const exists = localCats.some(c => c.menu_items?.some(i => i.product?.name === prod.name));
-                if (exists) continue;
-
-                // Decide category
-                const isDrink = drinkKeywords.some(k => prod.name.toLowerCase().includes(k));
-                const targetCat = isDrink ? catNapoje : catDania;
-
-                if (!targetCat) continue;
-
-                try {
-                    const newItem = await menuAPI.addMenuItem(
-                        targetCat.id,
-                        prod.id,
-                        prod.base_price,
-                        [],
-                        state.userToken
-                    );
-                    
-                    // Update local structure
-                    targetCat.menu_items.push({
-                        ...newItem,
-                        product: prod
-                    });
-                    addedCount++;
-                } catch (err) {
-                    console.error(`Failed to import ${prod.name}:`, err);
-                }
-            }
-
-            // 4. Save and Finish
-            setCategories(localCats);
-            await saveToStorage(menuId, localCats);
-            
-            Alert.alert("Sukces", `Zaimportowano ${addedCount} pozycji do menu!`);
-
-        } catch (error) {
-            console.error("Import error:", error);
-            Alert.alert("Błąd", "Wystąpił błąd podczas importu.");
-        } finally {
-            setImporting(false);
-        }
-    };
-
     // --- ACTIONS ---
 
     const handleAddCategory = async () => {
@@ -296,14 +185,15 @@ const ManageMenuScreen = ({ route, navigation }) => {
                     text: "Usuń", 
                     style: "destructive", 
                     onPress: async () => {
-                        const updatedCategories = categories.filter(c => c.id !== categoryId);
-                        setCategories(updatedCategories);
-                        await saveToStorage(menuId, updatedCategories);
-
                         try {
                             await menuAPI.deleteCategory(categoryId, state.userToken);
+                            const updatedCategories = categories.filter(c => c.id !== categoryId);
+                            setCategories(updatedCategories);
+                            await saveToStorage(menuId, updatedCategories);
+                            Alert.alert("Sukces", "Kategoria została usunięta.");
                         } catch (error) {
                             console.error("Delete cat failed remotely:", error);
+                            Alert.alert("Błąd", `Nie udało się usunąć kategorii: ${error.message}`);
                         }
                     } 
                 }
@@ -390,22 +280,23 @@ const ManageMenuScreen = ({ route, navigation }) => {
             [
                 { text: "Nie", style: "cancel" },
                 { text: "Tak", style: "destructive", onPress: async () => {
-                    const updatedCategories = categories.map(cat => {
-                        if (cat.id === categoryId) {
-                            return {
-                                ...cat,
-                                menu_items: cat.menu_items.filter(item => item.id !== itemId)
-                            };
-                        }
-                        return cat;
-                    });
-                    setCategories(updatedCategories);
-                    await saveToStorage(menuId, updatedCategories);
-            
                     try {
                         await menuAPI.deleteMenuItem(itemId, state.userToken);
+                        const updatedCategories = categories.map(cat => {
+                            if (cat.id === categoryId) {
+                                return {
+                                    ...cat,
+                                    menu_items: cat.menu_items.filter(item => item.id !== itemId)
+                                };
+                            }
+                            return cat;
+                        });
+                        setCategories(updatedCategories);
+                        await saveToStorage(menuId, updatedCategories);
+                        Alert.alert("Sukces", "Pozycja została usunięta.");
                     } catch (error) {
                         console.error("Delete item failed remotely:", error);
+                        Alert.alert("Błąd", `Nie udało się usunąć pozycji: ${error.message}`);
                     }
                 }}
             ]
@@ -493,12 +384,12 @@ const ManageMenuScreen = ({ route, navigation }) => {
                 {categories.map((category) => (
                     <View key={category.id} style={[styles.categoryCard, { backgroundColor: colors.card }]}>
                         <View style={styles.categoryHeader}>
-                            <Text style={[styles.categoryTitle, { color: colors.text }]}>{category.name}</Text>
-                            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                                <TouchableOpacity onPress={() => openAddItem(category)} style={{ marginRight: 15 }}>
+                            <Text style={[styles.categoryTitle, { color: colors.text, flexShrink: 1, marginRight: 10 }]}>{category.name}</Text>
+                            <View style={{ flexDirection: 'row', alignItems: 'center', pointerEvents: 'box-none' }}>
+                                <TouchableOpacity onPress={() => openAddItem(category)} style={{ marginRight: 15 }} pointerEvents="auto">
                                     <Ionicons name="add-circle" size={28} color={colors.primary} />
                                 </TouchableOpacity>
-                                <TouchableOpacity onPress={() => handleDeleteCategory(category.id)}>
+                                <TouchableOpacity onPress={() => handleDeleteCategory(category.id)} style={styles.deleteIconTouchable} pointerEvents="auto">
                                     <Ionicons name="trash-outline" size={24} color="#d32f2f" />
                                 </TouchableOpacity>
                             </View>
@@ -508,7 +399,7 @@ const ManageMenuScreen = ({ route, navigation }) => {
                         {category.menu_items && category.menu_items.length > 0 ? (
                             category.menu_items.map((item) => (
                                 <View key={item.id} style={styles.menuItem}>
-                                    <View style={{flex: 1}}>
+                                    <View style={{flex: 1, flexShrink: 1}}>
                                         <Text style={[styles.itemName, { color: colors.text }]}>
                                             {item.product?.name || 'Produkt'}
                                         </Text>
@@ -518,12 +409,13 @@ const ManageMenuScreen = ({ route, navigation }) => {
                                             </Text>
                                         ) : null}
                                     </View>
-                                    <Text style={[styles.itemPrice, { color: colors.primary }]}>
+                                    <Text style={[styles.itemPrice, { color: colors.primary, flexShrink: 0 }]}>
                                         {parseFloat(item.price).toFixed(2)} zł
                                     </Text>
                                     <TouchableOpacity 
-                                        style={{ marginLeft: 10 }}
+                                        style={[styles.deleteIconTouchable, { marginLeft: 10 }]}
                                         onPress={() => handleDeleteItem(item.id, category.id)}
+                                        pointerEvents="auto"
                                     >
                                         <Ionicons name="trash-outline" size={20} color="#d32f2f" />
                                     </TouchableOpacity>
@@ -883,6 +775,13 @@ const styles = StyleSheet.create({
         borderBottomColor: '#eee',
     },
     pickerItemText: { fontSize: 16 },
+    deleteIconTouchable: { // ADD THIS NEW STYLE
+        width: 40,
+        height: 40,
+        justifyContent: 'center',
+        alignItems: 'center',
+        zIndex: 10,
+    }
 });
 
 export default ManageMenuScreen;
