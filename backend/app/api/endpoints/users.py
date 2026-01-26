@@ -131,7 +131,7 @@ async def delete_avatar(current_user: Annotated[User_Pydantic, Depends(get_curre
     return "no profile picture"
 
 @router.get('/me/get-brands')
-async def read_users_brands(brands: Annotated[list, Depends(get_users_brands)]):
+async def get_users_brands(brands: Annotated[list, Depends(get_users_brands)]):
     if not brands:
         return None
     return brands
