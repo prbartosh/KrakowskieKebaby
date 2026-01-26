@@ -1,10 +1,10 @@
-import React, { useState, useMemo, useEffect, useCallback } from 'react';
-import { View, Text, StyleSheet, FlatList, TextInput, TouchableOpacity, RefreshControl, Image } from 'react-native';
+import React, { useState, useMemo, useEffect, useCallback, useRef } from 'react';
+import { View, Text, StyleSheet, FlatList, TextInput, TouchableOpacity, RefreshControl, Image, Animated, Pressable } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import RestaurantCard from '../components/RestaurantCard';
-import { RestaurantCardSkeleton } from '../components/SkeletonLoader';
+import { RestaurantCardSkeleton, LeaderboardSkeleton } from '../components/SkeletonLoader';
 import EmptyState from '../components/EmptyState';
 import Toast from '../components/Toast';
 import { useToast } from '../hooks/useToast';
@@ -12,6 +12,91 @@ import { useApi } from '../hooks/useApi';
 import { useTheme } from '../context/ThemeContext';
 import { restaurantAPI } from '../services/api';
 import { useAuth } from '../context/AuthContext';
+import { lightImpact } from '../utils/haptics';
+
+// Animated leaderboard row
+const AnimatedLeaderboardRow = ({ item, index, navigation, colors, getMedalEmoji }) => {
+  const scaleAnim = useRef(new Animated.Value(1)).current;
+  const opacityAnim = useRef(new Animated.Value(0)).current;
+  const translateYAnim = useRef(new Animated.Value(30)).current;
+
+  useEffect(() => {
+    Animated.parallel([
+      Animated.timing(opacityAnim, {
+        toValue: 1,
+        duration: 400,
+        delay: index * 80,
+        useNativeDriver: true,
+      }),
+      Animated.spring(translateYAnim, {
+        toValue: 0,
+        tension: 50,
+        friction: 8,
+        delay: index * 80,
+        useNativeDriver: true,
+      }),
+    ]).start();
+  }, []);
+
+  const handlePressIn = () => {
+    Animated.spring(scaleAnim, {
+      toValue: 0.97,
+      tension: 100,
+      friction: 10,
+      useNativeDriver: true,
+    }).start();
+  };
+
+  const handlePressOut = () => {
+    Animated.spring(scaleAnim, {
+      toValue: 1,
+      tension: 100,
+      friction: 10,
+      useNativeDriver: true,
+    }).start();
+  };
+
+  const handlePress = () => {
+    lightImpact();
+    navigation.navigate('Details', { item });
+  };
+
+  return (
+    <Animated.View style={{
+      opacity: opacityAnim,
+      transform: [{ translateY: translateYAnim }, { scale: scaleAnim }],
+    }}>
+      <Pressable
+        style={[styles.leaderboardRow, { backgroundColor: colors.card, borderBottomColor: colors.border }]}
+        onPress={handlePress}
+        onPressIn={handlePressIn}
+        onPressOut={handlePressOut}
+      >
+        <View style={styles.rankBadge}>
+          <Text style={styles.rankText}>{getMedalEmoji(index + 1)}</Text>
+        </View>
+        <Image
+          source={{ uri: item.photos?.[0]?.url || 'https://via.placeholder.com/60' }}
+          style={styles.rowImage}
+        />
+        <View style={styles.rowContent}>
+          <Text style={[styles.rowName, { color: colors.text }]} numberOfLines={1}>{item.name}</Text>
+          <Text style={[styles.rowAddress, { color: colors.muted }]} numberOfLines={1}>
+            {item.address?.street || 'Kraków'}
+          </Text>
+        </View>
+        <View style={styles.rowRating}>
+          <Text style={styles.ratingValue}>⭐ {item.average_rating?.toFixed(1) || 'N/A'}</Text>
+          {(item.review_count || 0) > 0 && (
+            <Text style={[styles.reviewCount, { color: colors.muted }]}>
+              {item.review_count} opinii
+            </Text>
+          )}
+        </View>
+      </Pressable>
+    </Animated.View>
+  );
+};
 
 const LeaderboardScreen = () => {
     const [category, setCategory] = useState('overall');
@@ -101,11 +186,12 @@ const LeaderboardScreen = () => {
         <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}> 
             {loading ? (
                 <View style={styles.listContent}>
-                    <RestaurantCardSkeleton />
-                    <RestaurantCardSkeleton />
-                    <RestaurantCardSkeleton />
-                    <RestaurantCardSkeleton />
-                    <RestaurantCardSkeleton />
+                    <LeaderboardSkeleton />
+                    <LeaderboardSkeleton />
+                    <LeaderboardSkeleton />
+                    <LeaderboardSkeleton />
+                    <LeaderboardSkeleton />
+                    <LeaderboardSkeleton />
                 </View>
             ) : error ? (
                 <EmptyState
@@ -173,33 +259,13 @@ const LeaderboardScreen = () => {
                         data={topTen}
                         keyExtractor={(item) => String(item.id)}
                         renderItem={({ item, index }) => (
-                            <TouchableOpacity
-                                style={[styles.leaderboardRow, { backgroundColor: colors.card, borderBottomColor: colors.border }]}
-                                onPress={() => navigation.navigate('Details', { item })}
-                                activeOpacity={0.7}
-                            >
-                                <View style={styles.rankBadge}>
-                                    <Text style={styles.rankText}>{getMedalEmoji(index + 1)}</Text>
-                                </View>
-                                <Image
-                                    source={{ uri: item.photos?.[0]?.url || 'https://via.placeholder.com/60' }}
-                                    style={styles.rowImage}
-                                />
-                                <View style={styles.rowContent}>
-                                    <Text style={[styles.rowName, { color: colors.text }]} numberOfLines={1}>{item.name}</Text>
-                                    <Text style={[styles.rowAddress, { color: colors.muted }]} numberOfLines={1}>
-                                        {item.address?.street || 'Kraków'}
-                                    </Text>
-                                </View>
-                                <View style={styles.rowRating}>
-                                    <Text style={styles.ratingValue}>⭐ {item.average_rating?.toFixed(1) || 'N/A'}</Text>
-                                    {(item.review_count || 0) > 0 && (
-                                        <Text style={[styles.reviewCount, { color: colors.muted }]}>
-                                            {item.review_count} opinii
-                                        </Text>
-                                    )}
-                                </View>
-                            </TouchableOpacity>
+                            <AnimatedLeaderboardRow 
+                              item={item} 
+                              index={index} 
+                              navigation={navigation} 
+                              colors={colors} 
+                              getMedalEmoji={getMedalEmoji} 
+                            />
                         )}
                         ListEmptyComponent={() => (
                             <EmptyState

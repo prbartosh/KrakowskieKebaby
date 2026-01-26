@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useRef } from 'react';
 import {
   View,
   Text,
@@ -11,6 +11,8 @@ import {
   Alert,
   FlatList,
   Dimensions,
+  Animated,
+  Pressable,
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -25,6 +27,7 @@ import Toast from '../components/Toast';
 import { useToast } from '../hooks/useToast';
 import { useFocusEffect } from '@react-navigation/native';
 import * as ImagePicker from 'expo-image-picker';
+import { lightImpact, successNotification } from '../utils/haptics';
 
 const BASE_URL = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:8000';
 
@@ -35,11 +38,91 @@ const getFullImageUrl = (url) => {
   return `${BASE_URL}${cleanPath}`;
 };
 
+// Animated Star component for review input
+const AnimatedStar = ({ index, selected, onPress, color, size = 32 }) => {
+  const scaleAnim = useRef(new Animated.Value(1)).current;
+  const rotateAnim = useRef(new Animated.Value(0)).current;
+
+  const handlePress = () => {
+    lightImpact();
+    Animated.sequence([
+      Animated.timing(scaleAnim, {
+        toValue: 0.6,
+        duration: 80,
+        useNativeDriver: true,
+      }),
+      Animated.parallel([
+        Animated.spring(scaleAnim, {
+          toValue: 1.2,
+          tension: 200,
+          friction: 5,
+          useNativeDriver: true,
+        }),
+        Animated.timing(rotateAnim, {
+          toValue: 1,
+          duration: 300,
+          useNativeDriver: true,
+        }),
+      ]),
+      Animated.spring(scaleAnim, {
+        toValue: 1,
+        tension: 100,
+        friction: 8,
+        useNativeDriver: true,
+      }),
+    ]).start();
+    
+    rotateAnim.setValue(0);
+    onPress?.();
+  };
+
+  const rotation = rotateAnim.interpolate({
+    inputRange: [0, 1],
+    outputRange: ['0deg', '360deg'],
+  });
+
+  return (
+    <Pressable onPress={handlePress}>
+      <Animated.View style={{ 
+        transform: [{ scale: scaleAnim }, { rotate: rotation }],
+        marginRight: 8,
+      }}>
+        <Ionicons 
+          name={selected ? 'star' : 'star-outline'} 
+          size={size} 
+          color={color} 
+        />
+      </Animated.View>
+    </Pressable>
+  );
+};
+
+// Animated Star Rating Row
+const AnimatedStarRating = ({ rating, onRatingChange, color, size = 28 }) => {
+  return (
+    <View style={{ flexDirection: 'row', marginBottom: 12 }}>
+      {[1, 2, 3, 4, 5].map((s) => (
+        <AnimatedStar
+          key={s}
+          index={s}
+          selected={s <= rating}
+          onPress={() => onRatingChange(s)}
+          color={color}
+          size={size}
+        />
+      ))}
+    </View>
+  );
+};
+
 const RestaurantDetailsScreen = ({ route }) => {
   const { item } = route.params;
   const { state } = useAuth();
   const { colors } = useTheme();
   const { toast, showToast, hideToast, success, error: showError } = useToast();
+  
+  // Heart animation
+  const heartScale = useRef(new Animated.Value(1)).current;
 
   const [details, setDetails] = useState(item || null);
   const [loading, setLoading] = useState(true);
@@ -177,21 +260,63 @@ const RestaurantDetailsScreen = ({ route }) => {
     setModalVisible(true);
   };
 
+  const animateHeart = (adding) => {
+    if (adding) {
+      Animated.sequence([
+        Animated.timing(heartScale, {
+          toValue: 0.6,
+          duration: 100,
+          useNativeDriver: true,
+        }),
+        Animated.spring(heartScale, {
+          toValue: 1.3,
+          tension: 200,
+          friction: 5,
+          useNativeDriver: true,
+        }),
+        Animated.spring(heartScale, {
+          toValue: 1,
+          tension: 100,
+          friction: 8,
+          useNativeDriver: true,
+        }),
+      ]).start();
+    } else {
+      Animated.sequence([
+        Animated.timing(heartScale, {
+          toValue: 0.8,
+          duration: 150,
+          useNativeDriver: true,
+        }),
+        Animated.spring(heartScale, {
+          toValue: 1,
+          tension: 100,
+          friction: 8,
+          useNativeDriver: true,
+        }),
+      ]).start();
+    }
+  };
+
   const toggleFavorite = async () => {
     if (!state?.userToken) {
       showError('Zaloguj się, aby dodać do ulubionych');
       return;
     }
     try {
-      if (isFavorite) {
-        await localFavorites.remove(item.id, state.userToken);
-        setIsFavorite(false);
-        success('Usunięto z ulubionych (lokalnie)');
-      } else {
+      lightImpact();
+      const wasNotFavorite = !isFavorite;
+      animateHeart(wasNotFavorite);
+      if (wasNotFavorite) {
         await favoriteAPI.add(item.id, state.userToken);
         await localFavorites.add(details || item, state.userToken);
         setIsFavorite(true);
+        successNotification();
         success('Dodano do ulubionych');
+      } else {
+        await localFavorites.remove(item.id, state.userToken);
+        setIsFavorite(false);
+        success('Usunięto z ulubionych');
       }
     } catch (e) {
       showError(e?.message || 'Nie udało się zaktualizować ulubionych');
@@ -412,7 +537,9 @@ const RestaurantDetailsScreen = ({ route }) => {
               style={[styles.favoriteButton, { backgroundColor: isFavorite ? colors.rating : 'rgba(0,0,0,0.3)' }]}
               onPress={toggleFavorite}
             >
-              <Ionicons name={isFavorite ? 'heart' : 'heart-outline'} size={24} color="#fff" />
+              <Animated.View style={{ transform: [{ scale: heartScale }] }}>
+                <Ionicons name={isFavorite ? 'heart' : 'heart-outline'} size={24} color="#fff" />
+              </Animated.View>
             </TouchableOpacity>
             
             {sourceObject.photos.length > 1 && (
@@ -673,7 +800,7 @@ const RestaurantDetailsScreen = ({ route }) => {
 
         <Modal
           visible={modalVisible}
-          animationType="none"
+          animationType="fade"
           transparent={true}
           onRequestClose={() => setModalVisible(false)}
         >
@@ -682,22 +809,20 @@ const RestaurantDetailsScreen = ({ route }) => {
               <Text style={[styles.modalTitle, { color: colors.text }]}>Dodaj opinię</Text>
 
               <Text style={[styles.modalLabel, { color: colors.text }]}>Ocena ogólna</Text>
-              <View style={{ flexDirection: 'row', marginBottom: 12 }}>
-                {[1, 2, 3, 4, 5].map((s) => (
-                  <TouchableOpacity key={s} onPress={() => setRating(s)} style={{ marginRight: 8 }}>
-                    <Ionicons name={s <= rating ? 'star' : 'star-outline'} size={28} color={colors.rating} />
-                  </TouchableOpacity>
-                ))}
-              </View>
+              <AnimatedStarRating 
+                rating={rating} 
+                onRatingChange={setRating} 
+                color={colors.rating}
+                size={32}
+              />
 
               <Text style={[styles.modalLabel, { color: colors.text }]}>Stosunek rozmiaru do ceny (opcjonalnie)</Text>
-              <View style={{ flexDirection: 'row', marginBottom: 12 }}>
-                {[1, 2, 3, 4, 5].map((s) => (
-                  <TouchableOpacity key={s} onPress={() => setSizeToPrice(s)} style={{ marginRight: 8 }}>
-                    <Ionicons name={s <= sizeToPrice ? 'star' : 'star-outline'} size={28} color={colors.rating} />
-                  </TouchableOpacity>
-                ))}
-              </View>
+              <AnimatedStarRating 
+                rating={sizeToPrice} 
+                onRatingChange={setSizeToPrice} 
+                color={colors.rating}
+                size={28}
+              />
 
               <Text style={[styles.modalLabel, { color: colors.text }]}>Komentarz (opcjonalnie)</Text>
               <TextInput
