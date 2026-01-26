@@ -112,7 +112,7 @@ async def upload_avatar(
 
     return new_avatar_url
 
-@router.delete("me/delete", response_model=dict, dependencies=[Depends(oauth2_scheme)])
+@router.delete("/me/delete", response_model=dict, dependencies=[Depends(oauth2_scheme)])
 async def delete_self_user(user_obj: Annotated[User_Pydantic, Depends(get_current_user_obj)]):
     if not user_obj:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
@@ -121,7 +121,7 @@ async def delete_self_user(user_obj: Annotated[User_Pydantic, Depends(get_curren
     return {"message": f"Account has been successfully deleted."}
     
 
-@router.delete("me/avatar/delete",response_model=str, dependencies=[Depends(oauth2_scheme)])
+@router.delete("/me/avatar/delete",response_model=str, dependencies=[Depends(oauth2_scheme)])
 async def delete_avatar(current_user: Annotated[User_Pydantic, Depends(get_current_user_obj)]):
     if current_user.avatar_URL:
         await file_service.delete_file(current_user.avatar_URL)
@@ -131,7 +131,7 @@ async def delete_avatar(current_user: Annotated[User_Pydantic, Depends(get_curre
     return "no profile picture"
 
 @router.get('/me/get-brands')
-async def get_users_brands(brands: Annotated[list, Depends(get_users_brands)]):
+async def read_users_brands(brands: Annotated[list, Depends(get_users_brands)]):
     if not brands:
         return None
     return brands
