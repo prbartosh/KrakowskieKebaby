@@ -573,7 +573,7 @@ export const favoriteAPI = {
   // Get user's favorites
   getAll: async (token) => {
     try {
-      const response = await fetch(`${BASE_URL}/favorites`, {
+      const response = await fetch(`${BASE_URL}/users/me/favorites`, {
         headers: {
           Authorization: `Bearer ${token}`,
         },

@@ -51,8 +51,8 @@ async def authenticate_user(username: str, password: str) -> User | None:
         return None
     return user
 
-async def get_user_favorite_k_points(user: Annotated[User, ()]) -> Optional[List[KebabPointResponse]]:
+async def get_user_favorite_k_points(user: Annotated[User, ()]) -> List[KebabPointResponse]:
     await user.fetch_related('favourites')
     if not user.favourites:
-        return None
-    return await user.favourites
+        return []
+    return list(user.favourites)
