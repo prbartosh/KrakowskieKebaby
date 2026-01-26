@@ -682,6 +682,15 @@ export const adminAPI = {
     });
     return handleResponse(response);
   },
+
+  // Set user role to any role (admin only)
+  setRole: async (userId, roleName, token) => {
+    const response = await fetch(`${BASE_URL}/admin/set-role/${userId}/${roleName}`, {
+      method: 'PATCH',
+      headers: buildAuthHeaders(token),
+    });
+    return handleResponse(response);
+  },
 };
 
 // Helper: Check if restaurant is currently open

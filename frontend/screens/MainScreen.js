@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState, useCallback } from 'react';
+import React, { useEffect, useMemo, useState, useCallback, useRef } from 'react';
 import { View, Text, StyleSheet, FlatList, RefreshControl, TextInput, TouchableOpacity, ImageBackground } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
@@ -50,11 +50,20 @@ const MainScreen = () => {
     const { toast, showToast, hideToast } = useToast();
     const [refreshing, setRefreshing] = useState(false);
     const [query, setQuery] = useState('');
+    const [debouncedQuery, setDebouncedQuery] = useState('');
     const [minRating, setMinRating] = useState(0);
-    const [sortDescending, setSortDescending] = useState(true);
+    const [sortOption, setSortOption] = useState('rating-desc'); // rating-desc, rating-asc, name-asc, name-desc, reviews-desc
     const [selectedTags, setSelectedTags] = useState([]);
     const [showFilters, setShowFilters] = useState(false);
     const [openNowFilter, setOpenNowFilter] = useState(false);
+
+    // Debounce search query for better performance
+    useEffect(() => {
+        const timer = setTimeout(() => {
+            setDebouncedQuery(query);
+        }, 300);
+        return () => clearTimeout(timer);
+    }, [query]);
 
     const { data, loading, error, refetch } = useApi(
       () => restaurantAPI.getAll(state?.userToken),
@@ -148,13 +157,19 @@ const MainScreen = () => {
             ...item, 
             _tags: getRestaurantTags(item),
             _rating: getRestaurantRating(item),
-            _isOpen: isRestaurantOpen(item.opening_hours)
+            _isOpen: isRestaurantOpen(item.opening_hours),
+            _reviewCount: item.review_count || 0
         }));
         
-        // Filter by search query
-        if (query.trim()) {
-            const q = query.trim().toLowerCase();
-            items = items.filter(d => (d.name || '').toLowerCase().includes(q));
+        // Filter by search query (search in name AND address)
+        if (debouncedQuery.trim()) {
+            const q = debouncedQuery.trim().toLowerCase();
+            items = items.filter(d => {
+                const name = (d.name || '').toLowerCase();
+                const street = (d.address?.street || '').toLowerCase();
+                const city = (d.address?.city || '').toLowerCase();
+                return name.includes(q) || street.includes(q) || city.includes(q);
+            });
         }
         
         // Filter by minimum rating
@@ -174,16 +189,26 @@ const MainScreen = () => {
             items = items.filter(item => item._isOpen === true);
         }
         
-        // Sort by rating (descending) then by id
+        // Sort based on selected option
         items.sort((a, b) => {
-            if (sortDescending) {
-                return b._rating - a._rating || a.id - b.id;
+            switch (sortOption) {
+                case 'rating-desc':
+                    return b._rating - a._rating || a.id - b.id;
+                case 'rating-asc':
+                    return a._rating - b._rating || a.id - b.id;
+                case 'name-asc':
+                    return (a.name || '').localeCompare(b.name || '');
+                case 'name-desc':
+                    return (b.name || '').localeCompare(a.name || '');
+                case 'reviews-desc':
+                    return b._reviewCount - a._reviewCount || b._rating - a._rating;
+                default:
+                    return b._rating - a._rating || a.id - b.id;
             }
-            return a._rating - b._rating || a.id - b.id;
         });
         
         return items;
-    }, [data, query, minRating, selectedTags, sortDescending, openNowFilter]);
+    }, [data, debouncedQuery, minRating, selectedTags, sortOption, openNowFilter]);
 
     // Count active filters
     const activeFilterCount = (minRating > 0 ? 1 : 0) + selectedTags.length + (openNowFilter ? 1 : 0);
@@ -194,6 +219,7 @@ const MainScreen = () => {
         setSelectedTags([]);
         setQuery('');
         setOpenNowFilter(false);
+        setSortOption('rating-desc');
     };
 
     const header = (
@@ -242,11 +268,13 @@ const MainScreen = () => {
                     <View style={[styles.searchInputContainer, { backgroundColor: colors.screenBackground, borderColor: colors.border }]}>
                         <Ionicons name="search" size={18} color={colors.muted} style={{ marginRight: 8 }} />
                         <TextInput
-                            placeholder="Szukaj lokalu..."
+                            placeholder="Szukaj po nazwie lub adresie..."
                             placeholderTextColor={colors.muted}
                             value={query}
                             onChangeText={setQuery}
                             style={[styles.searchInputText, { color: colors.text }]}
+                            autoCorrect={false}
+                            returnKeyType="search"
                         />
                         {query.length > 0 && (
                             <TouchableOpacity onPress={() => setQuery('')}>
@@ -347,22 +375,40 @@ const MainScreen = () => {
                             </View>
                         )}
 
-                        {/* Sort Toggle */}
+                        {/* Sort Options */}
                         <View style={styles.filterSection}>
                             <Text style={[styles.filterSectionTitle, { color: colors.text }]}>📊 Sortowanie</Text>
-                            <TouchableOpacity
-                                style={[styles.sortButton, { backgroundColor: colors.card, borderColor: colors.border }]}
-                                onPress={() => { selectionChanged(); setSortDescending(!sortDescending); }}
-                            >
-                                <Ionicons 
-                                    name={sortDescending ? "arrow-down" : "arrow-up"} 
-                                    size={16} 
-                                    color={colors.primary} 
-                                />
-                                <Text style={[styles.sortButtonText, { color: colors.text }]}>
-                                    Ocena: {sortDescending ? 'od najwyższej' : 'od najniższej'}
-                                </Text>
-                            </TouchableOpacity>
+                            <View style={styles.sortOptions}>
+                                {[
+                                    { id: 'rating-desc', label: 'Ocena ↓', icon: 'star' },
+                                    { id: 'rating-asc', label: 'Ocena ↑', icon: 'star-outline' },
+                                    { id: 'name-asc', label: 'Nazwa A-Z', icon: 'text' },
+                                    { id: 'name-desc', label: 'Nazwa Z-A', icon: 'text' },
+                                    { id: 'reviews-desc', label: 'Opinie', icon: 'chatbubbles' },
+                                ].map((option) => (
+                                    <TouchableOpacity
+                                        key={option.id}
+                                        style={[
+                                            styles.sortOptionButton,
+                                            { backgroundColor: colors.card, borderColor: colors.border },
+                                            sortOption === option.id && { backgroundColor: colors.primary, borderColor: colors.primary }
+                                        ]}
+                                        onPress={() => { selectionChanged(); setSortOption(option.id); }}
+                                    >
+                                        <Ionicons 
+                                            name={option.icon} 
+                                            size={14} 
+                                            color={sortOption === option.id ? '#fff' : colors.text} 
+                                        />
+                                        <Text style={[
+                                            styles.sortOptionText,
+                                            { color: sortOption === option.id ? '#fff' : colors.text }
+                                        ]}>
+                                            {option.label}
+                                        </Text>
+                                    </TouchableOpacity>
+                                ))}
+                            </View>
                         </View>
 
                         {/* Clear Filters Button */}
@@ -513,18 +559,18 @@ const styles = StyleSheet.create({
     tagChip: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 15, borderWidth: 1 },
     tagLabel: { fontSize: 12, fontWeight: '600' },
     
-    // Sort Button
-    sortButton: {
+    // Sort Options
+    sortOptions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+    sortOptionButton: {
         flexDirection: 'row',
         alignItems: 'center',
-        gap: 8,
-        paddingHorizontal: 14,
-        paddingVertical: 10,
+        gap: 6,
+        paddingHorizontal: 12,
+        paddingVertical: 8,
         borderRadius: 10,
         borderWidth: 1,
-        alignSelf: 'flex-start',
     },
-    sortButtonText: { fontSize: 13, fontWeight: '500' },
+    sortOptionText: { fontSize: 12, fontWeight: '600' },
     
     // Clear Filters
     clearFiltersButton: {

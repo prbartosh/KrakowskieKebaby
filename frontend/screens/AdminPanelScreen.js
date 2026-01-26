@@ -106,43 +106,32 @@ const AdminPanelScreen = ({ navigation }) => {
     );
   };
 
-  const handleGrantOwner = (user) => {
+  const handleSetRole = (user, newRole) => {
+    const roleNames = {
+      'USER': 'Użytkownika',
+      'OWNER': 'Właściciela',
+      'ADMIN': 'Admina',
+    };
+    const warningText = newRole === 'ADMIN' 
+      ? ' To da mu pełny dostęp do panelu administratora!' 
+      : newRole === 'USER' 
+        ? ' Użytkownik straci specjalne uprawnienia.'
+        : '';
+    
     setModalVisible(false);
     showConfirm(
-      'Nadaj uprawnienia właściciela',
-      `Czy na pewno chcesz nadać użytkownikowi "${user.username}" uprawnienia OWNER?`,
+      `Zmień rolę na ${newRole}`,
+      `Czy na pewno chcesz zmienić rolę użytkownika "${user.username}" na ${roleNames[newRole]}?${warningText}`,
       async () => {
         setActionLoading(user.id);
         try {
-          await adminAPI.grantOwner(user.id, state?.userToken);
+          await adminAPI.setRole(user.id, newRole, state?.userToken);
           setUsers(prev =>
-            prev.map(u => (u.id === user.id ? { ...u, role_name: 'OWNER' } : u))
+            prev.map(u => (u.id === user.id ? { ...u, role_name: newRole } : u))
           );
-          showAlert('Sukces', `${user.username} ma teraz uprawnienia OWNER`);
+          showAlert('Sukces', `${user.username} ma teraz rolę ${newRole}`);
         } catch (error) {
-          showAlert('Błąd', error?.message || 'Nie udało się nadać uprawnień');
-        } finally {
-          setActionLoading(null);
-        }
-      }
-    );
-  };
-
-  const handleGrantAdmin = (user) => {
-    setModalVisible(false);
-    showConfirm(
-      'Nadaj uprawnienia admina',
-      `Czy na pewno chcesz nadać użytkownikowi "${user.username}" uprawnienia ADMIN? To da mu pełny dostęp do panelu!`,
-      async () => {
-        setActionLoading(user.id);
-        try {
-          await adminAPI.grantAdmin(user.id, state?.userToken);
-          setUsers(prev =>
-            prev.map(u => (u.id === user.id ? { ...u, role_name: 'ADMIN' } : u))
-          );
-          showAlert('Sukces', `${user.username} ma teraz uprawnienia ADMIN`);
-        } catch (error) {
-          showAlert('Błąd', error?.message || 'Nie udało się nadać uprawnień');
+          showAlert('Błąd', error?.message || 'Nie udało się zmienić roli');
         } finally {
           setActionLoading(null);
         }
@@ -316,26 +305,39 @@ const AdminPanelScreen = ({ navigation }) => {
                   </View>
                 </View>
 
+                <Text style={[styles.modalSectionTitle, { color: colors.muted }]}>Zmień rolę na:</Text>
                 <View style={styles.modalActions}>
-                  {selectedUser.role_name !== 'OWNER' && (
+                  {selectedUser.role_name !== 'USER' && (
                     <TouchableOpacity
-                      style={[styles.modalAction, { backgroundColor: ROLE_COLORS.OWNER + '15' }]}
-                      onPress={() => handleGrantOwner(selectedUser)}
+                      style={[styles.modalAction, { backgroundColor: ROLE_COLORS.USER + '15' }]}
+                      onPress={() => handleSetRole(selectedUser, 'USER')}
                     >
-                      <Ionicons name="business-outline" size={20} color={ROLE_COLORS.OWNER} />
-                      <Text style={[styles.modalActionText, { color: ROLE_COLORS.OWNER }]}>Nadaj OWNER</Text>
+                      <Ionicons name="person-outline" size={20} color={ROLE_COLORS.USER} />
+                      <Text style={[styles.modalActionText, { color: ROLE_COLORS.USER }]}>USER</Text>
                     </TouchableOpacity>
                   )}
 
-                  {selectedUser.role_name !== 'ADMIN' && selectedUser.role_name !== 'OWNER' && (
+                  {selectedUser.role_name !== 'OWNER' && (
                     <TouchableOpacity
-                      style={[styles.modalAction, { backgroundColor: ROLE_COLORS.ADMIN + '15' }]}
-                      onPress={() => handleGrantAdmin(selectedUser)}
+                      style={[styles.modalAction, { backgroundColor: ROLE_COLORS.OWNER + '15' }]}
+                      onPress={() => handleSetRole(selectedUser, 'OWNER')}
                     >
-                      <Ionicons name="shield-checkmark-outline" size={20} color={ROLE_COLORS.ADMIN} />
-                      <Text style={[styles.modalActionText, { color: ROLE_COLORS.ADMIN }]}>Nadaj ADMIN</Text>
+                      <Ionicons name="business-outline" size={20} color={ROLE_COLORS.OWNER} />
+                      <Text style={[styles.modalActionText, { color: ROLE_COLORS.OWNER }]}>OWNER</Text>
                     </TouchableOpacity>
                   )}
+
+                  {selectedUser.role_name !== 'ADMIN' && (
+                    <TouchableOpacity
+                      style={[styles.modalAction, { backgroundColor: ROLE_COLORS.ADMIN + '15' }]}
+                      onPress={() => handleSetRole(selectedUser, 'ADMIN')}
+                    >
+                      <Ionicons name="shield-checkmark-outline" size={20} color={ROLE_COLORS.ADMIN} />
+                      <Text style={[styles.modalActionText, { color: ROLE_COLORS.ADMIN }]}>ADMIN</Text>
+                    </TouchableOpacity>
+                  )}
+
+                  <View style={[styles.modalDivider, { backgroundColor: colors.border }]} />
 
                   <TouchableOpacity
                     style={[styles.modalAction, { backgroundColor: '#fee2e2' }]}
@@ -562,6 +564,17 @@ const styles = StyleSheet.create({
   modalActions: {
     gap: 10,
     marginBottom: 16,
+  },
+  modalSectionTitle: {
+    fontSize: 12,
+    fontWeight: '600',
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
+    marginBottom: 10,
+  },
+  modalDivider: {
+    height: 1,
+    marginVertical: 6,
   },
   modalAction: {
     flexDirection: 'row',

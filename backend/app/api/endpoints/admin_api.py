@@ -85,6 +85,31 @@ async def grant_admin_privileges(user_id: UUID):
 
     return {"message": f"User {user_to_modify.username} has been granted admin privileges."}
 
+
+@router.patch('/set-role/{user_id}/{role_name}')
+async def set_user_role(user_id: UUID, role_name: str):
+    """Set user role to any valid role (USER, OWNER, ADMIN)"""
+    # Validate role name
+    role_name_upper = role_name.upper()
+    try:
+        target_role = Roles[role_name_upper]
+    except KeyError:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Invalid role: {role_name}. Valid roles are: USER, OWNER, ADMIN"
+        )
+    
+    user_to_modify = await User.get_or_none(id=user_id)
+    if not user_to_modify:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+
+    new_role, _ = await Role.get_or_create(role=target_role)
+    user_to_modify.role = new_role
+    await user_to_modify.save()
+
+    return {"message": f"User {user_to_modify.username} role changed to {role_name_upper}."}
+
+
 @router.post('/create-brand/{user_id}', response_model=BrandResponse)
 async def create_brand_for_user(
     user_id: UUID,
