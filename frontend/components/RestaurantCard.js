@@ -4,8 +4,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import { useTheme } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
-import { favoriteAPI } from '../services/api';
 import { localFavorites } from '../services/localFavorites';
+import { lightImpact, successNotification, errorNotification } from '../utils/haptics';
 
 const BASE_URL = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:8000';
 
@@ -71,16 +71,19 @@ const RestaurantCard = ({ item, onFavoriteToggle }) => {
       return;
     }
     try {
+      lightImpact();
       setIsFavorite(prev => !prev);
       if (!isFavorite) {
-        await favoriteAPI.add(item.id, state.userToken);
         await localFavorites.add(item, state.userToken);
+        successNotification();
         if (onFavoriteToggle) onFavoriteToggle('Dodano do ulubionych', 'success');
       } else {
         await localFavorites.remove(item.id, state.userToken);
-        if (onFavoriteToggle) onFavoriteToggle('Usunięto z ulubionych (lokalnie)', 'info');
+        successNotification();
+        if (onFavoriteToggle) onFavoriteToggle('Usunięto z ulubionych', 'success');
       }
     } catch (e) {
+      errorNotification();
       setIsFavorite(prev => !prev);
       if (onFavoriteToggle) onFavoriteToggle(e?.message || 'Wystąpił błąd', 'error');
     }

@@ -5,6 +5,7 @@ import { useTheme } from '../context/ThemeContext';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useAuth } from '../context/AuthContext';
 import { useNavigation } from '@react-navigation/native';
+import { selectionChanged, mediumImpact } from '../utils/haptics';
 
 const LANGUAGES = [
   { code: 'pl', label: 'Polski' },
@@ -31,10 +32,16 @@ const SettingsScreen = () => {
   }, []);
 
   const selectLanguage = async (code) => {
+    selectionChanged();
     setLanguage(code);
     try {
       await AsyncStorage.setItem('appLanguage', code);
     } catch (e) {}
+  };
+
+  const handleToggleTheme = () => {
+    mediumImpact();
+    toggleTheme();
   };
 
   return (
@@ -44,7 +51,7 @@ const SettingsScreen = () => {
           <Ionicons name={theme === 'dark' ? 'moon' : 'moon-outline'} size={22} color={colors.text} />
           <Text style={[styles.rowTitle, { color: colors.text }]}>Motyw</Text>
         </View>
-        <TouchableOpacity onPress={toggleTheme} style={[styles.toggleButton, { backgroundColor: colors.screenBackground }]}>
+        <TouchableOpacity onPress={handleToggleTheme} style={[styles.toggleButton, { backgroundColor: colors.screenBackground }]}>
           <Text style={[styles.toggleText, { color: colors.text }]}>{theme === 'dark' ? 'Ciemny' : 'Jasny'}</Text>
         </TouchableOpacity>
       </View>

@@ -95,9 +95,9 @@ const AddKebabPointScreen = ({ route, navigation }) => {
                 opening_hours: null
             };
 
-            console.log("Sending payload to create kebab point:", JSON.stringify(payload, null, 2));
+            // Create the kebab point
             const response = await restaurantAPI.create(payload, state.userToken);
-            console.log("Kebab Point created successfully:", response);
+            // Kebab Point created successfully
             
             // Upload photo if selected
             if (image) {

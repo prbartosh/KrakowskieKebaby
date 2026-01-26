@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, Image, TouchableOpacity, ScrollView, RefreshControl, Alert } from 'react-native';
+import { View, Text, StyleSheet, Image, TouchableOpacity, ScrollView, RefreshControl, Alert, ActivityIndicator } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import * as ImagePicker from 'expo-image-picker';
 import { useTheme } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
 import { authAPI, reviewAPI } from '../services/api';
@@ -12,6 +13,7 @@ const UserProfileScreen = ({ navigation }) => {
     const [favoritesCount, setFavoritesCount] = React.useState(0);
     const [reviewsCount, setReviewsCount] = React.useState(0);
     const [statsLoading, setStatsLoading] = React.useState(true);
+    const [uploadingAvatar, setUploadingAvatar] = React.useState(false);
 
     const { sign_out, state, refreshUser } = useAuth();
     const user = state?.user;
@@ -70,6 +72,77 @@ const UserProfileScreen = ({ navigation }) => {
         Alert.alert("Status zgłoszenia", "Request pending");
     };
 
+    const handleAvatarPress = () => {
+        Alert.alert(
+            "Zdjęcie profilowe",
+            "Co chcesz zrobić?",
+            [
+                { text: "Anuluj", style: "cancel" },
+                { text: "Wybierz z galerii", onPress: pickImage },
+                ...(user?.avatar_URL ? [{ text: "Usuń zdjęcie", style: "destructive", onPress: deleteAvatar }] : []),
+            ]
+        );
+    };
+
+    const pickImage = async () => {
+        try {
+            const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+            if (status !== 'granted') {
+                Alert.alert("Brak uprawnień", "Potrzebujemy dostępu do galerii, aby zmienić zdjęcie.");
+                return;
+            }
+
+            const result = await ImagePicker.launchImageLibraryAsync({
+                mediaTypes: ImagePicker.MediaTypeOptions.Images,
+                allowsEditing: true,
+                aspect: [1, 1],
+                quality: 0.8,
+            });
+
+            if (!result.canceled && result.assets?.[0]) {
+                await uploadAvatar(result.assets[0]);
+            }
+        } catch (error) {
+            Alert.alert("Błąd", "Nie udało się wybrać zdjęcia");
+        }
+    };
+
+    const uploadAvatar = async (imageAsset) => {
+        if (!state?.userToken) return;
+        
+        setUploadingAvatar(true);
+        try {
+            const file = {
+                uri: imageAsset.uri,
+                fileName: imageAsset.fileName || 'avatar.jpg',
+                mimeType: imageAsset.mimeType || 'image/jpeg',
+            };
+            
+            await authAPI.uploadAvatar(file, state.userToken);
+            await refreshUser();
+            Alert.alert("Sukces", "Zdjęcie profilowe zostało zaktualizowane");
+        } catch (error) {
+            Alert.alert("Błąd", error?.message || "Nie udało się przesłać zdjęcia");
+        } finally {
+            setUploadingAvatar(false);
+        }
+    };
+
+    const deleteAvatar = async () => {
+        if (!state?.userToken) return;
+        
+        setUploadingAvatar(true);
+        try {
+            await authAPI.deleteAvatar(state.userToken);
+            await refreshUser();
+            Alert.alert("Sukces", "Zdjęcie profilowe zostało usunięte");
+        } catch (error) {
+            Alert.alert("Błąd", error?.message || "Nie udało się usunąć zdjęcia");
+        } finally {
+            setUploadingAvatar(false);
+        }
+    };
+
     const onRefresh = async () => {
         setRefreshing(true);
         // refreshUser in AuthContext will re-fetch both user and role
@@ -104,10 +177,23 @@ const UserProfileScreen = ({ navigation }) => {
         >
             {/* Header Section */}
             <View style={[styles.header, { backgroundColor: colors.card }] }>
-                <Image 
-                    source={{ uri: user?.avatar_URL || `https://ui-avatars.com/api/?name=${encodeURIComponent(user?.username || 'Użytkownik')}&background=random&size=200` }} 
-                    style={styles.avatar} 
-                />
+                <TouchableOpacity onPress={handleAvatarPress} disabled={uploadingAvatar}>
+                    <View style={styles.avatarContainer}>
+                        <Image 
+                            source={{ uri: user?.avatar_URL || `https://ui-avatars.com/api/?name=${encodeURIComponent(user?.username || 'Użytkownik')}&background=random&size=200` }} 
+                            style={styles.avatar} 
+                        />
+                        {uploadingAvatar ? (
+                            <View style={styles.avatarOverlay}>
+                                <ActivityIndicator color="#fff" size="large" />
+                            </View>
+                        ) : (
+                            <View style={styles.editBadge}>
+                                <Ionicons name="camera" size={14} color="#fff" />
+                            </View>
+                        )}
+                    </View>
+                </TouchableOpacity>
                 <Text style={[styles.name, { color: colors.text }]}>{user?.username || 'Użytkownik'}</Text>
                 <Text style={[styles.location, { color: colors.muted }]}>{user?.email || 'Brak email'}</Text>
             </View>
@@ -183,12 +269,39 @@ const styles = StyleSheet.create({
         width: 110,
         height: 110,
         borderRadius: 55,
-        marginBottom: 16,
         shadowColor: '#000',
         shadowOffset: { width: 0, height: 4 },
         shadowOpacity: 0.12,
         shadowRadius: 8,
         elevation: 4,
+    },
+    avatarContainer: {
+        position: 'relative',
+        marginBottom: 16,
+    },
+    avatarOverlay: {
+        position: 'absolute',
+        top: 0,
+        left: 0,
+        right: 0,
+        bottom: 0,
+        borderRadius: 55,
+        backgroundColor: 'rgba(0,0,0,0.5)',
+        justifyContent: 'center',
+        alignItems: 'center',
+    },
+    editBadge: {
+        position: 'absolute',
+        bottom: 0,
+        right: 0,
+        backgroundColor: '#e63946',
+        width: 32,
+        height: 32,
+        borderRadius: 16,
+        justifyContent: 'center',
+        alignItems: 'center',
+        borderWidth: 3,
+        borderColor: '#fff',
     },
     name: {
         fontSize: 26,

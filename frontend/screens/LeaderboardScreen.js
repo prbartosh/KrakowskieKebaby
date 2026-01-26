@@ -40,7 +40,7 @@ const LeaderboardScreen = () => {
 
     useEffect(() => {
         if (data) {
-            console.log("LEADERBOARD DATA FETCHED:", JSON.stringify(data, null, 2));
+            // Debug log removed for production
         }
     }, [data]);
 

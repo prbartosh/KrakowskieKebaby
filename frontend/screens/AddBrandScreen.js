@@ -21,7 +21,7 @@ const AddBrandScreen = ({ route, navigation }) => {
         setLoading(true);
         try {
             const response = await brandAPI.create(name, description, state.userToken);
-            console.log("Brand created:", response);
+            // Brand created successfully
             
             if (route.params?.onGoBack) {
                 route.params.onGoBack(`Marka "${name}" została dodana!`);

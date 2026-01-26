@@ -53,10 +53,8 @@ export const ThemeProvider = ({ children }) => {
     card: '#1e293b',              // Card background
     cardText: '#f1f5f9',          // Light text
     rating: '#fbbf24',            // Warm gold
-    selected: '#334155',          // Dark slate selection
+    selected: '#0b2433',          // Dark slate selection
     border: '#334155',            // Subtle dark border
-    rating: '#FFD700',
-    selected: '#0b2433'
   };
 
   return (

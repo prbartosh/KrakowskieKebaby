@@ -11,6 +11,7 @@ import { useApi } from '../hooks/useApi';
 import { useTheme } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
 import { restaurantAPI } from '../services/api';
+import { selectionChanged, mediumImpact } from '../utils/haptics';
 
 const MainScreen = () => {
     const { colors } = useTheme();
@@ -53,6 +54,7 @@ const MainScreen = () => {
 
     const rollTheDice = () => {
         if (!data || data.length === 0) return;
+        mediumImpact();
         const randomItem = data[Math.floor(Math.random() * data.length)];
         navigation.navigate('Details', { item: randomItem });
         showToast('Wylosowano losowy kebab! 🎲');
@@ -73,6 +75,7 @@ const MainScreen = () => {
     };
 
     const toggleTag = (tagId) => {
+        selectionChanged();
         setSelectedTags(prev => prev.includes(tagId) ? prev.filter(t => t !== tagId) : [...prev, tagId]);
     };
 
