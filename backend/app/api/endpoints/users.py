@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, status # Added HTTPExcept
 from fastapi import UploadFile, File
 from app.models.User_Model import User, User_Pydantic, UserIn_Pydantic, UserPublic_Pydantic
 from app.models.Role_Model import Role, Roles
+from app.models.Review_Model import Review
 from app.api.dependencies import get_current_user_obj, get_current_user, oauth2_scheme, get_users_brands
 from app.api.dependencies import get_current_user_role
 from app.core.security import get_password_hash
@@ -119,6 +120,12 @@ async def get_users_brands(brands: Annotated[list, Depends(get_users_brands)]):
 @router.get('/me/favorites')
 async def get_user_favorite_k_points(user: Annotated[User, Depends(get_current_user_obj)]):
     return await user_service.get_user_favorite_k_points(user)
+
+@router.get('/me/reviews-count')
+async def get_user_reviews_count(user: Annotated[User, Depends(get_current_user_obj)]):
+    """Get the number of reviews created by the current user"""
+    count = await Review.filter(author_id=user.id).count()
+    return {"count": count}
     
 
 

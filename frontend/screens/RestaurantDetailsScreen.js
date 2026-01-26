@@ -534,7 +534,7 @@ const RestaurantDetailsScreen = ({ route }) => {
             <TouchableOpacity 
               accessibilityRole="button"
               accessibilityLabel={isFavorite ? 'Usuń z ulubionych' : 'Dodaj do ulubionych'}
-              style={[styles.favoriteButton, { backgroundColor: isFavorite ? colors.rating : 'rgba(0,0,0,0.3)' }]}
+              style={[styles.favoriteButton, { backgroundColor: isFavorite ? '#e74c3c' : 'rgba(0,0,0,0.3)' }]}
               onPress={toggleFavorite}
             >
               <Animated.View style={{ transform: [{ scale: heartScale }] }}>

@@ -264,7 +264,7 @@ const RestaurantCard = ({ item, onFavoriteToggle, index = 0 }) => {
             <Ionicons 
               name={isFavorite ? 'heart' : 'heart-outline'} 
               size={22} 
-              color={isFavorite ? colors.primary : colors.text} 
+              color={isFavorite ? '#e74c3c' : colors.text} 
             />
           </Animated.View>
         </TouchableOpacity>
