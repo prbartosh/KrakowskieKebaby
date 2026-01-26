@@ -1,4 +1,4 @@
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, computed_field
 from typing import Optional, List, Any
 from decimal import Decimal
 
@@ -12,6 +12,7 @@ class MenuItemResponse(BaseModel):
     id: int
     category_id: int
     product_id: int
+    product_name: Optional[str] = None
     price: Decimal
     is_available: bool
     tags: List[str] = []

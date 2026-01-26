@@ -1,6 +1,7 @@
 from pydantic import BaseModel, ConfigDict
 from typing import Optional, Dict, List
 from app.schemas.address_schema import AddressCreate, AddressResponse
+from app.schemas.menu_schema import MenuResponse
 
 class KebabPointPhotoResponse(BaseModel):
     id: int
@@ -35,6 +36,7 @@ class KebabPointResponse(BaseModel):
     photos: List[KebabPointPhotoResponse] = []
     tags: Optional[List[str]] = None
     menu_id: Optional[int] = None
+    menu: Optional[MenuResponse] = None
     
     average_rating: float = 0.0
     review_count: int = 0

@@ -307,7 +307,27 @@ const RestaurantDetailsScreen = ({ route }) => {
     ? [details.address.street, details.address.city, details.address.postal_code].filter(Boolean).join(', ')
     : (details?.address || 'Adres nieznany');
   
-  const menu = details?.menu || [];
+  // Handle menu - can be object with categories (from backend) or array (legacy/local)
+  const menuData = details?.menu;
+  const menuCategories = React.useMemo(() => {
+    // If menu is an object with categories (new backend format)
+    if (menuData && typeof menuData === 'object' && !Array.isArray(menuData) && menuData.categories) {
+      return menuData.categories;
+    }
+    // If menu_categories exists directly on details
+    if (details?.menu_categories && Array.isArray(details.menu_categories)) {
+      return details.menu_categories;
+    }
+    return null;
+  }, [menuData, details?.menu_categories]);
+  
+  // Flat menu items for legacy fallback
+  const flatMenuItems = React.useMemo(() => {
+    if (Array.isArray(menuData)) {
+      return menuData;
+    }
+    return [];
+  }, [menuData]);
 
   if (loading) {
     return (
@@ -460,19 +480,37 @@ const RestaurantDetailsScreen = ({ route }) => {
 
           <Text style={[styles.sectionTitle, { color: colors.text }]}>Menu</Text>
           
-          {details?.menu_categories && details.menu_categories.length > 0 ? (
+          {menuCategories && menuCategories.length > 0 ? (
               <View>
-                {details.menu_categories.map((category, index) => (
+                {menuCategories.map((category, index) => (
                     <View key={index} style={styles.menuCategory}>
                         <Text style={[styles.categoryHeader, { color: colors.primary }]}>{category.name}</Text>
-                        {category.items.length === 0 ? (
+                        {(!category.menu_items || category.menu_items.length === 0) ? (
                             <Text style={{ color: colors.muted, fontStyle: 'italic', marginBottom: 10 }}>Brak pozycji.</Text>
                         ) : (
                             <View>
-                              {category.items.map((item, itemIndex) => (
+                              {category.menu_items.map((item, itemIndex) => (
                                   <View key={itemIndex} style={styles.menuItem}>
-                                      <Text style={[styles.menuName, { color: colors.text }]}>{item.name}</Text>
-                                      <Text style={[styles.menuPrice, { color: colors.cardText }]}>{item.price}</Text>
+                                      <View style={{ flex: 1 }}>
+                                        <Text style={[styles.menuName, { color: colors.text }]}>{item.product_name || item.name || 'Bez nazwy'}</Text>
+                                        {item.tags && item.tags.length > 0 && (
+                                          <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 4 }}>
+                                            {item.tags.map((tag, tagIdx) => (
+                                              <View key={tagIdx} style={{
+                                                backgroundColor: colors.primary + '20',
+                                                paddingHorizontal: 8,
+                                                paddingVertical: 2,
+                                                borderRadius: 10,
+                                                marginRight: 4,
+                                                marginBottom: 2
+                                              }}>
+                                                <Text style={{ fontSize: 11, color: colors.primary }}>{tag}</Text>
+                                              </View>
+                                            ))}
+                                          </View>
+                                        )}
+                                      </View>
+                                      <Text style={[styles.menuPrice, { color: colors.cardText }]}>{item.price ? `${item.price} zł` : ''}</Text>
                                   </View>
                               ))}
                             </View>
@@ -482,13 +520,13 @@ const RestaurantDetailsScreen = ({ route }) => {
               </View>
           ) : (
               // Fallback for flat list
-              (!menu || menu.length === 0) ? (
+              (flatMenuItems.length === 0) ? (
                 <Text style={[styles.description, { color: colors.muted }]}>Brak pozycji menu.</Text>
               ) : (
                 <View>
-                  {menu.map((menuItem, index) => (
+                  {flatMenuItems.map((menuItem, index) => (
                     <View key={index} style={styles.menuItem}>
-                      <Text style={[styles.menuName, { color: colors.text }]}>{menuItem.name}</Text>
+                      <Text style={[styles.menuName, { color: colors.text }]}>{menuItem.product_name || menuItem.name}</Text>
                       <Text style={[styles.menuPrice, { color: colors.cardText }]}>{menuItem.price}</Text>
                     </View>
                   ))}

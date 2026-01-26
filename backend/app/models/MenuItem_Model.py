@@ -27,6 +27,19 @@ class MenuItem(Model):
         through="menuitem_tags" # name of the new table
     )
 
+    @property
+    def product_name(self) -> str:
+        """Get product name from the related product."""
+        if hasattr(self, '_product_name_cache'):
+            return self._product_name_cache
+        # Try to get from prefetched product
+        try:
+            if self.product and hasattr(self.product, 'name'):
+                return self.product.name
+        except Exception:
+            pass
+        return ""
+
     def __str__(self):
         return f"MenuItem (ID: {self.id})"
     

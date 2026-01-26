@@ -59,12 +59,13 @@ async def create_k_point(data: KebabPointCreate, current_user: User) -> KebabPoi
     return new_kebab_point
 
 async def get_all_k_points() -> list[KebabPoint]:
-    # Prefetch deeply to get tags
+    # Prefetch deeply to get tags and product names
     return await KebabPoint.all().prefetch_related(
         "address", 
         "photos", 
         "reviews", 
-        "menu__categories__menu_items__tags"
+        "menu__categories__menu_items__tags",
+        "menu__categories__menu_items__product"
     )
 
 async def get_all_users_k_points(
@@ -72,7 +73,8 @@ async def get_all_users_k_points(
     k_points = await KebabPoint.filter(brand__owners__id=current_user.id).prefetch_related(
         "address", 
         "photos",
-        "menu__categories__menu_items__tags"
+        "menu__categories__menu_items__tags",
+        "menu__categories__menu_items__product"
     )
     return k_points
 
@@ -81,7 +83,8 @@ async def get_k_point_obj_by_id(id: int) -> KebabPoint | None:
         'address', 
         'photos', 
         'reviews', 
-        'menu__categories__menu_items__tags'
+        'menu__categories__menu_items__tags',
+        'menu__categories__menu_items__product'
     )
     return k_point
 

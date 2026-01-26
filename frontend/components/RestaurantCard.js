@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, Image, StyleSheet, TouchableOpacity } from 'react-native';
+import { View, Text, Image, StyleSheet, TouchableOpacity, ScrollView } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import { useTheme } from '../context/ThemeContext';
@@ -12,11 +12,24 @@ const BASE_URL = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:8000';
 const getFullImageUrl = (url) => {
   if (!url) return null;
   if (url.startsWith('http')) return url;
-  // If relative path, prepend backend URL
-  // Remove leading slash if strictly needed, but browsers handle double slashes // okay usually.
-  // Backend likely returns 'uploads/...' or '/uploads/...'
   const cleanPath = url.startsWith('/') ? url : `/${url}`;
   return `${BASE_URL}${cleanPath}`;
+};
+
+// Tag emoji mapping
+const TAG_EMOJIS = {
+  'halal': '🕋', 'vegan': '🥬', 'vege': '🥬', 'vegetarian': '🥬',
+  'spicy': '🌶️', 'ostre': '🌶️', 'xxl': '🍖', 'duży': '🍖',
+  'nocne': '🌙', 'late': '🌙', 'tanie': '💰', 'budget': '💰',
+  'premium': '⭐', 'dostawa': '🚚', 'delivery': '🚚', 'kebab': '🥙',
+  'falafel': '🧆', 'kurczak': '🍗', 'chicken': '🍗', 'wołowina': '🥩', 
+  'beef': '🥩', 'baranina': '🐑', 'lamb': '🐑', 'mieszane': '🍖',
+  'mix': '🍖', 'wegetariański': '🥬', 'pikantny': '🌶️',
+};
+
+const getTagEmoji = (tagName) => {
+  const lower = (tagName || '').toLowerCase();
+  return TAG_EMOJIS[lower] || '🏷️';
 };
 
 const RestaurantCard = ({ item, onFavoriteToggle }) => {
@@ -40,38 +53,46 @@ const RestaurantCard = ({ item, onFavoriteToggle }) => {
     : (item.address || item.phone_number || 'Adres nieznany');
   const [isFavorite, setIsFavorite] = useState(!!item.is_favorite);
 
-  // Tag emoji mapping
-  const TAG_EMOJIS = {
-    'halal': '🕋', 'vegan': '🥬', 'vege': '🥬', 'vegetarian': '🥬',
-    'spicy': '🌶️', 'ostre': '🌶️', 'xxl': '🍖', 'duży': '🍖',
-    'nocne': '🌙', 'late': '🌙', 'tanie': '💰', 'budget': '💰',
-    'premium': '⭐', 'dostawa': '🚚', 'delivery': '🚚', 'kebab': '🥙',
-    'falafel': '🧆', 'kurczak': '🍗', 'wołowina': '🥩', 'baranina': '🐑',
-  };
-
-  // Use tags from backend if available, otherwise generate from name/description
+  // Use tags from backend - show ALL tags
   const tags = React.useMemo(() => {
-    // If backend provides tags array, use it
     if (Array.isArray(item.tags) && item.tags.length > 0) {
-      return item.tags.slice(0, 3).map(tag => ({
-        emoji: TAG_EMOJIS[tag.toLowerCase()] || '🏷️',
+      return item.tags.map(tag => ({
+        emoji: getTagEmoji(tag),
         label: tag
       }));
     }
+    return [];
+  }, [item.tags]);
+
+  // Get menu summary from backend data
+  const menuSummary = React.useMemo(() => {
+    if (!item.menu || !item.menu.categories) return null;
     
-    // Fallback: generate from name/description
-    const tagList = [];
-    const name = (item.name || '').toLowerCase();
-    const desc = (item.description || '').toLowerCase();
-    const combined = name + ' ' + desc;
+    let totalItems = 0;
+    let minPrice = Infinity;
+    let maxPrice = 0;
     
-    if (combined.includes('halal')) tagList.push({ emoji: '🕋', label: 'Halal' });
-    if (combined.includes('vege') || combined.includes('vegan')) tagList.push({ emoji: '🥬', label: 'Vege' });
-    if (combined.includes('ostre') || combined.includes('spicy')) tagList.push({ emoji: '🌶️', label: 'Ostre' });
-    if (combined.includes('xxl') || combined.includes('duży')) tagList.push({ emoji: '🍖', label: 'XXL' });
+    item.menu.categories.forEach(category => {
+      if (category.menu_items) {
+        category.menu_items.forEach(menuItem => {
+          totalItems++;
+          const price = parseFloat(menuItem.price);
+          if (price < minPrice) minPrice = price;
+          if (price > maxPrice) maxPrice = price;
+        });
+      }
+    });
     
-    return tagList.slice(0, 3);
-  }, [item]);
+    if (totalItems === 0) return null;
+    
+    return {
+      itemCount: totalItems,
+      categoryCount: item.menu.categories.length,
+      priceRange: minPrice === maxPrice 
+        ? `${minPrice.toFixed(0)} zł`
+        : `${minPrice.toFixed(0)}-${maxPrice.toFixed(0)} zł`
+    };
+  }, [item.menu]);
 
   React.useEffect(() => {
     let mounted = true;
@@ -134,7 +155,17 @@ const RestaurantCard = ({ item, onFavoriteToggle }) => {
         </View>
         <Text style={[styles.address, { color: colors.muted }]}>{address}</Text>
         
-        {/* Tag Badges */}
+        {/* Menu Summary */}
+        {menuSummary && (
+          <View style={[styles.menuSummary, { backgroundColor: colors.screenBackground }]}>
+            <Ionicons name="restaurant-outline" size={14} color={colors.primary} />
+            <Text style={[styles.menuSummaryText, { color: colors.text }]}>
+              {menuSummary.itemCount} pozycji • {menuSummary.priceRange}
+            </Text>
+          </View>
+        )}
+        
+        {/* Tag Badges - Show all tags */}
         {tags.length > 0 && (
           <View style={styles.tagContainer}>
             {tags.map((tag, index) => (
@@ -212,6 +243,20 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '500',
     lineHeight: 18,
+  },
+  menuSummary: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginTop: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 8,
+    alignSelf: 'flex-start',
+  },
+  menuSummaryText: {
+    fontSize: 12,
+    fontWeight: '600',
   },
   tagContainer: {
     flexDirection: 'row',
