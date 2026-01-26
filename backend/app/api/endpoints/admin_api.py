@@ -1,6 +1,7 @@
 # endpoints for admin panel
-from typing import Annotated, Optional
+from typing import Annotated, Optional, List
 from fastapi import APIRouter, Depends, HTTPException, status
+from pydantic import BaseModel
 from app.api.dependencies import oauth2_scheme, is_user_admin
 from app.services.user_service import get_user_by_id
 from uuid import UUID
@@ -17,6 +18,35 @@ router = APIRouter(
     tags=['admin'],
     dependencies=[Depends(oauth2_scheme), Depends(is_user_admin)]
 )
+
+
+# Response model for user list
+class UserAdminResponse(BaseModel):
+    id: UUID
+    username: str
+    email: str
+    role_name: str
+    avatar_URL: Optional[str] = None
+
+    class Config:
+        from_attributes = True
+
+
+@router.get('/users', response_model=List[UserAdminResponse])
+async def get_all_users():
+    """Get all users with their roles (admin only)"""
+    users = await User.all().prefetch_related('role')
+    result = []
+    for user in users:
+        role_name = Roles(user.role.role).name if user.role else 'USER'
+        result.append(UserAdminResponse(
+            id=user.id,
+            username=user.username,
+            email=user.email,
+            role_name=role_name,
+            avatar_URL=user.avatar_URL
+        ))
+    return result
 
 
 @router.delete('/delete-user/{user_id}')

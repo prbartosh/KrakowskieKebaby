@@ -11,7 +11,7 @@ import { useToast } from '../hooks/useToast';
 import { useApi } from '../hooks/useApi';
 import { useTheme } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
-import { restaurantAPI } from '../services/api';
+import { restaurantAPI, isRestaurantOpen } from '../services/api';
 import { selectionChanged, mediumImpact } from '../utils/haptics';
 
 // Predefined tag emojis for display
@@ -54,6 +54,7 @@ const MainScreen = () => {
     const [sortDescending, setSortDescending] = useState(true);
     const [selectedTags, setSelectedTags] = useState([]);
     const [showFilters, setShowFilters] = useState(false);
+    const [openNowFilter, setOpenNowFilter] = useState(false);
 
     const { data, loading, error, refetch } = useApi(
       () => restaurantAPI.getAll(state?.userToken),
@@ -146,7 +147,8 @@ const MainScreen = () => {
         let items = [...(data || [])].map(item => ({ 
             ...item, 
             _tags: getRestaurantTags(item),
-            _rating: getRestaurantRating(item)
+            _rating: getRestaurantRating(item),
+            _isOpen: isRestaurantOpen(item.opening_hours)
         }));
         
         // Filter by search query
@@ -167,6 +169,11 @@ const MainScreen = () => {
             );
         }
         
+        // Filter by open now
+        if (openNowFilter) {
+            items = items.filter(item => item._isOpen === true);
+        }
+        
         // Sort by rating (descending) then by id
         items.sort((a, b) => {
             if (sortDescending) {
@@ -176,16 +183,17 @@ const MainScreen = () => {
         });
         
         return items;
-    }, [data, query, minRating, selectedTags, sortDescending]);
+    }, [data, query, minRating, selectedTags, sortDescending, openNowFilter]);
 
     // Count active filters
-    const activeFilterCount = (minRating > 0 ? 1 : 0) + selectedTags.length;
+    const activeFilterCount = (minRating > 0 ? 1 : 0) + selectedTags.length + (openNowFilter ? 1 : 0);
 
     const clearFilters = () => {
         selectionChanged();
         setMinRating(0);
         setSelectedTags([]);
         setQuery('');
+        setOpenNowFilter(false);
     };
 
     const header = (
@@ -262,6 +270,30 @@ const MainScreen = () => {
                 {/* Expandable Filters Section */}
                 {showFilters && !loading && (
                     <View style={[styles.filtersContainer, { backgroundColor: colors.screenBackground, borderColor: colors.border }]}>
+                        {/* Open Now Filter */}
+                        <View style={styles.filterSection}>
+                            <TouchableOpacity
+                                style={[
+                                    styles.openNowButton,
+                                    { backgroundColor: colors.card, borderColor: colors.border },
+                                    openNowFilter && { backgroundColor: '#22c55e', borderColor: '#22c55e' }
+                                ]}
+                                onPress={() => { selectionChanged(); setOpenNowFilter(!openNowFilter); }}
+                            >
+                                <Ionicons 
+                                    name={openNowFilter ? "checkmark-circle" : "time-outline"} 
+                                    size={20} 
+                                    color={openNowFilter ? '#fff' : '#22c55e'} 
+                                />
+                                <Text style={[
+                                    styles.openNowText,
+                                    { color: openNowFilter ? '#fff' : colors.text }
+                                ]}>
+                                    Otwarte teraz
+                                </Text>
+                            </TouchableOpacity>
+                        </View>
+
                         {/* Rating Filter */}
                         <View style={styles.filterSection}>
                             <Text style={[styles.filterSectionTitle, { color: colors.text }]}>
@@ -440,6 +472,18 @@ const styles = StyleSheet.create({
     },
     filterSection: { marginBottom: 16 },
     filterSectionTitle: { fontSize: 14, fontWeight: '600', marginBottom: 10 },
+    
+    // Open Now Button
+    openNowButton: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 10,
+        paddingHorizontal: 16,
+        paddingVertical: 12,
+        borderRadius: 12,
+        borderWidth: 1.5,
+    },
+    openNowText: { fontSize: 15, fontWeight: '600' },
     
     // Rating Buttons
     ratingButtons: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
