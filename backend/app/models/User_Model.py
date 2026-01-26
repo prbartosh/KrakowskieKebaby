@@ -24,7 +24,7 @@ class User(Model):
     id = fields.UUIDField(primary_key=True)
     username = fields.CharField(255, unique=True)
     hashed_password = fields.CharField(2048)
-    email = fields.CharField(255)
+    email = fields.CharField(255, unique=True)
     
     avatar_URL = fields.CharField(2048, null=True)
     honor_points = fields.IntField(null=True, default=0)

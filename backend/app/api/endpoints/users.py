@@ -7,8 +7,8 @@ from app.models.Role_Model import Role, Roles
 from app.api.dependencies import get_current_user_obj, get_current_user, oauth2_scheme, get_users_brands
 from app.api.dependencies import get_current_user_role
 from app.core.security import get_password_hash
-from app.core.validators import validate_email, validate_password
-from app.services.user_service import get_user_by_name, get_user_by_id
+from app.core.validators import validate_email, validate_password, get_password_validation_errors
+from app.services.user_service import get_user_by_name, get_user_by_id, get_user_by_email
 from app.services import user_service
 from app.services import file_service
 from app.schemas.kebab_point import KebabPointResponse
@@ -22,41 +22,60 @@ router = APIRouter(
 # it's /users/create
 @router.post('/create', response_model=User_Pydantic)
 async def create_user(user: UserIn_Pydantic):
-    if await get_user_by_name(user.username): # Check for duplicate username
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="Username already registered"
-        )
-    
-    if not validate_email(user.email):
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Invalid email format"
-        )
-    
-    if not validate_password(user.hashed_password):
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Password is not strong enough"
-        )
+    try:
+        if await get_user_by_name(user.username): # Check for duplicate username
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="Nazwa użytkownika już jest zarejestrowana"
+            )
+        
+        if not validate_email(user.email):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Podany email nie jest poprawny. Musi zawierać @ i domenę (np. user@example.com)"
+            )
+        
+        if await get_user_by_email(user.email): # Check for duplicate email
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="Ten email jest już zarejestrowany. Użyj innego adresu email lub zaloguj się do istniejącego konta."
+            )
+        
+        password_errors = get_password_validation_errors(user.hashed_password)
+        if password_errors:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Hasło nie spełnia wymagań: {', '.join(password_errors)}"
+            )
 
-    user_role = await Role.get_or_none(role=Roles.USER)
-    print(user_role)
-    if not user_role:
+        user_role = await Role.get_or_none(role=Roles.USER)
+        if not user_role:
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail="Rola użytkownika nie znaleziona w systemie"
+            )
+
+        user_obj = User(
+            username=user.username, 
+            hashed_password=get_password_hash(user.hashed_password),
+            email=user.email,
+            role=user_role
+            )
+
+        await user_obj.save()
+        return await User_Pydantic.from_tortoise_orm(user_obj)
+    except HTTPException:
+        # Re-raise HTTPException as is (our custom errors)
+        raise
+    except Exception as e:
+        # Catch any other exception and return 500 with details
+        print(f"Error creating user: {str(e)}")
+        import traceback
+        traceback.print_exc()
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Default user role not found"
+            detail=f"Błąd przy tworzeniu konta: {str(e)}"
         )
-
-    user_obj = User(
-        username=user.username, 
-        hashed_password=get_password_hash(user.hashed_password),
-        email=user.email,
-        role=user_role
-        )
-
-    await user_obj.save()
-    return await User_Pydantic.from_tortoise_orm(user_obj)
 
 @router.get('/me')
 async def get_current_user(current_user: Annotated[User_Pydantic, Depends(get_current_user)]):

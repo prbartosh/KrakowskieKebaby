@@ -43,13 +43,16 @@ const RegisterScreen = ({ navigation }) => {
     if (!formData.email.trim()) {
       newErrors.email = 'Email jest wymagany';
     } else if (!isValidEmail(formData.email)) {
-      newErrors.email = 'Podaj prawidłowy adres email';
+      newErrors.email = 'Podaj prawidłowy adres email (np. user@example.com)';
     }
 
     if (!formData.password) {
       newErrors.password = 'Hasło jest wymagane';
-    } else if (formData.password.length < 6) {
-      newErrors.password = 'Hasło musi mieć co najmniej 6 znaków';
+    } else {
+      const passwordErrors = getPasswordValidationErrors(formData.password);
+      if (passwordErrors.length > 0) {
+        newErrors.password = passwordErrors[0];
+      }
     }
 
     if (formData.password !== formData.confirmPassword) {
@@ -61,8 +64,31 @@ const RegisterScreen = ({ navigation }) => {
   };
 
   const isValidEmail = (email) => {
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
     return emailRegex.test(email);
+  };
+
+  const getPasswordValidationErrors = (password) => {
+    const errors = [];
+    
+    if (password.length < 12) {
+      errors.push('Hasło musi mieć co najmniej 12 znaków');
+    }
+    if (!/[A-Z]/.test(password)) {
+      errors.push('Hasło musi zawierać wielką literę');
+    }
+    if (!/[a-z]/.test(password)) {
+      errors.push('Hasło musi zawierać małą literę');
+    }
+    if (!/[0-9]/.test(password)) {
+      errors.push('Hasło musi zawierać cyfrę');
+    }
+
+    return errors;
+  };
+
+  const isPasswordValid = (password) => {
+    return getPasswordValidationErrors(password).length === 0;
   };
 
   const handleRegister = async () => {
@@ -73,7 +99,12 @@ const RegisterScreen = ({ navigation }) => {
     try {
       await sign_up(formData.username.trim(), formData.email.trim(), formData.password);
       Alert.alert('Witaj!', 'Konto utworzone i zalogowano.');
+      // Navigate to main app after successful registration
+      setTimeout(() => {
+        navigation.replace('MainApp');
+      }, 500);
     } catch (error) {
+      console.error('Registration error:', error);
       const message = error?.message || 'Nie udało się utworzyć konta. Spróbuj ponownie.';
       setApiError(message);
       Alert.alert('Błąd rejestracji', message);
@@ -193,7 +224,7 @@ const RegisterScreen = ({ navigation }) => {
                   />
                   <TextInput
                     style={[styles.input, { color: colors.text }]}
-                    placeholder="Wpisz hasło (min. 6 znaków)"
+                    placeholder="Min. 12 znaków, wielka i mała litera, cyfra"
                     placeholderTextColor={colors.muted}
                     secureTextEntry={!showPassword}
                     value={formData.password}
@@ -213,6 +244,51 @@ const RegisterScreen = ({ navigation }) => {
                 </View>
                 {errors.password && (
                   <Text style={styles.errorText}>{errors.password}</Text>
+                )}
+                {/* Password Requirements Display */}
+                {formData.password && !isPasswordValid(formData.password) && (
+                  <View style={styles.requirementsContainer}>
+                    <View style={styles.requirementItem}>
+                      <Ionicons 
+                        name={formData.password.length >= 12 ? "checkmark-circle" : "close-circle"} 
+                        size={16} 
+                        color={formData.password.length >= 12 ? "#4CAF50" : colors.muted}
+                      />
+                      <Text style={[styles.requirementText, { color: colors.muted, marginLeft: 8 }]}>
+                        Min. 12 znaków ({formData.password.length}/12)
+                      </Text>
+                    </View>
+                    <View style={styles.requirementItem}>
+                      <Ionicons 
+                        name={/[A-Z]/.test(formData.password) ? "checkmark-circle" : "close-circle"} 
+                        size={16} 
+                        color={/[A-Z]/.test(formData.password) ? "#4CAF50" : colors.muted}
+                      />
+                      <Text style={[styles.requirementText, { color: colors.muted, marginLeft: 8 }]}>
+                        Wielka litera
+                      </Text>
+                    </View>
+                    <View style={styles.requirementItem}>
+                      <Ionicons 
+                        name={/[a-z]/.test(formData.password) ? "checkmark-circle" : "close-circle"} 
+                        size={16} 
+                        color={/[a-z]/.test(formData.password) ? "#4CAF50" : colors.muted}
+                      />
+                      <Text style={[styles.requirementText, { color: colors.muted, marginLeft: 8 }]}>
+                        Mała litera
+                      </Text>
+                    </View>
+                    <View style={styles.requirementItem}>
+                      <Ionicons 
+                        name={/[0-9]/.test(formData.password) ? "checkmark-circle" : "close-circle"} 
+                        size={16} 
+                        color={/[0-9]/.test(formData.password) ? "#4CAF50" : colors.muted}
+                      />
+                      <Text style={[styles.requirementText, { color: colors.muted, marginLeft: 8 }]}>
+                        Cyfra
+                      </Text>
+                    </View>
+                  </View>
                 )}
               </View>
 
@@ -368,6 +444,21 @@ const styles = StyleSheet.create({
     fontWeight: '500',
     marginLeft: 4,
     letterSpacing: 0.2,
+    color: '#d32f2f',
+  },
+  requirementsContainer: {
+    backgroundColor: 'rgba(0,0,0,0.02)',
+    borderRadius: 8,
+    padding: 12,
+    gap: 8,
+  },
+  requirementItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  requirementText: {
+    fontSize: 12,
+    fontWeight: '400',
   },
   registerButton: {
     borderRadius: 12,
