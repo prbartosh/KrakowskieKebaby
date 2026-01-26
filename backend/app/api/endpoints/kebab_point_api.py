@@ -74,6 +74,25 @@ async def update_kebab_point(
 async def delete_kebab_point(kebab_point_id: Annotated[int, Depends(check_user_owns_kebab_point)]):
     await k_point_service.delete_k_point(kebab_point_id)
 
+@router.post(
+        '/{kebab_point_id}/favorite/add', 
+        response_model=str)
+async def add_k_point_to_favorite(
+    kebab_point_id: int, 
+    curr_user: User = Depends(get_current_user_obj)
+    ):
+    return await k_point_service.add_k_point_to_favorite(kebab_point_id, curr_user)
+
+@router.delete(
+        '/{kebab_point_id}/favorite/remove',
+        response_model=str
+)
+async def remove_k_point_from_favorite(
+    kebab_point_id: int,
+    curr_user: User = Depends(get_current_user_obj)
+):
+    return await k_point_service.remove_k_point_from_favorite(kebab_point_id=kebab_point_id, curr_user=curr_user)
+
 @router.post('/{kebab_point_id}/{menu_id}/add')
 async def add_menu_to_k_point(
     kebab_point_id: Annotated[int, Depends(check_user_owns_kebab_point)],
@@ -95,30 +114,9 @@ async def delete_photo(
 ):
     await k_point_service.delete_photo(kebab_point_id, photo_id)
 
-@router.post(
-        '/{kebab_point_id}/favorite/add', 
-        dependencies=[Depends(is_user_user)],
-        response_model=str)
-async def add_k_point_to_favorite(
-    kebab_point_id: Annotated[int, ()], 
-    curr_user: Annotated[User, Depends(get_current_user_obj)]
-    ):
-    return await k_point_service.add_k_point_to_favorite(kebab_point_id, curr_user)
-
-@router.delete(
-        '/{kebab_point_id}/favorite/remove',
-        dependencies=[Depends(is_user_user)],
-        response_model=str
-)
-async def remove_k_point_from_favorite(
-    kebab_point_id: Annotated[int, ()],
-    curr_user: Annotated[User, Depends(get_current_user_obj)]
-):
-    return await k_point_service.remove_k_point_from_favorite(kebab_point_id=kebab_point_id, curr_user=curr_user)
-
 @router.get(
     '/{kebab_point_id}/reviews',
     response_model=Optional[List[ReviewPublic]]
 )
-async def get_k_point_reviews(kebab_point_id: Annotated[int, ()]):
+async def get_k_point_reviews(kebab_point_id: int):
     return await k_point_service.get_k_point_reviews(kebab_point_id)
