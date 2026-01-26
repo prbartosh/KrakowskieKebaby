@@ -686,34 +686,116 @@ export const adminAPI = {
 
 // Helper: Check if restaurant is currently open
 export const isRestaurantOpen = (openingHours) => {
+  console.log('isRestaurantOpen called with:', openingHours, 'type:', typeof openingHours);
   if (!openingHours || typeof openingHours !== 'object') return null; // Unknown
   
   const now = new Date();
-  const dayNames = ['Niedziela', 'Poniedziałek', 'Wtorek', 'Środa', 'Czwartek', 'Piątek', 'Sobota'];
-  const today = dayNames[now.getDay()];
+  const dayIndex = now.getDay(); // 0=Niedziela, 1=Poniedziałek, ... 6=Sobota
+  const currentMinutes = now.getHours() * 60 + now.getMinutes();
   
-  // Try to find today's hours
-  const todayHours = openingHours[today] || openingHours[today.toLowerCase()];
-  if (!todayHours || todayHours.toLowerCase() === 'zamknięte' || todayHours.toLowerCase() === 'closed') {
+  console.log('Current time:', now.getHours() + ':' + String(now.getMinutes()).padStart(2, '0'), 'Day index:', dayIndex);
+  
+  // Mapowanie skrótów polskich
+  const dayShortcuts = {
+    'nd': 0, // Niedziela
+    'pon': 1, // Poniedziałek
+    'wt': 2, // Wtorek
+    'śr': 3, // Środa
+    'czw': 4, // Czwartek
+    'pt': 5, // Piątek
+    'sob': 6 // Sobota
+  };
+  
+  // Sprawdzenie "codziennie"
+  if (openingHours['codziennie']) {
+    const hours = openingHours['codziennie'];
+    console.log('Found "codziennie":', hours);
+    return parseAndCheckHours(hours, currentMinutes);
+  }
+  
+  // Sprawdzenie "24h"
+  if (openingHours['24h']) {
+    console.log('Found "24h" - restaurant is always open');
+    return true;
+  }
+  
+  // Szukanie zakresu dni (np. "pon-pt")
+  for (const key in openingHours) {
+    if (key.includes('-')) {
+      const [start, end] = key.split('-').map(s => s.trim());
+      const startDay = dayShortcuts[start];
+      const endDay = dayShortcuts[end];
+      
+      if (startDay !== undefined && endDay !== undefined) {
+        let dayMatches = false;
+        
+        if (startDay <= endDay) {
+          // Normalny zakres (np. pon-pt: 1-5)
+          dayMatches = dayIndex >= startDay && dayIndex <= endDay;
+        } else {
+          // Zakres przechodzący przez niedzielę (np. pt-sob to 5-6, ale może być nd-pt)
+          dayMatches = dayIndex >= startDay || dayIndex <= endDay;
+        }
+        
+        if (dayMatches) {
+          const hours = openingHours[key];
+          console.log(`Day "${key}" matches (${start}-${end}), hours:`, hours);
+          return parseAndCheckHours(hours, currentMinutes);
+        }
+      }
+    }
+  }
+  
+  // Szukanie konkretnego dnia (np. "pon", "sob")
+  for (const shortcut in dayShortcuts) {
+    if (dayShortcuts[shortcut] === dayIndex && openingHours[shortcut]) {
+      const hours = openingHours[shortcut];
+      console.log(`Found shortcut "${shortcut}" for today:`, hours);
+      return parseAndCheckHours(hours, currentMinutes);
+    }
+  }
+  
+  // Jeśli nic nie znaleziono, zwróć null
+  console.log('No matching hours found for today');
+  return null;
+};
+
+// Helper function to parse and check hours
+const parseAndCheckHours = (hoursStr, currentMinutes) => {
+  if (!hoursStr || hoursStr.toLowerCase() === 'zamknięte' || hoursStr.toLowerCase() === 'closed') {
+    console.log('Restaurant is closed:', hoursStr);
     return false;
   }
   
+  // "Otwarte całą dobę" lub podobne
+  if (hoursStr.toLowerCase().includes('otwarte całą dobę') || hoursStr.toLowerCase().includes('24')) {
+    console.log('Restaurant is open 24h');
+    return true;
+  }
+  
   // Parse hours like "10:00-22:00" or "10:00 - 22:00"
-  const match = todayHours.match(/(\d{1,2}):(\d{2})\s*[-–]\s*(\d{1,2}):(\d{2})/);
+  const match = hoursStr.match(/(\d{1,2}):(\d{2})\s*[-–]\s*(\d{1,2}):(\d{2})/);
+  console.log('Parsed hours match for "' + hoursStr + '":', match);
   if (!match) return null; // Can't parse
   
   const [, openHour, openMin, closeHour, closeMin] = match.map(Number);
-  const currentMinutes = now.getHours() * 60 + now.getMinutes();
   const openMinutes = openHour * 60 + openMin;
   let closeMinutes = closeHour * 60 + closeMin;
+  
+  console.log('Open:', `${openHour}:${String(openMin).padStart(2,'0')}`, 'Close:', `${closeHour}:${String(closeMin).padStart(2,'0')}`);
+  console.log('Current minutes:', currentMinutes, 'Open minutes:', openMinutes, 'Close minutes:', closeMinutes);
   
   // Handle overnight hours (e.g., 22:00-02:00)
   if (closeMinutes < openMinutes) {
     closeMinutes += 24 * 60;
     if (currentMinutes < openMinutes) {
-      return currentMinutes + 24 * 60 >= openMinutes && currentMinutes + 24 * 60 < closeMinutes;
+      const isOpen = currentMinutes + 24 * 60 >= openMinutes && currentMinutes + 24 * 60 < closeMinutes;
+      console.log('Overnight hours case, isOpen:', isOpen);
+      return isOpen;
     }
   }
   
-  return currentMinutes >= openMinutes && currentMinutes < closeMinutes;
+  const isOpen = currentMinutes >= openMinutes && currentMinutes < closeMinutes;
+  console.log('Regular hours, isOpen:', isOpen);
+  return isOpen;
 };
