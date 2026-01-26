@@ -54,7 +54,7 @@ const ManageMenuScreen = ({ route, navigation }) => {
                 setMenuId(parsed.menuId);
                 setCategories(parsed.categories || []);
             } else {
-                console.log("Creating fresh menu for point...");
+                // Creating fresh menu for point
                 const createdMenu = await menuAPI.createMenu(
                     kebabPoint.brand_id, 
                     `Menu ${kebabPoint.name}`, 
@@ -139,7 +139,7 @@ const ManageMenuScreen = ({ route, navigation }) => {
                 if (!cat) {
                     try {
                         const uniqueName = `${baseName} ${kebabPoint.id}`; // e.g. "Dania 15"
-                        console.log(`Creating unique category: ${uniqueName}`);
+                        // Creating unique category
                         const newCat = await menuAPI.createCategory(menuId, uniqueName, state.userToken);
                         
                         cat = { ...newCat, menu_items: [] };

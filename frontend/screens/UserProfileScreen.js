@@ -1,14 +1,19 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, Image, TouchableOpacity, ScrollView, RefreshControl, Alert } from 'react-native';
+import { View, Text, StyleSheet, Image, TouchableOpacity, ScrollView, RefreshControl, Alert, ActivityIndicator } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import * as ImagePicker from 'expo-image-picker';
 import { useTheme } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
-import { authAPI } from '../services/api';
+import { authAPI, reviewAPI } from '../services/api';
 import { useFocusEffect } from '@react-navigation/native';
 
 const UserProfileScreen = ({ navigation }) => {
     const { colors } = useTheme();
     const [refreshing, setRefreshing] = React.useState(false);
+    const [favoritesCount, setFavoritesCount] = React.useState(0);
+    const [reviewsCount, setReviewsCount] = React.useState(0);
+    const [statsLoading, setStatsLoading] = React.useState(true);
+    const [uploadingAvatar, setUploadingAvatar] = React.useState(false);
 
     const { sign_out, state, refreshUser } = useAuth();
     const user = state?.user;
@@ -16,6 +21,48 @@ const UserProfileScreen = ({ navigation }) => {
     // Check if user has OWNER role based on data from AuthContext
     // user.roleDetails comes from fetchUserAndRole in AuthContext
     const isOwner = user?.roleDetails?.OWNER === 3 || user?.role === 3;
+
+    const loadUserStats = async () => {
+        if (!state?.userToken) {
+            setStatsLoading(false);
+            return;
+        }
+        
+        try {
+            setStatsLoading(true);
+            
+            // Fetch favorites
+            const favorites = await authAPI.getFavorites(state.userToken);
+            setFavoritesCount(favorites?.length || 0);
+            
+            // Fetch all restaurants and count current user's reviews
+            const allRestaurants = await fetch(`${process.env.EXPO_PUBLIC_API_URL || 'http://localhost:8000'}/kebab_points`, {
+                headers: { Authorization: `Bearer ${state.userToken}` },
+            }).then(r => r.json());
+            
+            let totalReviews = 0;
+            if (Array.isArray(allRestaurants)) {
+                for (const restaurant of allRestaurants) {
+                    if (Array.isArray(restaurant.reviews)) {
+                        // Filter reviews by matching author_id with current user id
+                        const userReviews = restaurant.reviews.filter(r => {
+                            return r.author_id === user?.id;
+                        });
+                        totalReviews += userReviews.length;
+                    }
+                }
+            }
+            
+            setReviewsCount(Math.max(0, totalReviews));
+        } catch (err) {
+            console.error('Failed to load user stats:', err);
+            // Set defaults on error
+            setFavoritesCount(0);
+            setReviewsCount(0);
+        } finally {
+            setStatsLoading(false);
+        }
+    };
 
     const handleLogout = async () => {
         await sign_out();
@@ -25,23 +72,90 @@ const UserProfileScreen = ({ navigation }) => {
         Alert.alert("Status zgłoszenia", "Request pending");
     };
 
+    const handleAvatarPress = () => {
+        Alert.alert(
+            "Zdjęcie profilowe",
+            "Co chcesz zrobić?",
+            [
+                { text: "Anuluj", style: "cancel" },
+                { text: "Wybierz z galerii", onPress: pickImage },
+                ...(user?.avatar_URL ? [{ text: "Usuń zdjęcie", style: "destructive", onPress: deleteAvatar }] : []),
+            ]
+        );
+    };
+
+    const pickImage = async () => {
+        try {
+            const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+            if (status !== 'granted') {
+                Alert.alert("Brak uprawnień", "Potrzebujemy dostępu do galerii, aby zmienić zdjęcie.");
+                return;
+            }
+
+            const result = await ImagePicker.launchImageLibraryAsync({
+                mediaTypes: ImagePicker.MediaTypeOptions.Images,
+                allowsEditing: true,
+                aspect: [1, 1],
+                quality: 0.8,
+            });
+
+            if (!result.canceled && result.assets?.[0]) {
+                await uploadAvatar(result.assets[0]);
+            }
+        } catch (error) {
+            Alert.alert("Błąd", "Nie udało się wybrać zdjęcia");
+        }
+    };
+
+    const uploadAvatar = async (imageAsset) => {
+        if (!state?.userToken) return;
+        
+        setUploadingAvatar(true);
+        try {
+            const file = {
+                uri: imageAsset.uri,
+                fileName: imageAsset.fileName || 'avatar.jpg',
+                mimeType: imageAsset.mimeType || 'image/jpeg',
+            };
+            
+            await authAPI.uploadAvatar(file, state.userToken);
+            await refreshUser();
+            Alert.alert("Sukces", "Zdjęcie profilowe zostało zaktualizowane");
+        } catch (error) {
+            Alert.alert("Błąd", error?.message || "Nie udało się przesłać zdjęcia");
+        } finally {
+            setUploadingAvatar(false);
+        }
+    };
+
+    const deleteAvatar = async () => {
+        if (!state?.userToken) return;
+        
+        setUploadingAvatar(true);
+        try {
+            await authAPI.deleteAvatar(state.userToken);
+            await refreshUser();
+            Alert.alert("Sukces", "Zdjęcie profilowe zostało usunięte");
+        } catch (error) {
+            Alert.alert("Błąd", error?.message || "Nie udało się usunąć zdjęcia");
+        } finally {
+            setUploadingAvatar(false);
+        }
+    };
+
     const onRefresh = async () => {
         setRefreshing(true);
         // refreshUser in AuthContext will re-fetch both user and role
         await refreshUser();
+        await loadUserStats();
         setRefreshing(false);
     };
 
-    // We don't need useFocusEffect to fetch role anymore, 
-    // but keeping it to refresh user data (points, etc) on focus is good practice 
-    // if we want 'honor points' etc to update. 
-    // For now, let's keep it simple and rely on onRefresh or just AuthContext state.
-    // Removing the explicit fetchRole call.
+    // Load user stats on screen focus
     useFocusEffect(
         React.useCallback(() => {
-            // Optional: refreshUser() if you want to ensure data is fresh on every visit
-            // refreshUser(); 
-        }, [])
+            loadUserStats();
+        }, [state?.userToken, user?.id])
     );
 
     const MenuItem = ({ icon, text, isLast, onPress }) => (
@@ -63,10 +177,23 @@ const UserProfileScreen = ({ navigation }) => {
         >
             {/* Header Section */}
             <View style={[styles.header, { backgroundColor: colors.card }] }>
-                <Image 
-                    source={{ uri: user?.avatar_URL || `https://ui-avatars.com/api/?name=${encodeURIComponent(user?.username || 'Użytkownik')}&background=random&size=200` }} 
-                    style={styles.avatar} 
-                />
+                <TouchableOpacity onPress={handleAvatarPress} disabled={uploadingAvatar}>
+                    <View style={styles.avatarContainer}>
+                        <Image 
+                            source={{ uri: user?.avatar_URL || `https://ui-avatars.com/api/?name=${encodeURIComponent(user?.username || 'Użytkownik')}&background=random&size=200` }} 
+                            style={styles.avatar} 
+                        />
+                        {uploadingAvatar ? (
+                            <View style={styles.avatarOverlay}>
+                                <ActivityIndicator color="#fff" size="large" />
+                            </View>
+                        ) : (
+                            <View style={styles.editBadge}>
+                                <Ionicons name="camera" size={14} color="#fff" />
+                            </View>
+                        )}
+                    </View>
+                </TouchableOpacity>
                 <Text style={[styles.name, { color: colors.text }]}>{user?.username || 'Użytkownik'}</Text>
                 <Text style={[styles.location, { color: colors.muted }]}>{user?.email || 'Brak email'}</Text>
             </View>
@@ -74,17 +201,23 @@ const UserProfileScreen = ({ navigation }) => {
             {/* Stats Row */}
             <View style={[styles.statsContainer, { backgroundColor: colors.card }] }>
                 <View style={styles.statBox}>
-                    <Text style={[styles.statNumber, { color: colors.text }]}>12</Text>
+                    <Text style={[styles.statNumber, { color: colors.text }]}>
+                        {statsLoading ? '...' : String(reviewsCount)}
+                    </Text>
                     <Text style={[styles.statLabel, { color: colors.text }]}>Opinii</Text>
                 </View>
                 <View style={styles.divider} />
                 <View style={styles.statBox}>
-                    <Text style={[styles.statNumber, { color: colors.text }]}>5</Text>
+                    <Text style={[styles.statNumber, { color: colors.text }]}>
+                        {statsLoading ? '...' : String(favoritesCount)}
+                    </Text>
                     <Text style={[styles.statLabel, { color: colors.text }]}>Ulubione</Text>
                 </View>
                 <View style={styles.divider} />
                 <View style={styles.statBox}>
-                    <Text style={[styles.statNumber, { color: colors.text }]}>Lv. 3</Text>
+                    <Text style={[styles.statNumber, { color: colors.text }]}>
+                        {`Lv. ${Math.max(1, Math.floor(reviewsCount / 5) + 1)}`}
+                    </Text>
                     <Text style={[styles.statLabel, { color: colors.text }]}>Kebab Master</Text>
                 </View>
             </View>
@@ -136,12 +269,39 @@ const styles = StyleSheet.create({
         width: 110,
         height: 110,
         borderRadius: 55,
-        marginBottom: 16,
         shadowColor: '#000',
         shadowOffset: { width: 0, height: 4 },
         shadowOpacity: 0.12,
         shadowRadius: 8,
         elevation: 4,
+    },
+    avatarContainer: {
+        position: 'relative',
+        marginBottom: 16,
+    },
+    avatarOverlay: {
+        position: 'absolute',
+        top: 0,
+        left: 0,
+        right: 0,
+        bottom: 0,
+        borderRadius: 55,
+        backgroundColor: 'rgba(0,0,0,0.5)',
+        justifyContent: 'center',
+        alignItems: 'center',
+    },
+    editBadge: {
+        position: 'absolute',
+        bottom: 0,
+        right: 0,
+        backgroundColor: '#e63946',
+        width: 32,
+        height: 32,
+        borderRadius: 16,
+        justifyContent: 'center',
+        alignItems: 'center',
+        borderWidth: 3,
+        borderColor: '#fff',
     },
     name: {
         fontSize: 26,

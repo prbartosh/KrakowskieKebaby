@@ -21,7 +21,7 @@ const AddRestaurantScreen = ({ navigation }) => {
         setLoading(true);
         try {
             const response = await brandAPI.create(name, description, state.userToken);
-            console.log("Restaurant created:", response);
+            // Restaurant created successfully
             
             Alert.alert(
                 "Sukces", 

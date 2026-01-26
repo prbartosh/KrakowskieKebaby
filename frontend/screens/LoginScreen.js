@@ -14,6 +14,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
+import { mediumImpact, successNotification, errorNotification } from '../utils/haptics';
 
 const LoginScreen = ({ navigation }) => {
   const [username, setUsername] = useState('');
@@ -39,11 +40,14 @@ const LoginScreen = ({ navigation }) => {
   const handleLogin = async () => {
     if (!validateForm()) return;
 
+    mediumImpact();
     setLoading(true);
     setApiError('');
     try {
       await sign_in(username, password);
+      successNotification();
     } catch (error) {
+      errorNotification();
       const message = error?.message || 'Nie udało się zalogować. Spróbuj ponownie.';
       setApiError(message);
       Alert.alert('Błąd logowania', message);

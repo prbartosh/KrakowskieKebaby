@@ -18,7 +18,7 @@ const BrandItem = ({ item, navigation, token, colors, onPointAdded }) => {
         try {
             const allPoints = await restaurantAPI.getMyKebabPoints(token);
             // Log raw data to inspect structure and content
-            console.log("OWNER PANEL POINTS RAW:", JSON.stringify(allPoints, null, 2)); 
+            // Debug log removed for production 
             
             // Ensure we have an array
             const pointsArray = Array.isArray(allPoints) ? allPoints : [];
