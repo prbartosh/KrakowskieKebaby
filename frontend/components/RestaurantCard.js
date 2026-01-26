@@ -31,14 +31,35 @@ const RestaurantCard = ({ item, onFavoriteToggle }) => {
 
   const imageUri = getFullImageUrl(rawImageUri) || 'https://via.placeholder.com/600x400?text=Kebab';
 
-  const rating = item.rating ?? '—';
+  // Use average_rating from backend if available, fallback to rating
+  const rating = item.average_rating ?? item.rating ?? item._rating ?? null;
+  const displayRating = rating !== null && rating !== undefined ? parseFloat(rating).toFixed(1) : '—';
+  
   const address = (typeof item.address === 'object' && item.address !== null)
     ? `${item.address.street || ''}, ${item.address.city || ''}`
     : (item.address || item.phone_number || 'Adres nieznany');
   const [isFavorite, setIsFavorite] = useState(!!item.is_favorite);
 
-  // Auto-assign tags based on name/description
+  // Tag emoji mapping
+  const TAG_EMOJIS = {
+    'halal': '🕋', 'vegan': '🥬', 'vege': '🥬', 'vegetarian': '🥬',
+    'spicy': '🌶️', 'ostre': '🌶️', 'xxl': '🍖', 'duży': '🍖',
+    'nocne': '🌙', 'late': '🌙', 'tanie': '💰', 'budget': '💰',
+    'premium': '⭐', 'dostawa': '🚚', 'delivery': '🚚', 'kebab': '🥙',
+    'falafel': '🧆', 'kurczak': '🍗', 'wołowina': '🥩', 'baranina': '🐑',
+  };
+
+  // Use tags from backend if available, otherwise generate from name/description
   const tags = React.useMemo(() => {
+    // If backend provides tags array, use it
+    if (Array.isArray(item.tags) && item.tags.length > 0) {
+      return item.tags.slice(0, 3).map(tag => ({
+        emoji: TAG_EMOJIS[tag.toLowerCase()] || '🏷️',
+        label: tag
+      }));
+    }
+    
+    // Fallback: generate from name/description
     const tagList = [];
     const name = (item.name || '').toLowerCase();
     const desc = (item.description || '').toLowerCase();
@@ -48,9 +69,8 @@ const RestaurantCard = ({ item, onFavoriteToggle }) => {
     if (combined.includes('vege') || combined.includes('vegan')) tagList.push({ emoji: '🥬', label: 'Vege' });
     if (combined.includes('ostre') || combined.includes('spicy')) tagList.push({ emoji: '🌶️', label: 'Ostre' });
     if (combined.includes('xxl') || combined.includes('duży')) tagList.push({ emoji: '🍖', label: 'XXL' });
-    if ((item.rating ?? 0) >= 4.5) tagList.push({ emoji: '⭐', label: 'Premium' });
     
-    return tagList.slice(0, 3); // Show max 3 tags
+    return tagList.slice(0, 3);
   }, [item]);
 
   React.useEffect(() => {
@@ -109,7 +129,7 @@ const RestaurantCard = ({ item, onFavoriteToggle }) => {
             <Text style={[styles.name, { color: colors.text }]}>{item.name}</Text>
             <View style={styles.ratingContainer}>
               <Ionicons name="star" size={16} color={colors.rating} />
-              <Text style={[styles.rating, { color: colors.rating }]}>{rating}</Text>
+              <Text style={[styles.rating, { color: colors.rating }]}>{displayRating}</Text>
             </View>
         </View>
         <Text style={[styles.address, { color: colors.muted }]}>{address}</Text>
