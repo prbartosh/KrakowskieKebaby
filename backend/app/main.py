@@ -1,5 +1,18 @@
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
+import sentry_sdk
+from app.core.config import TORTOISE_ORM, SENTRY_DSN, ENVIRONMENT
+
+if SENTRY_DSN:
+    sentry_sdk.init(
+        dsn=SENTRY_DSN,
+        environment=ENVIRONMENT,
+        # Set traces_sample_rate to 1.0 to capture 100%
+        # of transactions for performance monitoring.
+        traces_sample_rate=1.0,
+        send_default_pii=True,
+    )
+
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
 from tortoise.contrib.fastapi import register_tortoise
@@ -47,3 +60,7 @@ app.include_router(menu_item.router)
 app.include_router(admin_api.router)
 app.include_router(secret.router)
 app.include_router(auth.router)
+
+@app.get("/sentry-debug")
+async def trigger_error():
+    division_by_zero = 1/0

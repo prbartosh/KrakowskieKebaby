@@ -98,7 +98,12 @@ const Toast = ({ visible, message, type = 'info', duration = 3000, onDismiss }) 
     >
       <Ionicons name={toastStyle.icon} size={24} color={toastStyle.iconColor} />
       <Text style={styles.message}>{message}</Text>
-      <TouchableOpacity onPress={handleDismiss} style={styles.closeButton}>
+      <TouchableOpacity 
+        onPress={handleDismiss} 
+        style={styles.closeButton}
+        accessibilityRole="button"
+        accessibilityLabel="Zamknij powiadomienie"
+      >
         <Ionicons name="close" size={20} color={type === 'info' ? colors.text : '#fff'} />
       </TouchableOpacity>
     </Animated.View>

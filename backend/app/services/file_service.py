@@ -50,7 +50,7 @@ async def save_brand_logo(file: UploadFile) -> str:
         with open(file_path, "wb") as buffer:
             shutil.copyfileobj(file.file, buffer)
     except Exception:
-        raise HTTPException(status_code=500, detail="Could not save imgame")
+        raise HTTPException(status_code=500, detail="Could not save image")
     return f"/static/brand_logo/{new_filename}"
 
 async def save_product_photo(file: UploadFile) -> str:
