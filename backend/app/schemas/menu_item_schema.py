@@ -4,7 +4,7 @@ from decimal import Decimal
 
 class MenuItemCreate(BaseModel):
     product_id: int
-    price: Decimal = Field(max_digits=10, decimal_places=2)
+    price: Optional[Decimal] = Field(None, max_digits=10, decimal_places=2)
     is_available: bool = True
     tags: Optional[List[str]] = []
 
