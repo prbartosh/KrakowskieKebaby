@@ -2,6 +2,9 @@ import os
 from dotenv import load_dotenv
 load_dotenv()
 
+SENTRY_DSN = os.getenv("SENTRY_DSN")
+ENVIRONMENT = os.getenv("ENVIRONMENT", "development")
+
 TORTOISE_ORM = {
     "connections": {
         'default': (f"postgres://{os.getenv('POSTGRES_USER')}:"
